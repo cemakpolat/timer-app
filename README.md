@@ -247,3 +247,5 @@ MIT License - free for personal or commercial use.
 **Made with ❤️ for productive people everywhere**
 
 ⭐ Star this repo if you find it useful!
+
+<!-- doc typo fix -->
