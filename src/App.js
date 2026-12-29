@@ -12,7 +12,6 @@ import useBreakReminders from './hooks/useBreakReminders';
 import useMusicLibrary from './hooks/useMusicLibrary';
 import useMusicPlayerState from './hooks/useMusicPlayerState';
 import useRealtimeServiceReady from './hooks/useRealtimeServiceReady';
-import useRoomFlow from './hooks/useRoomFlow';
 import useThemeManager from './hooks/useThemeManager';
 import useBackgroundTransitionLayers from './hooks/useBackgroundTransitionLayers';
 import useCompletionTracking from './hooks/useCompletionTracking';
@@ -30,12 +29,10 @@ import TimerPanel from './components/panels/TimerPanel';
 import IntervalPanel from './components/panels/IntervalPanel';
 import CompositePanel from './components/panels/CompositePanel';
 import EditTimerModal from './components/EditTimerModal';
-import { downloadICSFile, generateGoogleCalendarURL } from './services/calendar/calendarService';
 import { formatDate } from './utils/formatters';
 import { AMBIENT_SOUNDS, THEMES as IMPORTED_THEMES } from './utils/constants';
 import { getWeatherEffectLabel } from './utils/weatherEffects';
 import { useSound } from './hooks/useSound';
-import shareService from './services/shareService';
 import useSettings from './hooks/useSettings';
 import WeatherEffect from './components/WeatherEffect';
 import { DEFAULT_SLIDE_TRANSITION, normalizeSlideTransition } from './utils/slideTransitions';
@@ -50,6 +47,9 @@ import CreateSceneModal from './features/timer/CreateSceneModal';
 import StopwatchPanel from './features/timer/StopwatchPanel';
 import TimerLibrarySection from './features/timer/TimerLibrarySection';
 import { DeleteTimerModal, ShareLinkModal } from './features/timer/TimerModals';
+import useRoomsController from './features/rooms/useRoomsController';
+import FocusRoomsSection from './features/rooms/FocusRoomsSection';
+import RoomTemplateSelectorModal from './features/rooms/RoomTemplateSelectorModal';
 
 const REDUCED_MOTION_PROFILE = {
   key: 'reduced-fade',
@@ -249,9 +249,7 @@ const getBackgroundLayerTransitionStyle = ({ layerVisible, isIncoming, profile, 
 };
 
 // Lazy-loaded components
-const FocusRoomsPanel = lazy(() => import('./components/panels/FocusRoomsPanel'));
 const AchievementsPanel = lazy(() => import('./components/panels/AchievementsPanel'));
-const RoomTemplateSelector = lazy(() => import('./components/panels/RoomTemplateSelector'));
 const RoutinesPanel = lazy(() => import('./components/panels/RoutinesPanel'));
 
 // Use themes from constants with isDefault flag
@@ -284,26 +282,9 @@ export default function TimerApp() {
   });
 
   // Use focus room hook
-  const {
-    rooms,
-    currentRoom,
-    messages,
-    loading: roomsLoading,
-    fetchRooms,
-    createRoom,
-    joinRoom,
-    leaveRoom,
-    deleteRoom,
-    updateRoomSettings,
-    sendMessage,
-    startTimer: startRoomTimer,
-    extendTimer: extendRoomTimer,
-    getParticipantCount,
-    isRoomFull
-  } = useFocusRoom();
+  const focusRoom = useFocusRoom();
+  const { currentRoom, startTimer: startRoomTimer } = focusRoom;
 
-  // Force re-render for room timer countdown
-  const [, forceUpdate] = useState(0);
   const {
     themes,
     setThemes,
@@ -352,8 +333,6 @@ export default function TimerApp() {
   // Navigation states - RESTRUCTURED: Focus Rooms is now primary
   const [activeMainTab, setActiveMainTab] = useState('rooms'); // rooms, timer, stats (elevated focus rooms to primary)
   const [activeFeatureTab, setActiveFeatureTab] = useState(null); // timer, interval, stopwatch, composite, achievements, scenes
-  const [showTemplateSelector, setShowTemplateSelector] = useState(false); // Show room template selector
-  const [selectedTemplate, setSelectedTemplate] = useState(null); // Selected template for room creation
 
 
   const {
@@ -388,7 +367,6 @@ export default function TimerApp() {
 
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareLink, setShareLink] = useState('');
-  const [calendarExportRoom, setCalendarExportRoom] = useState(null); // Task 5: Calendar export modal state
   const [editingWeather, setEditingWeather] = useState(null);
 
   // Perform migration of legacy savedSequences to new customTimers format on app load
@@ -422,43 +400,6 @@ export default function TimerApp() {
 
   // NOTE: handleComplete is defined later; we'll update the ref after it's created
 
-  // Task 5: Calendar export handlers
-  const handleExportToICS = (room) => {
-    console.log('handleExportToICS called with room:', room?.name);
-    try {
-      downloadICSFile(room);
-      console.log('downloadICSFile completed successfully');
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Calendar file downloaded', type: 'success', ttl: 3000 } }));
-      setCalendarExportRoom(null);
-    } catch (err) {
-      console.error('Error exporting to ICS:', err);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Failed to export calendar file: ' + err.message, type: 'error', ttl: 5000 } }));
-    }
-  };
-
-  const handleExportToGoogleCalendar = (room) => {
-    try {
-      const url = generateGoogleCalendarURL(room);
-      window.open(url, '_blank');
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Opening Google Calendar', type: 'info', ttl: 3000 } }));
-      setCalendarExportRoom(null);
-    } catch (err) {
-      console.error('Error exporting to Google Calendar:', err);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Failed to open Google Calendar', type: 'error', ttl: 3000 } }));
-    }
-  };
-
-  const handleShareRoomLink = (room) => {
-    try {
-      const link = shareService.generateRoomShareLink(room.id);
-      navigator.clipboard.writeText(link);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Room link copied to clipboard', type: 'success', ttl: 3000 } }));
-      setCalendarExportRoom(null);
-    } catch (err) {
-      console.error('Error sharing room link:', err);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Failed to copy link', type: 'error', ttl: 3000 } }));
-    }
-  };
 
   // Use settings hook
   const {
@@ -1030,8 +971,6 @@ export default function TimerApp() {
   });
 
 
-  const chatInputRef = useRef(null);
-
   const timer = useTimerController({
     activeMainTab,
     setActiveMainTab,
@@ -1117,96 +1056,23 @@ export default function TimerApp() {
     confirmDelete,
   } = library;
 
-  const {
-    showRoomSettings,
-    setShowRoomSettings,
-    showRoomExpirationModal,
-    setShowRoomExpirationModal,
-    timerExpired,
-    setTimerExpired,
-    showCreateRoomModal,
-    setShowCreateRoomModal,
-    prefillTemplateId,
-    setPrefillTemplateId,
-    handleSaveRoomSettings,
-    handleExtendTimer,
-    handleCloseRoom,
-    handleJoinRoom,
-    handleCreateRoom,
-    handleSelectTemplate,
-    handleCreateRoomFromTemplate,
-  } = useRoomFlow({
-    currentRoom,
-    updateRoomSettings,
-    fetchRooms,
-    extendRoomTimer,
-    leaveRoom,
-    joinRoom,
-    createRoom,
-    rooms,
+  const rooms = useRoomsController({
+    focusRoom,
     mode,
     isRunning,
     sequence,
     currentStep,
-    startRoomTimer,
-    selectedTemplate,
-    setSelectedTemplate,
-    setShowTemplateSelector,
+    getSoundFile,
+    startAmbient,
+    stopAmbient,
   });
-
-
-  // Track which rooms have had their ambient music started to avoid re-triggering
-  const ambientStartedRoomsRef = useRef(new Set());
-
-  // Auto-start ambient music when joining a room with ambient configured (separate from timer logic)
-  useEffect(() => {
-    if (currentRoom?.id && currentRoom.ambientAutoStart && currentRoom.ambientSound) {
-      // Only start once per room to avoid repeated calls
-      if (!ambientStartedRoomsRef.current.has(currentRoom.id)) {
-        try {
-          const sf = getSoundFile(currentRoom.ambientSound);
-          if (sf) {
-            console.log(`Starting ambient for room ${currentRoom.id}:`, currentRoom.ambientSound);
-            startAmbient(sf);
-            ambientStartedRoomsRef.current.add(currentRoom.id);
-          }
-        } catch (e) {
-          console.warn('Failed to auto-start room ambient:', e);
-        }
-      }
-    } else if (currentRoom === null) {
-      // When leaving a room, stop ambient and clear the tracking set
-      try {
-        stopAmbient();
-      } catch (e) {}
-      ambientStartedRoomsRef.current.clear();
-    }
-  }, [currentRoom, getSoundFile, startAmbient, stopAmbient]);
-
-  useEffect(() => {
-    if (currentRoom?.timer) {
-      const interval = setInterval(() => {
-        // Check if timer has expired
-        const timeRemainingSec = Math.max(0, Math.floor((currentRoom.timer.endsAt - Date.now()) / 1000));
-        // Multi-step room timers carry the whole sequence in timer.endsAt, so every
-        // client derives the current step locally and nobody writes the next step.
-        if (timeRemainingSec === 0 && !timerExpired) {
-          setTimerExpired(true);
-          setShowRoomExpirationModal(true);
-        }
-        forceUpdate(n => n + 1);
-      }, 1000);
-      return () => clearInterval(interval);
-    } else {
-      setTimerExpired(false);
-      setShowRoomExpirationModal(false);
-    }
-  }, [
-    currentRoom?.timer,
-    timerExpired,
-    setTimerExpired,
-    setShowRoomExpirationModal
-  ]);
+  const {
+    handleJoinRoom,
+    showCreateRoomModal,
+    setShowCreateRoomModal,
+    setPrefillTemplateId,
+    showTemplateSelector,
+  } = rooms;
 
 
   // Handle clicks outside settings panel to close it
@@ -1765,7 +1631,7 @@ export default function TimerApp() {
 
       {showShareModal && <ShareLinkModal theme={theme} shareLink={shareLink} onClose={() => setShowShareModal(false)} />}
       {library.showDeleteModal && <DeleteTimerModal theme={theme} timerName={library.timerToDelete?.name} onClose={() => library.setShowDeleteModal(false)} onConfirm={library.executeDelete} />}
-      {showCreateRoomModal && <CreateRoomModal theme={theme} onClose={() => { setShowCreateRoomModal(false); setPrefillTemplateId(null); }} onCreateRoom={handleCreateRoom} savedTimers={saved} prefillTemplateId={prefillTemplateId} />}
+      {showCreateRoomModal && <CreateRoomModal theme={theme} onClose={() => { setShowCreateRoomModal(false); setPrefillTemplateId(null); }} onCreateRoom={rooms.handleCreateRoom} savedTimers={saved} prefillTemplateId={rooms.prefillTemplateId} />}
       {showFeedbackModal && <FeedbackModal theme={theme} onClose={() => setShowFeedbackModal(false)} />}
       {showInfoModal && <InfoModal theme={theme} onClose={() => setShowInfoModal(false)} />}
       {showWorldClocks && <WorldClocks theme={theme} onClose={() => setShowWorldClocks(false)} weatherEffect={weatherEffect} weatherConfig={weatherConfig} />}
@@ -2535,40 +2401,13 @@ export default function TimerApp() {
             <Suspense fallback={<LazyLoadingFallback theme={theme} />}>
               {/* Focus Rooms Main Tab */}
               {activeMainTab === 'rooms' && !activeFeatureTab && !(isRunning || time > 0 || isTransitioning) && (
-                <FocusRoomsPanel
+                <FocusRoomsSection
                   theme={theme}
-                  currentRoom={currentRoom}
                   rooms={rooms}
-                  roomsLoading={roomsLoading}
-                  messages={messages}
-                  showRoomSettings={showRoomSettings}
-                  showRoomExpirationModal={showRoomExpirationModal}
-                  calendarExportRoom={calendarExportRoom}
-                  chatInputRef={chatInputRef}
-                  handleJoinRoom={handleJoinRoom}
-                  leaveRoom={leaveRoom}
-                  deleteRoom={deleteRoom}
-                  setShowRoomSettings={setShowRoomSettings}
-                  setCalendarExportRoom={setCalendarExportRoom}
-                  handleSaveRoomSettings={handleSaveRoomSettings}
-                  sendMessage={sendMessage}
-                  startRoomTimer={startRoomTimer}
-                  handleExtendTimer={handleExtendTimer}
-                  handleCloseRoom={handleCloseRoom}
-                  handleExportToICS={handleExportToICS}
-                  handleExportToGoogleCalendar={handleExportToGoogleCalendar}
-                  handleShareRoomLink={handleShareRoomLink}
-                  formatTime={formatTime}
-                  getParticipantCount={getParticipantCount}
-                  isRoomFull={isRoomFull}
-                  setShowCreateRoomModal={setShowCreateRoomModal}
+                  timer={timer}
                   activeBackground={activeBackground}
                   timerVisualization={timerVisualization}
-                  sequence={sequence}
-                  mode={mode}
-                  currentStep={currentStep}
                   customMusicFiles={customMusicFiles}
-                  AMBIENT_SOUNDS={AMBIENT_SOUNDS}
                 />
               )}
 
@@ -2644,23 +2483,8 @@ export default function TimerApp() {
                     savedSequences={saved.filter(t => t.isSequence)}
                     savedTimers={saved.filter(t => !t.isSequence)}
                     onStartRoutine={timer.startRoutine}
-                    onCreateRoutineRoom={(workout) => {
-                      // Set up room creation with workout template
-                      setShowTemplateSelector(true);
-                      // You can add logic here to pre-populate with fitness template
-                      window.dispatchEvent(new CustomEvent('app-toast', {
-                        detail: {
-                          message: 'Create a Focus Room and select "Fitness Class" template!',
-                          type: 'info',
-                          ttl: 5000
-                        }
-                      }));
-                    }}
-                    onCreateRoomWithTemplate={(workout) => {
-                      // Open the Create Room Modal with the workout template prefilled
-                      setPrefillTemplateId(workout.id);
-                      setShowCreateRoomModal(true);
-                    }}
+                    onCreateRoutineRoom={rooms.openRoutineRoomTemplateSelector}
+                    onCreateRoomWithTemplate={rooms.openCreateRoomWithTemplate}
                     onCloneTemplate={async (cloneData) => {
                       return cloneTemplateForEditing(cloneData);
                     }}
@@ -2736,80 +2560,7 @@ export default function TimerApp() {
       )}
 
 {/* Room Template Selector Modal */}
-        {showTemplateSelector && (
-          <div style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1001,
-            padding: 20,
-            overflowY: 'auto'
-          }}>
-            <div style={{
-              background: theme.bg,
-              borderRadius: theme.borderRadius,
-              width: '100%',
-              maxWidth: 1200,
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              position: 'relative'
-            }}>
-              <button
-                onClick={() => setShowTemplateSelector(false)}
-                style={{
-                  position: 'sticky',
-                  top: 20,
-                  right: 20,
-                  float: 'right',
-                  background: 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: 8,
-                  color: getTextOpacity(theme, 0.6),
-                  cursor: 'pointer',
-                  fontSize: 20,
-                  zIndex: 10
-                }}
-              >
-                ✕
-              </button>
-
-              <Suspense fallback={<LazyLoadingFallback theme={theme} />}>
-                <RoomTemplateSelector
-                  theme={theme}
-                  onSelectTemplate={handleSelectTemplate}
-                  onSkip={() => setShowTemplateSelector(false)}
-                />
-              </Suspense>
-
-              {selectedTemplate && (
-                <div style={{ padding: 20, borderTop: `1px solid rgba(255,255,255,0.1)`, textAlign: 'center', background: theme.card }}>
-                  <button
-                    onClick={handleCreateRoomFromTemplate}
-                    style={{
-                      background: theme.accent,
-                      color: '#000',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 24px',
-                      cursor: 'pointer',
-                      fontSize: 14,
-                      fontWeight: 600,
-                      transition: 'all 0.2s'
-                    }}
-                    onMouseEnter={(e) => e.target.style.transform = 'scale(1.05)'}
-                    onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
-                  >
-                    Create Room from {selectedTemplate.name}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {showTemplateSelector && <RoomTemplateSelectorModal theme={theme} rooms={rooms} />}
 
       {/* Weather Customization Modal */}
       {editingWeather && (
