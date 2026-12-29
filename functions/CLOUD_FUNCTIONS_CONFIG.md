@@ -208,7 +208,6 @@ cd /path/to/timer-app/functions
 # Deploy with environment variables
 firebase deploy --only functions \
   --project timerapp-2997d \
-  --token "$FIREBASE_DEPLOY_TOKEN" \
   --message "Custom cleanup config: 30 min schedule, 10 min stale threshold"
 ```
 

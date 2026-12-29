@@ -1,11 +1,7 @@
 # Workload Identity Federation setup for GitHub Actions
 # This enables GitHub Actions to authenticate to GCP without long-lived service account keys
 
-# Enable required APIs
-resource "google_project_service" "iam_api" {
-  service = "iam.googleapis.com"
-}
-
+# Enable required APIs (iam.googleapis.com is enabled in services.tf)
 resource "google_project_service" "iap_api" {
   service = "iap.googleapis.com"
 }
@@ -50,67 +46,7 @@ resource "google_service_account" "github_actions" {
   description  = "Service account used by GitHub Actions for automated deployments"
 }
 
-# Grant IAM permissions to GitHub Actions service account for managing infrastructure
-resource "google_project_iam_member" "github_actions_project_iam_admin" {
-  project = var.project_id
-  role    = "roles/resourcemanager.projectIamAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_wif_admin" {
-  project = var.project_id
-  role    = "roles/iam.workloadIdentityPoolAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_wif" {
-  project = var.project_id
-  role    = "roles/iam.securityAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_cloud_functions" {
-  project = var.project_id
-  role    = "roles/cloudfunctions.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_storage" {
-  project = var.project_id
-  role    = "roles/storage.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_pubsub" {
-  project = var.project_id
-  role    = "roles/pubsub.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_scheduler" {
-  project = var.project_id
-  role    = "roles/cloudscheduler.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_iam_serviceAccountUser" {
-  project = var.project_id
-  role    = "roles/iam.serviceAccountUser"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_project_iam_member" "github_actions_compute_admin" {
-  project = var.project_id
-  role    = "roles/compute.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-# Firebase permissions for GitHub Actions
-resource "google_project_iam_member" "github_actions_firebase_admin" {
-  project = var.project_id
-  role    = "roles/firebase.admin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
+# Project roles for this service account are in iam-and-sa.tf.
 
 # Bind the service account to the Workload Identity Provider
 resource "google_service_account_iam_binding" "workload_identity_user" {
@@ -121,12 +57,6 @@ resource "google_service_account_iam_binding" "workload_identity_user" {
   members = [
     "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
   ]
-}
-
-# Update the local to prefer Workload Identity credentials
-locals {
-  # Workload Identity is now the primary method, but keep backward compatibility
-  ci_sa_email = google_service_account.github_actions.email
 }
 
 # Output the configuration needed for GitHub Actions

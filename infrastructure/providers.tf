@@ -1,4 +1,7 @@
 terraform {
+  # >= 1.7 for `removed` blocks (see removed.tf)
+  required_version = ">= 1.7.0"
+
   required_providers {
     google = {
       source  = "hashicorp/google"
@@ -9,11 +12,12 @@ terraform {
       version = "~> 4.85.0"
     }
   }
-  # Uncomment and configure a backend for remote state in production
-  # backend "gcs" {
-  #   bucket = "my-terraform-state-bucket"
-  #   prefix = "timer-app/terraform-state"
-  # }
+  # Shared remote state. The bucket is created once by hand (it is not managed
+  # by this configuration); see "Remote state" in README.md.
+  backend "gcs" {
+    bucket = "timerapp-2997d-tfstate"
+    prefix = "terraform/state"
+  }
 }
 
 provider "google" {

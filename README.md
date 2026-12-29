@@ -195,7 +195,6 @@ firebase deploy --project timerapp-2997d
 
 ### Environment Variables
 - `CREDENTIALS_ENCRYPTION_KEY` (for secrets)
-- `FIREBASE_DEPLOY_TOKEN` (for deploy)
 - `REACT_APP_SUPPORT_STRIPE_URL` (optional Stripe hosted checkout/payment link)
 - `REACT_APP_SUPPORT_PAYPAL_URL` (optional PayPal payment link)
 - `REACT_APP_SUPPORT_KOFI_URL` (optional Ko-fi support link)
