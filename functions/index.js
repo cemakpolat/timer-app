@@ -1,8 +1,16 @@
+const { setGlobalOptions } = require('firebase-functions/v2');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onValueCreated, onValueDeleted } = require('firebase-functions/v2/database');
 const admin = require('firebase-admin');
 const { planActivation, runRoomCleanup } = require('./lib/roomCleanup');
 const { applyPresenceChange, recountActiveUsers } = require('./lib/activeUsers');
+
+// Run as the dedicated least-privilege service account when it is configured (CI writes it to
+// functions/.env from the FUNCTIONS_RUNTIME_SERVICE_ACCOUNT repository variable). Without it
+// the functions keep running as the default compute service account.
+if (process.env.RUNTIME_SERVICE_ACCOUNT) {
+  setGlobalOptions({ serviceAccount: process.env.RUNTIME_SERVICE_ACCOUNT });
+}
 
 // Initialize app using default credentials when deployed to Firebase.
 // For local testing set GOOGLE_APPLICATION_CREDENTIALS env pointing to a service account JSON file.
