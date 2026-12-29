@@ -29,7 +29,7 @@ function hideWhileTimersRun(ms) {
 // Simulates a hidden tab where the browser suspends timers entirely.
 function hideWhileTimersFrozen(ms) {
   setHidden(true);
-  jest.setSystemTime(Date.now() + ms);
+  vi.setSystemTime(Date.now() + ms);
   setHidden(false);
 }
 
@@ -38,7 +38,7 @@ function hideWhileTimersFrozen(ms) {
 function advance(ms) {
   for (let left = ms; left > 0; left -= 250) {
     act(() => {
-      jest.advanceTimersByTime(Math.min(250, left));
+      vi.advanceTimersByTime(Math.min(250, left));
     });
   }
 }
@@ -124,14 +124,14 @@ function usePhaseHarness({ mode, work = 0, rest = 0, rounds = 1, sequence = [] }
 }
 
 beforeEach(() => {
-  jest.useFakeTimers();
-  jest.setSystemTime(START);
+  vi.useFakeTimers();
+  vi.setSystemTime(START);
   hidden = false;
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   delete document.hidden;
 });
 

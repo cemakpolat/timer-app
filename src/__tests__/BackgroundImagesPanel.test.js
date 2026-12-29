@@ -10,49 +10,49 @@ describe('BackgroundImagesPanel', () => {
     },
     getTextOpacity: (_theme, opacity) => `rgba(255,255,255,${opacity})`,
     selectedBackgroundId: 'image-1',
-    setSelectedBackgroundId: jest.fn(),
-    getAllBackgroundImages: jest.fn(() => [
+    setSelectedBackgroundId: vi.fn(),
+    getAllBackgroundImages: vi.fn(() => [
       { id: 'None', name: 'None' },
       { id: 'image-1', name: 'Focus Background', isBuiltIn: false },
     ]),
-    getBackgroundImageUrl: jest.fn().mockResolvedValue(null),
-    uploadBackgroundImage: jest.fn(),
-    deleteBackgroundImage: jest.fn(),
+    getBackgroundImageUrl: vi.fn().mockResolvedValue(null),
+    uploadBackgroundImage: vi.fn(),
+    deleteBackgroundImage: vi.fn(),
     remoteBackgroundImageSources: [],
     remoteBackgroundImageSourceStatuses: [],
-    addRemoteBackgroundImageSource: jest.fn(),
-    deleteRemoteBackgroundImageSource: jest.fn(),
-    refreshRemoteBackgroundImages: jest.fn(),
-    onBack: jest.fn(),
+    addRemoteBackgroundImageSource: vi.fn(),
+    deleteRemoteBackgroundImageSource: vi.fn(),
+    refreshRemoteBackgroundImages: vi.fn(),
+    onBack: vi.fn(),
     slideSets: [],
     activeSlideSetId: 'slide-set-1',
-    createSlideSet: jest.fn(),
-    deleteSlideSet: jest.fn(),
-    renameSlideSet: jest.fn(),
-    setSlideInterval: jest.fn(),
-    setSlideTransition: jest.fn(),
-    addImageToSet: jest.fn(),
-    removeImageFromSet: jest.fn(),
-    setActiveSlideSetId: jest.fn(),
+    createSlideSet: vi.fn(),
+    deleteSlideSet: vi.fn(),
+    renameSlideSet: vi.fn(),
+    setSlideInterval: vi.fn(),
+    setSlideTransition: vi.fn(),
+    addImageToSet: vi.fn(),
+    removeImageFromSet: vi.fn(),
+    setActiveSlideSetId: vi.fn(),
     selectedVideoId: 'None',
-    setSelectedVideoId: jest.fn(),
-    getAllBackgroundVideos: jest.fn(() => []),
-    getBackgroundVideoUrl: jest.fn(),
-    uploadBackgroundVideo: jest.fn().mockResolvedValue({ id: 'video-1', name: 'Focus Video' }),
-    deleteBackgroundVideo: jest.fn(),
+    setSelectedVideoId: vi.fn(),
+    getAllBackgroundVideos: vi.fn(() => []),
+    getBackgroundVideoUrl: vi.fn(),
+    uploadBackgroundVideo: vi.fn().mockResolvedValue({ id: 'video-1', name: 'Focus Video' }),
+    deleteBackgroundVideo: vi.fn(),
     remoteBackgroundVideoSources: [],
     remoteBackgroundVideoSourceStatuses: [],
-    addRemoteBackgroundVideoSource: jest.fn(),
-    addLocalVideoSource: jest.fn(),
-    deleteRemoteBackgroundVideoSource: jest.fn(),
-    refreshRemoteBackgroundVideos: jest.fn(),
+    addRemoteBackgroundVideoSource: vi.fn(),
+    addLocalVideoSource: vi.fn(),
+    deleteRemoteBackgroundVideoSource: vi.fn(),
+    refreshRemoteBackgroundVideos: vi.fn(),
     videoAudioEnabled: false,
-    setVideoAudioEnabled: jest.fn(),
+    setVideoAudioEnabled: vi.fn(),
     ...overrides,
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('uploading a video clears image and slideshow selections before activating the video', async () => {
@@ -87,10 +87,10 @@ describe('BackgroundImagesPanel', () => {
   });
 
   test('lets the user toggle background video audio', () => {
-    const setVideoAudioEnabled = jest.fn();
+    const setVideoAudioEnabled = vi.fn();
     const props = createProps({
       selectedVideoId: 'video-1',
-      getAllBackgroundVideos: jest.fn(() => [
+      getAllBackgroundVideos: vi.fn(() => [
         { id: 'None', name: 'None' },
         { id: 'video-1', name: 'Focus Video', isBuiltIn: false, size: 0 },
       ]),
@@ -102,7 +102,7 @@ describe('BackgroundImagesPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /video/i }));
 
     const audioToggle = screen.getByRole('switch', { name: /background video audio/i });
-    expect(audioToggle).toHaveAttribute('aria-checked', 'false');
+    expect(audioToggle).not.toBeChecked();
 
     fireEvent.click(audioToggle);
 
@@ -111,12 +111,12 @@ describe('BackgroundImagesPanel', () => {
 
   test('renders a featured preview and thumbnail gallery for background images', async () => {
     const props = createProps({
-      getAllBackgroundImages: jest.fn(() => [
+      getAllBackgroundImages: vi.fn(() => [
         { id: 'None', name: 'None' },
         { id: 'image-1', name: 'Focus Background', isBuiltIn: false },
         { id: 'image-2', name: 'Scenic Wallpaper', isBuiltIn: false },
       ]),
-      getBackgroundImageUrl: jest.fn(async (id) => `https://example.com/${id}.jpg`),
+      getBackgroundImageUrl: vi.fn(async (id) => `https://example.com/${id}.jpg`),
     });
 
     render(<BackgroundImagesPanel {...props} />);

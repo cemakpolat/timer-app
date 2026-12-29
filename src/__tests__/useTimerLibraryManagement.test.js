@@ -1,22 +1,21 @@
 import { act, renderHook } from '@testing-library/react';
 import useTimerLibraryManagement from '../hooks/useTimerLibraryManagement';
+import { saveCustomTimer } from '../services/timerService';
 
-jest.mock('../services/timerService', () => ({
-  saveCustomTimer: jest.fn((timer) => timer),
+vi.mock('../services/timerService', () => ({
+  saveCustomTimer: vi.fn((timer) => timer),
 }));
-
-const { saveCustomTimer } = require('../services/timerService');
 
 describe('useTimerLibraryManagement', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('saves sequence routines with room metadata in both legacy and metadata fields', () => {
-    const setSaved = jest.fn();
-    const setSequence = jest.fn();
-    const setSeqName = jest.fn();
-    const setShowBuilder = jest.fn();
+    const setSaved = vi.fn();
+    const setSequence = vi.fn();
+    const setSeqName = vi.fn();
+    const setShowBuilder = vi.fn();
     const sequence = [
       { name: 'Warmup', duration: 5, unit: 'min', type: 'work', color: '#ef4444' },
       { name: 'Rest', duration: 30, unit: 'sec', type: 'rest', color: '#10b981' },
@@ -54,10 +53,10 @@ describe('useTimerLibraryManagement', () => {
     const { result } = renderHook(() => useTimerLibraryManagement({
       seqName: '',
       sequence: [],
-      setSaved: jest.fn(),
-      setSequence: jest.fn(),
-      setSeqName: jest.fn(),
-      setShowBuilder: jest.fn(),
+      setSaved: vi.fn(),
+      setSequence: vi.fn(),
+      setSeqName: vi.fn(),
+      setShowBuilder: vi.fn(),
     }));
 
     const exercises = [{ name: 'Sprint', duration: 45, unit: 'sec', type: 'work', color: '#ef4444' }];

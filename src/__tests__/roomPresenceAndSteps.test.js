@@ -13,11 +13,11 @@ describe('usePresence', () => {
 
   beforeEach(() => {
     service = {
-      getActiveUsersCount: jest.fn(async () => 3),
-      updatePresence: jest.fn(async () => {}),
-      removePresence: jest.fn(async () => {}),
-      startPresenceHeartbeat: jest.fn(),
-      stopPresenceHeartbeat: jest.fn(),
+      getActiveUsersCount: vi.fn(async () => 3),
+      updatePresence: vi.fn(async () => {}),
+      removePresence: vi.fn(async () => {}),
+      startPresenceHeartbeat: vi.fn(),
+      stopPresenceHeartbeat: vi.fn(),
     };
     RealtimeServiceFactory.currentService = service;
   });
@@ -64,27 +64,27 @@ describe('useFocusRoom composite steps (1.11)', () => {
   let service;
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(START + 1_000);
+    vi.useFakeTimers();
+    vi.setSystemTime(START + 1_000);
     service = {
       currentUserId: 'me',
-      getFocusRooms: jest.fn(async () => []),
-      joinFocusRoom: jest.fn(async () => ({ ...room })),
-      leaveFocusRoom: jest.fn(async () => {}),
-      subscribeToFocusRoom: jest.fn((id, cb) => { cb({ ...room }); return () => {}; }),
-      subscribeToMessages: jest.fn(() => () => {}),
-      subscribeToRoomTimer: jest.fn(() => () => {}),
-      startPresenceHeartbeat: jest.fn(),
-      updatePresence: jest.fn(async () => {}),
-      startRoomTimer: jest.fn(async () => {}),
-      updateRoomSettings: jest.fn(async () => {}),
+      getFocusRooms: vi.fn(async () => []),
+      joinFocusRoom: vi.fn(async () => ({ ...room })),
+      leaveFocusRoom: vi.fn(async () => {}),
+      subscribeToFocusRoom: vi.fn((id, cb) => { cb({ ...room }); return () => {}; }),
+      subscribeToMessages: vi.fn(() => () => {}),
+      subscribeToRoomTimer: vi.fn(() => () => {}),
+      startPresenceHeartbeat: vi.fn(),
+      updatePresence: vi.fn(async () => {}),
+      startRoomTimer: vi.fn(async () => {}),
+      updateRoomSettings: vi.fn(async () => {}),
     };
     RealtimeServiceFactory.currentService = service;
   });
 
   afterEach(() => {
     RealtimeServiceFactory.currentService = null;
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('several clients agree on the step without writing on step transitions', async () => {
@@ -96,10 +96,10 @@ describe('useFocusRoom composite steps (1.11)', () => {
     const steps = () => clients.map((c) => c.result.current.currentRoom.currentStep);
     expect(steps()).toEqual([0, 0, 0]);
 
-    await act(async () => { jest.advanceTimersByTime(30_000); });
+    await act(async () => { vi.advanceTimersByTime(30_000); });
     expect(steps()).toEqual([1, 1, 1]);
 
-    await act(async () => { jest.advanceTimersByTime(30_000); });
+    await act(async () => { vi.advanceTimersByTime(30_000); });
     expect(steps()).toEqual([2, 2, 2]);
 
     // The session end used by expiry checks is unchanged; only step fields move

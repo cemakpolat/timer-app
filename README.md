@@ -37,8 +37,8 @@ Live: <https://timerapp-2997d.web.app>
 
 ## Tech stack
 
-- **Frontend:** React 19, built with Create React App (`react-scripts` 5). A move to Vite is
-  planned (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+- **Frontend:** React 19, built with [Vite](https://vite.dev/); unit tests with Vitest and
+  React Testing Library
 - **Realtime backend:** Firebase Anonymous Authentication and Firebase Realtime Database
 - **Server jobs:** three scheduled Cloud Functions (2nd gen, Node.js 22) in [`functions/`](functions/)
 - **Hosting:** Firebase Hosting
@@ -55,7 +55,7 @@ git clone https://github.com/cemakpolat/timer-app.git
 cd timer-app
 npm ci
 cp .env.example .env.local   # fill in your Firebase web app config
-npm start                    # http://localhost:3000
+npm start                    # Vite dev server on http://localhost:3000
 ```
 
 Without Firebase values the solo timers still work, but rooms are not shared with anyone.
@@ -67,10 +67,10 @@ Checks (CI runs the same ones before every deployment):
 
 ```bash
 npm run lint                        # ESLint on src/
-npm test                            # Jest via react-scripts (add -- --watchAll=false for one run)
+npm test                            # Vitest, single run (npm run test:watch for watch mode)
 npm ci --prefix functions
 npm test --prefix functions         # Cloud Functions tests (node --test)
-npm run build                       # production build in build/
+npm run build                       # production build in build/ (npm run preview serves it)
 ```
 
 ## Project structure
@@ -84,6 +84,7 @@ src/
   utils/               timer clock maths, room step helpers, constants
 functions/             scheduled Cloud Functions (logic in lib/roomCleanup.js)
 infrastructure/        Terraform and Realtime Database rules (database-rules.json)
+index.html             Vite entry page (loads src/index.js)
 public/                static files, built-in sounds, images and videos
 docs/                  architecture, Firebase, CI/CD, infrastructure, roadmap, media licences
 ```

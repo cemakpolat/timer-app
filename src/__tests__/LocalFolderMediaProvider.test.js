@@ -1,8 +1,8 @@
 import { listLocalMediaAssets } from '../services/localMediaLibraryService';
 import LocalFolderMediaProvider from '../services/mediaProviders/LocalFolderMediaProvider';
 
-jest.mock('../services/localMediaLibraryService', () => ({
-  listLocalMediaAssets: jest.fn(),
+vi.mock('../services/localMediaLibraryService', () => ({
+  listLocalMediaAssets: vi.fn(),
 }));
 
 describe('LocalFolderMediaProvider', () => {

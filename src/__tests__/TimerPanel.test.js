@@ -11,15 +11,15 @@ describe('TimerPanel Component', () => {
     inputHours: 0,
     inputMinutes: 25,
     inputSeconds: 0,
-    setInputHours: jest.fn(),
-    setInputMinutes: jest.fn(),
-    setInputSeconds: jest.fn(),
-    startTimer: jest.fn(),
-    shareCurrentTimer: jest.fn()
+    setInputHours: vi.fn(),
+    setInputMinutes: vi.fn(),
+    setInputSeconds: vi.fn(),
+    startTimer: vi.fn(),
+    shareCurrentTimer: vi.fn()
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders timer input fields', () => {

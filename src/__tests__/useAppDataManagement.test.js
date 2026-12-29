@@ -39,22 +39,22 @@ describe('useAppDataManagement', () => {
     };
 
     const setters = {
-      setAchievements: jest.fn(),
-      setAlarmSoundType: jest.fn(),
-      setAlarmVolume: jest.fn(),
-      setAmbientSoundType: jest.fn(),
-      setAmbientVolume: jest.fn(),
-      setCurrentStreak: jest.fn(),
-      setFirstTimerDate: jest.fn(),
-      setHistory: jest.fn(),
-      setLastCompletionDate: jest.fn(),
-      setMonthlyStats: jest.fn(),
-      setRepeatEnabled: jest.fn(),
-      setSaved: jest.fn(),
-      setTheme: jest.fn(),
-      setTimeCapsules: jest.fn(),
-      setTotalCompletions: jest.fn(),
-      setWeatherEffect: jest.fn(),
+      setAchievements: vi.fn(),
+      setAlarmSoundType: vi.fn(),
+      setAlarmVolume: vi.fn(),
+      setAmbientSoundType: vi.fn(),
+      setAmbientVolume: vi.fn(),
+      setCurrentStreak: vi.fn(),
+      setFirstTimerDate: vi.fn(),
+      setHistory: vi.fn(),
+      setLastCompletionDate: vi.fn(),
+      setMonthlyStats: vi.fn(),
+      setRepeatEnabled: vi.fn(),
+      setSaved: vi.fn(),
+      setTheme: vi.fn(),
+      setTimeCapsules: vi.fn(),
+      setTotalCompletions: vi.fn(),
+      setWeatherEffect: vi.fn(),
     };
 
     const { result } = renderHook(() => useAppDataManagement({

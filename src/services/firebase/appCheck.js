@@ -9,12 +9,12 @@ import { logger } from '../../utils/logger';
  *
  * Returns the AppCheck instance, or null when App Check is disabled or failed to start.
  */
-export async function initAppCheck(app, env = process.env) {
+export async function initAppCheck(app, env = import.meta.env) {
   const siteKey = env.REACT_APP_RECAPTCHA_SITE_KEY;
   if (!siteKey) return null;
 
   const debugToken = env.REACT_APP_APPCHECK_DEBUG_TOKEN;
-  if (debugToken && env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+  if (debugToken && env.MODE !== 'production' && typeof window !== 'undefined') {
     window.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken === 'true' ? true : debugToken;
   }
 

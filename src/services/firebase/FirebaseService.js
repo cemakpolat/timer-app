@@ -635,8 +635,8 @@ class FirebaseService extends IRealtimeService {
         if (participantsCount === 0 && room.timer && room.createdBy === this.currentUserId) {
           // Determine delay. Priority: room.emptyRoomRemovalDelaySec -> config.emptyRoomRemovalDelaySec -> config.roomRemovalDelaySec -> REACT_APP_EMPTY_ROOM_REMOVAL_DELAY_SEC -> REACT_APP_ROOM_REMOVAL_DELAY_SEC -> default 120 sec
           const cfg = this.config || {};
-          const envEmpty = parseInt(process.env.REACT_APP_EMPTY_ROOM_REMOVAL_DELAY_SEC || '', 10);
-          const envRoom = parseInt(process.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '', 10);
+          const envEmpty = parseInt(import.meta.env.REACT_APP_EMPTY_ROOM_REMOVAL_DELAY_SEC || '', 10);
+          const envRoom = parseInt(import.meta.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '', 10);
           // Prefer a per-room override if the room defines emptyRoomRemovalDelaySec
           const delaySec = (typeof room.emptyRoomRemovalDelaySec === 'number' && room.emptyRoomRemovalDelaySec)
             || (typeof cfg.emptyRoomRemovalDelaySec === 'number' && cfg.emptyRoomRemovalDelaySec)
@@ -778,7 +778,7 @@ class FirebaseService extends IRealtimeService {
       } catch (e) {
         // If normalization fails, leave timerData as-is and let later checks fail cleanly
         // Only log if in development
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.DEV) {
           console.warn('Failed to normalize composite timerData.exercises -> steps', e);
         }
       }
@@ -855,7 +855,7 @@ class FirebaseService extends IRealtimeService {
     await update(roomRef, roomUpdate);
     // Schedule room removal after timer end + configured delay
     try {
-      const delaySec = (this.config && this.config.roomRemovalDelaySec) || parseInt(process.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
+      const delaySec = (this.config && this.config.roomRemovalDelaySec) || parseInt(import.meta.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
       const totalMs = (timerDuration + delaySec) * 1000;
       if (this.cleanupTimers.has(roomId)) {
         clearTimeout(this.cleanupTimers.get(roomId));
