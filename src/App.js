@@ -389,8 +389,7 @@ export default function TimerApp() {
   // Use real presence hook (only when service is ready)
   const { activeUsers: realActiveUsers } = usePresence({
     enableHeartbeat: serviceReady,
-    heartbeatInterval: 60000,
-    pollInterval: 30000
+    heartbeatInterval: 60000
   });
 
   // Use focus room hook

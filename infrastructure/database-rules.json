@@ -3,12 +3,16 @@
     ".read": false,
     ".write": false,
     "presence": {
-      ".read": "auth != null",
       "$userId": {
+        ".read": "auth != null",
         ".write": "auth != null && auth.uid === $userId",
         ".validate": "newData.hasChild('lastSeen')",
         "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" }
       }
+    },
+    "stats": {
+      ".read": "auth != null",
+      ".write": false
     },
     "users": {
       "$uid": {

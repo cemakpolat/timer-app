@@ -46,8 +46,9 @@ its messages and its timer and detaches those listeners when the user leaves.
   (`src/utils/roomTimerSteps.js`), so nobody writes to the room when a step ends.
 - Presence: each open app writes `presence/{uid}.lastSeen` every 60 seconds and registers
   `onDisconnect` handlers, so closing the tab or losing the connection removes presence and
-  room membership. Hiding the tab does not. The "active now" count reads `presence` every
-  30 seconds.
+  room membership. Hiding the tab does not. The "active now" count is a single number,
+  `stats/activeUsers`, maintained by Cloud Functions; clients subscribe to it and cannot list
+  `presence`.
 - Removing *other* people (inactive members, dead rooms) happens only on the server, in the
   room cleanup function.
 

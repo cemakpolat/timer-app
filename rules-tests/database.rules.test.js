@@ -84,6 +84,7 @@ beforeEach(async () => {
       userRooms: { [OWNER]: 'r1', [MEMBER]: 'r1' },
       presence: { [OWNER]: { lastSeen: now() }, [MEMBER]: { lastSeen: now() } },
       users: { [OWNER]: { displayName: 'Owner', createdAt: now() } },
+      stats: { activeUsers: 2 },
     });
   });
 });
@@ -353,8 +354,8 @@ describe('userRooms', () => {
 });
 
 describe('presence', () => {
-  test('signed-in users can read presence and write only their own', async () => {
-    await assertSucceeds(ref(STRANGER, 'presence').get());
+  test('signed-in users can read individual entries and write only their own', async () => {
+    await assertSucceeds(ref(STRANGER, `presence/${MEMBER}`).get());
     await assertSucceeds(ref(STRANGER, `presence/${STRANGER}`).set({ lastSeen: now() }));
     await assertSucceeds(ref(STRANGER, `presence/${STRANGER}`).remove());
     await assertFails(ref(STRANGER, `presence/${MEMBER}`).set({ lastSeen: now() }));
@@ -363,9 +364,34 @@ describe('presence', () => {
     await assertFails(ref(STRANGER, `presence/${STRANGER}`).set({ online: true }));
   });
 
+  test('the whole presence list cannot be read (3.6)', async () => {
+    await assertFails(ref(STRANGER, 'presence').get());
+    await assertFails(ref(MEMBER, 'presence').get());
+  });
+
   test('logged-out users have no access', async () => {
     await assertFails(ref(null, 'presence').get());
+    await assertFails(ref(null, `presence/${MEMBER}`).get());
     await assertFails(ref(null, 'presence/anon').set({ lastSeen: now() }));
+  });
+});
+
+describe('stats', () => {
+  test('signed-in users can read the active-user count (3.6)', async () => {
+    const snap = await assertSucceeds(ref(STRANGER, 'stats/activeUsers').get());
+    assert.equal(snap.val(), 2);
+    await assertSucceeds(ref(STRANGER, 'stats').get());
+  });
+
+  test('nobody but the server can write stats', async () => {
+    await assertFails(ref(STRANGER, 'stats/activeUsers').set(1000));
+    await assertFails(ref(OWNER, 'stats/activeUsers').remove());
+    await assertFails(ref(STRANGER, 'stats').set({ activeUsers: 0 }));
+    await assertFails(ref(null, 'stats/activeUsers').set(1));
+  });
+
+  test('logged-out users cannot read stats', async () => {
+    await assertFails(ref(null, 'stats/activeUsers').get());
   });
 });
 

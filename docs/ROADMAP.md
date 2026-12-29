@@ -117,7 +117,7 @@ Finished when timer, rooms and media can each be changed and tested separately.
   - Done when each menu or dialog has its own file.
 - [ ] **3.5 Remove duplicate definitions.** Default timers and similar data exist in more than one place.
   - Done when each has one source.
-- [ ] **3.6 Reduce presence traffic.** Every client downloads the full presence list every 30 seconds.
+- [x] **3.6 Reduce presence traffic.** Every client downloads the full presence list every 30 seconds.
   - Done when clients read a single count maintained by the server.
 - [ ] **3.7 Add an end-to-end test for the main flow.**
   - Done when CI tests create, join, start, finish and leave with two browsers.

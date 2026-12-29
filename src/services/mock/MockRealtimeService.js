@@ -1,6 +1,7 @@
 import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
 import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
+import { countActivePresence } from '../../utils/presenceCount';
 
 /**
  * Mock implementation for testing without Firebase
@@ -107,32 +108,34 @@ class MockRealtimeService extends IRealtimeService {
     return true;
   }
 
+  /**
+   * Mirrors the server-maintained stats/activeUsers count: active mock presence entries plus a
+   * fixed number of simulated users.
+   */
   async getActiveUsersCount() {
+    return this.computeActiveUsers();
+  }
+
+  computeActiveUsers() {
+    if (this.simulatedActiveUsers === undefined) {
+      this.simulatedActiveUsers = Math.floor(Math.random() * 50) + 10;
+    }
     const presence = JSON.parse(localStorage.getItem('mockPresence') || '{}');
-    const now = Date.now();
-    const THRESHOLD = 2 * 60 * 1000;
-
-    let count = 0;
-    Object.values(presence).forEach(p => {
-      if (p.lastSeen && (now - p.lastSeen) < THRESHOLD) {
-        count++;
-      }
-    });
-
-    // Add some random users to simulate activity
-    return count + Math.floor(Math.random() * 50) + 10;
+    return countActivePresence(presence) + this.simulatedActiveUsers;
   }
 
   async updatePresence(userId = this.currentUserId, metadata = {}) {
     const presence = JSON.parse(localStorage.getItem('mockPresence') || '{}');
     presence[userId] = { lastSeen: Date.now(), ...metadata };
     localStorage.setItem('mockPresence', JSON.stringify(presence));
+    this.notifyListeners('activeUsers', this.computeActiveUsers());
   }
 
   async removePresence(userId = this.currentUserId) {
     const presence = JSON.parse(localStorage.getItem('mockPresence') || '{}');
     delete presence[userId];
     localStorage.setItem('mockPresence', JSON.stringify(presence));
+    this.notifyListeners('activeUsers', this.computeActiveUsers());
   }
 
   /**
@@ -150,12 +153,18 @@ class MockRealtimeService extends IRealtimeService {
   }
 
   subscribeToActiveUsers(callback) {
-    const interval = setInterval(async () => {
-      const count = await this.getActiveUsersCount();
-      callback(count);
-    }, 5000);
+    // Like onValue on stats/activeUsers: current value now, then on every change
+    callback(this.computeActiveUsers());
+    if (!this.listeners.has('activeUsers')) {
+      this.listeners.set('activeUsers', []);
+    }
+    this.listeners.get('activeUsers').push(callback);
 
-    return () => clearInterval(interval);
+    return () => {
+      const listeners = this.listeners.get('activeUsers') || [];
+      const index = listeners.indexOf(callback);
+      if (index > -1) listeners.splice(index, 1);
+    };
   }
 
   startPresenceHeartbeat(intervalMs = 60000) {
