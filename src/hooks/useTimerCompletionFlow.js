@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
 
 export const COMPLETION_DELAY_MS = 500;
 const SEQUENCE_RESUME_DELAY_MS = 50;
@@ -144,7 +145,7 @@ export default function useTimerCompletionFlow({
         if (currentStep < currentSequence.length - 1) {
           const nextStep = currentStep + 1;
           const nextTimer = currentSequence[nextStep];
-          const nextDuration = nextTimer.unit === 'sec' ? nextTimer.duration : nextTimer.duration * 60;
+          const nextDuration = getStepDurationSec(nextTimer);
 
           if (nextTimer.accent) {
             setTheme((previousTheme) => ({ ...previousTheme, accent: nextTimer.accent }));
@@ -171,13 +172,11 @@ export default function useTimerCompletionFlow({
           return;
         }
 
-        const totalSeconds = currentSequence.reduce((sum, step) => (
-          sum + (step.unit === 'sec' ? step.duration : step.duration * 60)
-        ), 0);
+        const totalSeconds = getTotalDurationSec(currentSequence);
         const sequenceName = seqName || 'Unnamed Sequence';
         const normalizedSequence = currentSequence.map((step) => ({
           name: step.name || (step.type || 'Step'),
-          duration: step.unit === 'sec' ? step.duration : step.duration * 60,
+          duration: getStepDurationSec(step),
           color: step.color || step.accent || theme?.accent || '#8b5cf6',
         }));
 
@@ -193,7 +192,7 @@ export default function useTimerCompletionFlow({
         if (repeatEnabled) {
           setCurrentStep(0);
           const firstTimer = currentSequence[0];
-          const firstDuration = firstTimer.unit === 'sec' ? firstTimer.duration : firstTimer.duration * 60;
+          const firstDuration = getStepDurationSec(firstTimer);
 
           if (firstTimer.accent) {
             setTheme((previousTheme) => ({ ...previousTheme, accent: firstTimer.accent }));
@@ -227,7 +226,7 @@ export default function useTimerCompletionFlow({
       if (localMode === 'timer') {
         const timerName = saved.find((timer) => (
           timer.isSequence === false
-          && timer.duration * (timer.unit === 'min' ? 60 : 1) === initialTime
+          && getStepDurationSec(timer, 'sec') === initialTime
         ))?.name || 'Quick Timer';
 
         const completionData = {

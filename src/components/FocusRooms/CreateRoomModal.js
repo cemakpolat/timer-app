@@ -4,6 +4,7 @@ import { X, Users, Clock } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useTimers } from '../../hooks/useTimers';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
+import { getStepDurationSec, getTotalDurationSec } from '../../utils/duration';
 
 /**
  * Helper component to render a timer button
@@ -14,14 +15,10 @@ const TimerButton = ({ timer, isSelected, onSelect, theme }) => {
 
   if (isComposite) {
     if (timer.steps) {
-      const totalSec = timer.steps.reduce((sum, step) => {
-        return sum + (step.unit === 'sec' ? step.duration : step.duration * 60);
-      }, 0);
+      const totalSec = getTotalDurationSec(timer.steps);
       displayDuration = `${Math.floor(totalSec / 60)}m`;
     } else if (timer.exercises) {
-      const totalSec = timer.exercises.reduce((sum, ex) => {
-        return sum + (ex.unit === 'sec' || ex.unit === 'seconds' ? ex.duration : ex.duration * 60);
-      }, 0);
+      const totalSec = getTotalDurationSec(timer.exercises);
       displayDuration = `${Math.floor(totalSec / 60)}m`;
     }
   }
@@ -249,10 +246,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
       roomData.timerType = isComposite ? 'composite' : 'single';
       if (selectedTimer.isSequence) {
         roomData.compositeTimer = selectedTimer;
-        const totalSeconds = selectedTimer.steps.reduce((sum, step) => {
-          return sum + (step.unit === 'sec' ? step.duration : step.duration * 60);
-        }, 0);
-        roomData.duration = totalSeconds;
+        roomData.duration = getTotalDurationSec(selectedTimer.steps);
       } else if (selectedTimer.exercises) {
         // Normalize exercises -> steps so room storage uses a consistent composite shape
         const steps = selectedTimer.exercises.map(ex => ({
@@ -265,13 +259,9 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
         }));
         roomData.compositeTimer = { ...selectedTimer, steps };
         roomData.timerType = 'composite';
-        const totalSeconds = steps.reduce((sum, ex) => {
-          return sum + (ex.unit === 'sec' ? ex.duration : ex.duration * 60);
-        }, 0);
-        roomData.duration = totalSeconds;
+        roomData.duration = getTotalDurationSec(steps);
       } else {
-        const timerDurationSec = selectedTimer.unit === 'sec' ? selectedTimer.duration : selectedTimer.duration * 60;
-        roomData.duration = timerDurationSec;
+        roomData.duration = getStepDurationSec(selectedTimer);
       }
     }
 

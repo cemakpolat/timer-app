@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { getStepDurationSec } from '../utils/duration';
 
 export default function useTimerLogic({
 	ambientSoundType,
@@ -111,14 +112,14 @@ export default function useTimerLogic({
 		}
 
 		if (currentRoom) {
-			const firstDuration = seqToUse[0].unit === 'sec' ? seqToUse[0].duration : seqToUse[0].duration * 60;
+			const firstDuration = getStepDurationSec(seqToUse[0]);
 			startRoomTimer(firstDuration, 'composite', { steps: seqToUse, currentStep: 0 });
 			return;
 		}
 
 		setMode('sequence');
 		setCurrentStep(0);
-		const firstDuration = seqToUse[0].unit === 'sec' ? seqToUse[0].duration : seqToUse[0].duration * 60;
+		const firstDuration = getStepDurationSec(seqToUse[0]);
 		setTime(firstDuration);
 		setIsRunning(true);
 

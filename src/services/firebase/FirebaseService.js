@@ -1,6 +1,7 @@
 import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
 import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
+import { getTotalDurationSec } from '../../utils/duration';
 import { countActiveRooms } from '../../utils/roomUtils';
 import { initAppCheck } from './appCheck';
 import { ACTIVE_USERS_PATH, normalizeActiveUsersCount } from '../../utils/presenceCount';
@@ -801,17 +802,13 @@ class FirebaseService extends IRealtimeService {
 
     // For composite timers, also validate total duration
     if (timerType === 'composite' && timerData?.steps) {
-      const totalDurationSec = timerData.steps.reduce((total, step) => {
-        return total + (step.unit === 'sec' ? step.duration : step.duration * 60);
-      }, 0);
+      const totalDurationSec = getTotalDurationSec(timerData.steps);
       
       if (totalDurationSec > MAX_DURATION_SEC) {
         throw new Error(`Composite timer total duration cannot exceed 12 hours (${MAX_DURATION_SEC} seconds). Total: ${totalDurationSec} seconds.`);
       }
     } else if (timerType === 'composite' && timerData?.exercises) {
-      const totalDurationSec = timerData.exercises.reduce((total, exercise) => {
-        return total + (exercise.unit === 'sec' || exercise.unit === 'seconds' ? exercise.duration : exercise.duration * 60);
-      }, 0);
+      const totalDurationSec = getTotalDurationSec(timerData.exercises);
       
       if (totalDurationSec > MAX_DURATION_SEC) {
         throw new Error(`Composite timer total duration cannot exceed 12 hours (${MAX_DURATION_SEC} seconds). Total: ${totalDurationSec} seconds.`);

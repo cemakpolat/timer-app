@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronUp, ChevronDown, ChevronRight } from 'lucide-react';
+import { getTotalDurationSec } from '../utils/duration';
 
 const inputStyleSimple = (theme, accentColor, textColor = '#ffffff') => ({
   width: '100%',
@@ -55,10 +56,7 @@ const EditTimerModal = ({ theme, timer, onSave, onClose }) => {
     setLocal(prev => ({ ...prev, exercises: steps }));
   };
 
-  const totalDuration = (local.exercises || []).reduce((sum, s) => {
-    const dur = s.unit === 'min' ? (s.duration || 0) * 60 : (s.duration || 0);
-    return sum + dur;
-  }, 0);
+  const totalDuration = getTotalDurationSec(local.exercises, 'sec');
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '10px' }}>

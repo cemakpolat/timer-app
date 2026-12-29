@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { getStepDurationSec } from '../utils/duration';
 
 function dispatchRoomToast(message, type = 'info', ttl = 3000) {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -9,8 +10,7 @@ function getCompositeTimerDuration(sequence) {
     return null;
   }
 
-  const [firstStep] = sequence;
-  return firstStep.unit === 'sec' ? firstStep.duration : firstStep.duration * 60;
+  return getStepDurationSec(sequence[0]);
 }
 
 function getOrCreateDisplayName() {

@@ -2,6 +2,7 @@
 // Provides CRUD for custom timers, merging with built-in templates, and migration helpers.
 
 import templatesJson from '../templates/templates.json';
+import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
 
 const CUSTOM_KEY = 'customTimers';
 
@@ -130,7 +131,7 @@ export const createRoomPayloadFromTemplate = (templateId, { roomName, privacy, o
       exerciseCount: template.exercises ? template.exercises.length : 0,
       totalDuration,
       running: false,
-      remaining: template.exercises && template.exercises[0] ? (template.exercises[0].duration || 0) * (template.exercises[0].unit === 'min' ? 60 : 1) : 0
+      remaining: getStepDurationSec(template.exercises && template.exercises[0], 'sec')
     }
   };
 
@@ -170,7 +171,7 @@ export const migrateOldSequences = () => {
         isEditable: true,
         isTemplate: false,
         createdAt: Date.now(),
-        totalDuration: seq.reduce((acc, ex) => acc + (ex.duration || 0) * (ex.unit === 'min' ? 60 : 1), 0),
+        totalDuration: getTotalDurationSec(seq, 'sec'),
         exerciseCount: seq.length
       }
     };

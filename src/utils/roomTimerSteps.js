@@ -8,11 +8,7 @@
  * members agree on the step without anyone writing to the room on step transitions.
  */
 
-export function getStepDurationSec(step) {
-  if (!step) return 0;
-  const duration = Number(step.duration) || 0;
-  return step.unit === 'sec' || step.unit === 'seconds' ? duration : duration * 60;
-}
+import { getStepDurationSec, getTotalDurationSec } from './duration';
 
 export function getCompositeItems(room) {
   const composite = room && room.compositeTimer;
@@ -21,7 +17,7 @@ export function getCompositeItems(room) {
 }
 
 export function getCompositeTotalSec(items, startStep = 0) {
-  return items.slice(startStep).reduce((total, step) => total + getStepDurationSec(step), 0);
+  return getTotalDurationSec(items.slice(startStep));
 }
 
 /**

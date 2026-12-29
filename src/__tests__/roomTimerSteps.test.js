@@ -1,5 +1,6 @@
 import { computeRoomTimerState, deriveRoomTimerView } from '../utils/roomTimerSteps';
 import { countActiveRooms, isRealRoom } from '../utils/roomUtils';
+import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
 
 const START = 1_000_000;
 const steps = [
@@ -89,5 +90,23 @@ describe('isRealRoom / countActiveRooms', () => {
   it('counts only real rooms', () => {
     expect(countActiveRooms({ a: real, b: { completed: true }, c: { ...real, status: 'completed' }, d: real })).toBe(2);
     expect(countActiveRooms(null)).toBe(0);
+  });
+});
+
+describe('step durations', () => {
+  it('treats sec/seconds as seconds and min/minutes as minutes', () => {
+    expect(getTotalDurationSec([
+      { duration: 30, unit: 'sec' },
+      { duration: 15, unit: 'seconds' },
+      { duration: 2, unit: 'min' },
+      { duration: 1, unit: 'minutes' },
+    ])).toBe(30 + 15 + 120 + 60);
+  });
+
+  it('uses the default unit only when a step has none', () => {
+    expect(getStepDurationSec({ duration: 5 })).toBe(300);
+    expect(getStepDurationSec({ duration: 5 }, 'sec')).toBe(5);
+    expect(getStepDurationSec({ duration: '45', unit: 'sec' })).toBe(45);
+    expect(getStepDurationSec(undefined)).toBe(0);
   });
 });

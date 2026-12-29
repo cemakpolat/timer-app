@@ -3,10 +3,7 @@ import useCountdownClock from '../../hooks/useCountdownClock';
 import useTimerCompletionFlow, { COMPLETION_DELAY_MS } from '../../hooks/useTimerCompletionFlow';
 import useTimerLogic from '../../hooks/useTimerLogic';
 import { formatTime } from '../../utils/formatters';
-
-const getStepSeconds = (step) => (
-  step?.unit === 'sec' || step?.unit === 'seconds' ? step?.duration || 0 : (step?.duration || 0) * 60
-);
+import { getStepDurationSec } from '../../utils/duration';
 
 const toast = (message, type, ttl) => {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -291,7 +288,7 @@ export default function useTimerController({
   const startSavedTimer = (timer) => (
     timer.isSequence
       ? (setSequence(timer.steps), startSequence(timer.steps))
-      : startTimer(timer.duration * (timer.unit === 'min' ? 60 : 1), timer.scene || 'none')
+      : startTimer(getStepDurationSec(timer, 'sec'), timer.scene || 'none')
   );
 
   const startRoutine = (workout) => {
@@ -305,7 +302,7 @@ export default function useTimerController({
 
       // If in a room, start composite timer in room immediately
       if (currentRoom) {
-        const firstDuration = workoutSequence[0].unit === 'sec' || workoutSequence[0].unit === 'seconds' ? workoutSequence[0].duration : workoutSequence[0].duration * 60;
+        const firstDuration = getStepDurationSec(workoutSequence[0]);
         startRoomTimer(firstDuration, 'composite', { steps: workoutSequence, currentStep: 0 });
       } else {
         // Switch to timer tab and start the sequence (passing the sequence data directly)
@@ -370,7 +367,7 @@ export default function useTimerController({
   const isIdle = !isRunning && time === 0 && !isTransitioning;
   const showWarning = time <= 10 && time >= 0 && (isRunning || isTransitioning) && mode !== 'stopwatch';
   const showCritical = time <= 5 && time >= 0 && (isRunning || isTransitioning) && mode !== 'stopwatch';
-  const currentStepTotalTime = mode === 'sequence' ? getStepSeconds(sequence[currentStep]) : initialTime;
+  const currentStepTotalTime = mode === 'sequence' ? getStepDurationSec(sequence[currentStep]) : initialTime;
 
   return {
     mode,
