@@ -13,6 +13,8 @@ import { countActiveRooms } from '../../utils/roomUtils';
  * - Liskov Substitution: Can replace any IRealtimeService
  * - Dependency Inversion: Depends on abstraction (IRealtimeService)
  */
+export const MAX_MESSAGE_LENGTH = 500;
+
 class FirebaseService extends IRealtimeService {
   constructor() {
     super();
@@ -258,7 +260,8 @@ class FirebaseService extends IRealtimeService {
     const room = roomSnap.val();
     if (room.participants && room.participants[uid]) return;
     const updates = {};
-    updates[`focusRooms/${roomId}/participants/${uid}`] = this.activeParticipantInfo || { joinedAt: Date.now() };
+    updates[`focusRooms/${roomId}/participants/${uid}`] = this.activeParticipantInfo
+      || { joinedAt: Date.now(), displayName: `User ${uid.substr(0, 6)}` };
     updates[`userRooms/${uid}`] = roomId;
     await update(ref(this.db, '/'), updates);
   }
@@ -300,14 +303,16 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
-   * Mark a room completed and clear its timer, but only if the room still exists.
-   * Returns true if the write happened.
+   * Deletes a room this client owns, together with its private chat and the owner's own
+   * userRooms entry. Other members' userRooms entries are released by the Cloud Function.
    */
-  async markRoomCompletedIfExists(roomId) {
-    if (!(await this.roomExists(roomId))) return false;
+  async removeOwnedRoom(roomId, ownerId = this.currentUserId) {
     const { ref, update } = this.firebase;
-    await update(ref(this.db, `focusRooms/${roomId}`), { completed: true, timer: null });
-    return true;
+    const updates = {};
+    updates[`focusRooms/${roomId}`] = null;
+    updates[`roomMessages/${roomId}`] = null;
+    updates[`userRooms/${ownerId}`] = null;
+    await update(ref(this.db, '/'), updates);
   }
 
   /**
@@ -620,6 +625,9 @@ class FirebaseService extends IRealtimeService {
 
     const { ref, update } = this.firebase;
 
+    // Chat is readable only by members, so stop listening before the membership is removed
+    if (userId === this.currentUserId) this.unsubscribeKey(`messages_${roomId}`);
+
     // Remove both participant entry and userRooms mapping atomically
     const rootRef = ref(this.db, '/');
     const updates = {};
@@ -658,7 +666,8 @@ class FirebaseService extends IRealtimeService {
         const room = snap.val();
         const participants = room.participants || {};
         const participantsCount = Object.keys(participants).length;
-        if (participantsCount === 0 && room.timer) {
+        // Only the owner may delete a room; for everyone else the scheduled Cloud Function cleans up
+        if (participantsCount === 0 && room.timer && room.createdBy === this.currentUserId) {
           // Determine delay. Priority: room.emptyRoomRemovalDelaySec -> config.emptyRoomRemovalDelaySec -> config.roomRemovalDelaySec -> REACT_APP_EMPTY_ROOM_REMOVAL_DELAY_SEC -> REACT_APP_ROOM_REMOVAL_DELAY_SEC -> default 120 sec
           const cfg = this.config || {};
           const envEmpty = parseInt(process.env.REACT_APP_EMPTY_ROOM_REMOVAL_DELAY_SEC || '', 10);
@@ -685,17 +694,9 @@ class FirebaseService extends IRealtimeService {
               const latestRoom = latestSnap.val();
               const latestParticipants = latestRoom.participants || {};
               if (Object.keys(latestParticipants).length === 0) {
-                // Attempt full removal if we are creator, otherwise mark completed
-                if (latestRoom.createdBy && latestRoom.createdBy === this.currentUserId) {
-                  const { ref: rootRef, update } = this.firebase;
-                  const updates2 = {};
-                  updates2[`focusRooms/${roomId}`] = null;
-                  updates2[`userRooms/${latestRoom.createdBy}`] = null;
-                  logger.info('Attempting full removal updates:', updates2);
-                  await update(rootRef(this.db, '/'), updates2);
+                if (latestRoom.createdBy === this.currentUserId) {
+                  await this.removeOwnedRoom(roomId);
                   logger.info(`Empty room ${roomId} removed by creator ${this.currentUserId}`);
-                } else if (await this.markRoomCompletedIfExists(roomId)) {
-                  logger.info(`Empty room ${roomId} marked completed by non-creator ${this.currentUserId}`);
                 }
               } else {
                 logger.info(`Empty-room removal aborted for ${roomId}: participants re-joined`);
@@ -741,22 +742,26 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
-   * Send a message to a focus room
+   * Send a message to a focus room. Messages live in roomMessages/{roomId}, which only members
+   * of the room can read or write (see infrastructure/database-rules.json).
    */
   async sendMessage(roomId, userId = this.currentUserId, message) {
     if (!this.db) throw new Error('Service not initialized');
 
-    // Writing under a deleted room would recreate a stub room
+    const text = typeof message === 'string' ? message.trim() : '';
+    if (text.length === 0) throw new Error('Message is empty');
+    if (text.length > MAX_MESSAGE_LENGTH) throw new Error(`Message is too long (max ${MAX_MESSAGE_LENGTH} characters)`);
+
     if (!(await this.roomExists(roomId))) throw new Error('Room not found');
 
     const { ref, set } = this.firebase;
     const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const messageRef = ref(this.db, `focusRooms/${roomId}/messages/${messageId}`);
+    const messageRef = ref(this.db, `roomMessages/${roomId}/${messageId}`);
 
     await set(messageRef, {
       id: messageId,
       userId,
-      text: message,
+      text,
       timestamp: Date.now()
     });
   }
@@ -768,7 +773,7 @@ class FirebaseService extends IRealtimeService {
     if (!this.db) throw new Error('Service not initialized');
 
     const { ref, onValue } = this.firebase;
-    const messagesRef = ref(this.db, `focusRooms/${roomId}/messages`);
+    const messagesRef = ref(this.db, `roomMessages/${roomId}`);
 
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const messages = [];
@@ -779,6 +784,10 @@ class FirebaseService extends IRealtimeService {
       }
       messages.sort((a, b) => a.timestamp - b.timestamp);
       callback(messages);
+    }, (error) => {
+      // Access is revoked when we are no longer a member (left, removed or room deleted)
+      logger.warn(`Chat listener for room ${roomId} cancelled:`, error && error.message);
+      callback([]);
     });
 
     return this.trackSubscription(`messages_${roomId}`, unsubscribe);
@@ -844,6 +853,9 @@ class FirebaseService extends IRealtimeService {
       throw new Error('Room not found');
     }
     const room = roomSnapshot.val();
+    if (room.createdBy !== this.currentUserId) {
+      throw new Error('Only the room owner can start the timer');
+    }
     if (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor) {
       throw new Error('This room is scheduled for ' + new Date(room.scheduledFor).toLocaleString() + '. You cannot start the timer until the scheduled time.');
     }
@@ -886,27 +898,14 @@ class FirebaseService extends IRealtimeService {
       const timeoutId = setTimeout(async () => {
         try {
           // Double-check room still exists and timer ended
-          const { get, ref, update } = this.firebase;
-          const roomRef = ref(this.db, `focusRooms/${roomId}`);
-          const snap = await get(roomRef);
+          const { get, ref } = this.firebase;
+          const snap = await get(ref(this.db, `focusRooms/${roomId}`));
           if (!snap.exists()) return;
           const room = snap.val();
-          const now2 = Date.now();
-          if (room.timer && room.timer.endsAt && room.timer.endsAt <= now2) {
-            // If this client is the creator, perform full removal (remove room and the creator's userRooms mapping).
-            // Otherwise, mark the room as completed so it no longer appears active. Deleting a room from a different
-            // anonymous client will often fail due to security rules that restrict deletions to the creator.
-            if (room.createdBy && room.createdBy === this.currentUserId) {
-              const rootRef = ref(this.db, '/');
-              const updates = {};
-              updates[`focusRooms/${roomId}`] = null;
-              updates[`userRooms/${room.createdBy}`] = null;
-              await update(rootRef, updates);
-              logger.info(`Room ${roomId} removed after timeout by creator`);
-            } else if (await this.markRoomCompletedIfExists(roomId)) {
-              // Mark room as completed and clear the timer so viewers know it's finished.
-              logger.info(`Room ${roomId} marked completed after timeout (cleanup by non-creator)`);
-            }
+          // Only the owner removes the room; if the owner is gone the Cloud Function does it
+          if (room.createdBy === this.currentUserId && room.timer && room.timer.endsAt && room.timer.endsAt <= Date.now()) {
+            await this.removeOwnedRoom(roomId);
+            logger.info(`Room ${roomId} removed after timeout by creator`);
           }
         } catch (err) {
           logger.error('Failed to auto-remove room:', err);
@@ -980,7 +979,7 @@ class FirebaseService extends IRealtimeService {
    */
   async deleteFocusRoom(roomId, requesterId = this.currentUserId) {
     if (!this.db) throw new Error('Service not initialized');
-    const { ref, get, update } = this.firebase;
+    const { ref, get } = this.firebase;
     const roomRef = ref(this.db, `focusRooms/${roomId}`);
     const snap = await get(roomRef);
     if (!snap.exists()) throw new Error('Room not found');
@@ -994,15 +993,8 @@ class FirebaseService extends IRealtimeService {
     }
     // If only creator is present or no participants, allow deletion
     if (participantCount <= 1 && (!participants || Object.keys(participants).every(id => id === requesterId))) {
-      const rootRef = ref(this.db, '/');
-      const updates = {};
-      updates[`focusRooms/${roomId}`] = null;
-      // Clean up userRooms mapping for all participants (not just creator)
-      Object.keys(participants).forEach(uid => {
-        updates[`userRooms/${uid}`] = null;
-      });
-      updates[`userRooms/${requesterId}`] = null;
-      await update(rootRef, updates);
+      // Only our own userRooms entry is cleared; the Cloud Function releases anyone else's
+      await this.removeOwnedRoom(roomId, requesterId);
       // clear any scheduled cleanup
       if (this.cleanupTimers.has(roomId)) {
         clearTimeout(this.cleanupTimers.get(roomId));
@@ -1021,10 +1013,12 @@ class FirebaseService extends IRealtimeService {
    */
   async updateRoomSettings(roomId, updates = {}) {
     if (!this.db) throw new Error('Service not initialized');
-    const { ref, update } = this.firebase;
+    const { ref, get, update } = this.firebase;
     try {
-      if (!(await this.roomExists(roomId))) throw new Error('Room not found');
       const roomRef = ref(this.db, `focusRooms/${roomId}`);
+      const snap = await get(roomRef);
+      if (!snap.exists()) throw new Error('Room not found');
+      if (snap.val().createdBy !== this.currentUserId) throw new Error('Only the room owner can change room settings');
       // update at the room ref to apply partial updates
       await update(roomRef, updates);
       return true;

@@ -36,11 +36,6 @@ class MockRealtimeService extends IRealtimeService {
           endsAt: Date.now() + 1320000,
           duration: 1500
         },
-        messages: [
-          { id: 'msg1', userId: 'user_alice', text: 'Let\'s stay focused everyone!', timestamp: Date.now() - 180000 },
-          { id: 'msg2', userId: 'user_bob', text: '👍 Ready to work', timestamp: Date.now() - 170000 },
-          { id: 'msg3', userId: 'user_charlie', text: 'Same here! 💪', timestamp: Date.now() - 160000 }
-        ],
         completed: false,
         isPublic: true
       },
@@ -60,10 +55,6 @@ class MockRealtimeService extends IRealtimeService {
           endsAt: Date.now() + 270000,
           duration: 300
         },
-        messages: [
-          { id: 'msg4', userId: 'user_david', text: 'Quick break before the next session', timestamp: Date.now() - 30000 },
-          { id: 'msg5', userId: 'user_eve', text: 'Perfect timing!', timestamp: Date.now() - 25000 }
-        ],
         completed: false,
         isPublic: true
       },
@@ -78,13 +69,24 @@ class MockRealtimeService extends IRealtimeService {
           user_frank: { displayName: 'Frank', joinedAt: Date.now() - 120000 }
         },
         timer: null,
-        messages: [],
         completed: false,
         isPublic: true
       }
     ];
 
     localStorage.setItem('mockRooms', JSON.stringify(mockRooms));
+    // Chat lives outside the room record, like roomMessages/{roomId} in Firebase
+    localStorage.setItem('mockRoomMessages', JSON.stringify({
+      room1: [
+        { id: 'msg1', userId: 'user_alice', text: 'Let\'s stay focused everyone!', timestamp: Date.now() - 180000 },
+        { id: 'msg2', userId: 'user_bob', text: '👍 Ready to work', timestamp: Date.now() - 170000 },
+        { id: 'msg3', userId: 'user_charlie', text: 'Same here! 💪', timestamp: Date.now() - 160000 }
+      ],
+      room2: [
+        { id: 'msg4', userId: 'user_david', text: 'Quick break before the next session', timestamp: Date.now() - 30000 },
+        { id: 'msg5', userId: 'user_eve', text: 'Perfect timing!', timestamp: Date.now() - 25000 }
+      ]
+    }));
     localStorage.setItem('mockPresence', JSON.stringify({
       [this.currentUserId]: { lastSeen: Date.now() }
     }));
@@ -190,7 +192,6 @@ class MockRealtimeService extends IRealtimeService {
       duration: roomData.duration || 1500,
       participants: {},
       timer: null,
-      messages: [],
       completed: false,
       isPublic: roomData.isPublic !== false,
       // ambient sound configuration persisted from client
@@ -277,6 +278,7 @@ class MockRealtimeService extends IRealtimeService {
             if (idx > -1) {
               rooms2.splice(idx, 1);
               localStorage.setItem('mockRooms', JSON.stringify(rooms2));
+              this.deleteRoomMessages(roomId);
               this.notifyListeners(`room_${roomId}`, null);
             }
           }, delaySec * 1000);
@@ -299,6 +301,7 @@ class MockRealtimeService extends IRealtimeService {
     // Remove the room
     const updatedRooms = rooms.filter(r => r.id !== roomId);
     localStorage.setItem('mockRooms', JSON.stringify(updatedRooms));
+    this.deleteRoomMessages(roomId);
 
     // Remove userRooms mapping for all participants
     const mockUserRooms = JSON.parse(localStorage.getItem('mockUserRooms') || '{}');
@@ -338,42 +341,63 @@ class MockRealtimeService extends IRealtimeService {
     };
   }
 
-  async sendMessage(roomId, userId = this.currentUserId, text) {
+  getRoomMessages(roomId) {
+    const all = JSON.parse(localStorage.getItem('mockRoomMessages') || '{}');
+    return all[roomId] || [];
+  }
+
+  deleteRoomMessages(roomId) {
+    const all = JSON.parse(localStorage.getItem('mockRoomMessages') || '{}');
+    delete all[roomId];
+    localStorage.setItem('mockRoomMessages', JSON.stringify(all));
+  }
+
+  isMember(roomId, userId = this.currentUserId) {
     const rooms = JSON.parse(localStorage.getItem('mockRooms') || '[]');
     const room = rooms.find(r => r.id === roomId);
+    return !!(room && room.participants && room.participants[userId]);
+  }
 
-    if (!room) return;
+  async sendMessage(roomId, userId = this.currentUserId, text) {
+    const trimmed = typeof text === 'string' ? text.trim() : '';
+    if (trimmed.length === 0) throw new Error('Message is empty');
+    if (trimmed.length > 500) throw new Error('Message is too long (max 500 characters)');
+    // Same restrictions as the database rules: only members post, only under their own ID
+    if (userId !== this.currentUserId || !this.isMember(roomId, userId)) {
+      throw new Error('Only members of the room can send messages');
+    }
 
     const message = {
       id: `msg_${Date.now()}`,
       userId,
-      text,
+      text: trimmed,
       timestamp: Date.now()
     };
 
-    room.messages.push(message);
-    localStorage.setItem('mockRooms', JSON.stringify(rooms));
+    const all = JSON.parse(localStorage.getItem('mockRoomMessages') || '{}');
+    all[roomId] = [...(all[roomId] || []), message];
+    localStorage.setItem('mockRoomMessages', JSON.stringify(all));
 
-    this.notifyListeners(`messages_${roomId}`, room.messages);
+    this.notifyListeners(`messages_${roomId}`, all[roomId]);
   }
 
   subscribeToMessages(roomId, callback) {
     const key = `messages_${roomId}`;
 
-    // Initial callback
-    const rooms = JSON.parse(localStorage.getItem('mockRooms') || '[]');
-    const room = rooms.find(r => r.id === roomId);
-    if (room) callback(room.messages);
+    // Only members can read a room's chat
+    callback(this.isMember(roomId) ? this.getRoomMessages(roomId) : []);
 
-    // Store listener
+    const listener = (messages) => {
+      if (this.isMember(roomId)) callback(messages);
+    };
     if (!this.listeners.has(key)) {
       this.listeners.set(key, []);
     }
-    this.listeners.get(key).push(callback);
+    this.listeners.get(key).push(listener);
 
     return () => {
       const listeners = this.listeners.get(key) || [];
-      const index = listeners.indexOf(callback);
+      const index = listeners.indexOf(listener);
       if (index > -1) listeners.splice(index, 1);
     };
   }
@@ -386,6 +410,10 @@ class MockRealtimeService extends IRealtimeService {
     if (!room) {
       logger.error('Room not found:', roomId);
       return;
+    }
+
+    if (room.createdBy !== this.currentUserId) {
+      throw new Error('Only the room owner can start the timer');
     }
 
     // Check if room is scheduled and time hasn't arrived yet
@@ -434,6 +462,7 @@ class MockRealtimeService extends IRealtimeService {
         if (idx > -1) {
           rooms2.splice(idx, 1);
           localStorage.setItem('mockRooms', JSON.stringify(rooms2));
+          this.deleteRoomMessages(roomId);
           this.notifyListeners(`room_${roomId}`, null);
         }
         delete this.cleanupTimers[roomId];

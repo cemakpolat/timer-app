@@ -115,6 +115,7 @@ function FocusRoomsPanel({
     // (Log removed for production cleanliness)
   }, [sequence]);
   const { showToast } = useToast();
+  const isRoomOwner = !!currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [timeTrigger, setTimeTrigger] = useState(0); // Used to trigger re-renders when scheduled times arrive
@@ -582,7 +583,12 @@ function FocusRoomsPanel({
                     <Calendar size={16} />
                   </button>
                 )}
-                {!currentRoom.timer && (
+                {!currentRoom.timer && !isRoomOwner && (
+                  <span style={{ fontSize: 12, color: getTextOpacity(theme, 0.6) }}>
+                    Waiting for the host to start
+                  </span>
+                )}
+                {!currentRoom.timer && isRoomOwner && (
                   <button
                     onClick={() => {
                       // (Logs removed for production cleanliness)
@@ -827,6 +833,7 @@ function FocusRoomsPanel({
                 <input
                   ref={chatInputRef}
                   type="text"
+                  maxLength={500}
                   placeholder="Type a message..."
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && e.target.value.trim()) {
