@@ -1,53 +1,80 @@
-# Timer App Cloud Functions
+# Cloud Functions
 
-This folder contains a scheduled Cloud Function that cleans up finished/empty focus rooms.
+Scheduled and database-triggered Cloud Functions (2nd gen, Node.js 22) for the Realtime
+Database. Entry point: `index.js`. The decision logic is in `lib/roomCleanup.js` and
+`lib/activeUsers.js`, tested in `test/`.
 
-How it works
+| Function | Trigger / default schedule | Purpose |
+|----------|------------------|---------|
+| `activateScheduledRooms` | every 15 minutes (`CLEANUP_SCHEDULE`) | Activate scheduled rooms whose `scheduledFor` has passed |
+| `scheduledRoomCleanup` | every 15 minutes (`CLEANUP_SCHEDULE`) | Remove inactive members and dead, empty or abandoned rooms; recount `stats/activeUsers` |
+| `onPresenceCreated` | `presence/{uid}` created | Increment `stats/activeUsers` |
+| `onPresenceDeleted` | `presence/{uid}` deleted | Decrement `stats/activeUsers` |
+| `scheduledUserCleanup` | every 6 hours (`USER_CLEANUP_SCHEDULE`) | Remove old `users` and `presence` entries |
 
-- The scheduled function `scheduledRoomCleanup` runs every 5 minutes.
-- It scans `/focusRooms` and finds rooms whose `timer.endsAt` + `delay` has passed.
-- The delay is determined by, in order of precedence:
-  1. `focusRooms/{roomId}/emptyRoomRemovalDelaySec` (per-room setting)
-  2. `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment variable for the function
-  3. Default of 120 seconds
-- If the room has no participants it is deleted. If it has participants, the function checks `/presence/{uid}.lastSeen` and will delete the room only if participants have been inactive for at least 2 minutes.
+## Room cleanup
 
-Deployment
+`scheduledRoomCleanup` is the only place that removes *other* people from rooms. For each room
+in `/focusRooms`:
 
-1. Install Firebase CLI and log in:
+- Dead rooms (missing a valid `createdAt`, `name` or `createdBy`, e.g. a stub holding only
+  `completed`) are deleted.
+- Scheduled rooms are skipped until `activateScheduledRooms` activates them.
+- Members whose `/presence/{uid}.lastSeen` is older than `STALE_THRESHOLD_MS` (5 min) are
+  removed, and their `userRooms/{uid}` entry is cleared when it points to that room. If the
+  owner is removed, `ownerDisconnected` is set.
+- Rooms that are empty past their grace period, or whose remaining members were all inactive
+  for `PRESENCE_INACTIVE_THRESHOLD_MS` (2 min), are deleted together with their members'
+  `userRooms` entries.
+- `userRooms` entries pointing at rooms that no longer exist are cleared.
 
-   npm install -g firebase-tools
-   firebase login
+The empty-room grace period is, in order of precedence:
+`focusRooms/{roomId}/emptyRoomRemovalDelaySec`, the `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment
+variable, then 120 seconds. Each room's changes are written as one multi-path update, so a
+failure in one room doesn't block the others.
 
-2. From this `functions` folder, install dependencies and deploy the function:
+## Active-user count
 
-   cd functions
-   npm install
-   firebase deploy --only functions:scheduledRoomCleanup
+Clients show the number of active users by subscribing to `stats/activeUsers` (one number)
+instead of downloading `presence`, which they can no longer list. The count is kept by:
 
-Cost & budget recommendations
+- `onPresenceCreated` / `onPresenceDeleted`: +1 / −1 in a transaction (clamped at 0) when a
+  presence entry appears or disappears. Heartbeats update an existing entry and don't trigger
+  them. A deleted entry that was already older than `ACTIVE_USERS_WINDOW_MS` is not subtracted,
+  so bulk deletions by `scheduledUserCleanup` don't push the count down.
+- `scheduledRoomCleanup`: after the room cleanup it counts presence entries whose `lastSeen` is
+  within `ACTIVE_USERS_WINDOW_MS` (5 min) and overwrites the counter, correcting any drift.
 
-- Schedule frequency: the function is configured to run every 15 minutes by default to balance responsiveness and cost. If you don't need aggressive cleanup, consider increasing this to every 30 minutes.
-- Budget & alerts: enable a billing budget in the GCP Console to get notified if spend approaches a threshold. Steps:
-   1. Open the Google Cloud Console for your Firebase project.
-   2. Go to Billing → Budgets & alerts.
-   3. Create a budget for the project and set a low amount (for example, $5/month) to get early warnings.
-   4. Configure alert thresholds (50%, 80%, 100%) and add email recipients.
+## User cleanup
 
-- Monitoring: use Firebase Console → Usage and billing and GCP Monitoring to watch function invocations, execution time, and Realtime Database bandwidth.
+`scheduledUserCleanup` deletes `users/{uid}` entries whose `createdAt` is older than
+`USER_CLEANUP_AGE_MS` (24 h) and `presence/{uid}` entries whose `lastSeen` is older than that.
 
-Deploying after changes
+## Tests
 
-1. From the `functions` folder:
-    npm install
-    firebase deploy --only functions:scheduledRoomCleanup
+```bash
+npm ci
+npm test        # node --test test/*.test.js
+```
 
-2. After deploy, check Logs in the Firebase Console → Functions to verify the scheduled runs and any deletions.
-Local testing
+CI runs these tests before every deployment.
 
-- To test locally, set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key JSON file with Realtime Database access and run a one-off script or use the emulator. The function uses the Admin SDK and requires appropriate permissions.
+## Deployment
 
-Notes
+CI deploys the functions on every push to `main` (`firebase deploy --only functions`); see
+[docs/CICD.md](../docs/CICD.md). To deploy by hand as a project member:
 
-- This function performs multi-path updates to remove the room and associated `userRooms/{uid}` entries.
-- It intentionally does a full scan of `focusRooms` for simplicity; if your dataset grows large, we should convert rooms to smaller indexable shapes or use Firestore for better query support.
+```bash
+npm ci --prefix functions
+firebase deploy --only functions --project timerapp-2997d
+```
+
+Configuration (schedules and thresholds): [CLOUD_FUNCTIONS_CONFIG.md](CLOUD_FUNCTIONS_CONFIG.md).
+
+## Notes
+
+- Each room cleanup run reads all of `/focusRooms`, `/presence` (twice: cleanup and recount)
+  and `/userRooms`. That is fine at the
+  current scale (at most 100 active rooms) but would need indexing if the data grows.
+- Set a billing budget with alerts in the Google Cloud console (Billing → Budgets & alerts) and
+  watch invocations in the Firebase console (Functions → Logs).

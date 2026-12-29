@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { getTextOpacity } from '../utils/colorContrast';
 
 const ToastContext = createContext(null);
 
@@ -39,7 +40,7 @@ export const ToastProvider = ({ children, theme = {} }) => {
   return (
     <ToastContext.Provider value={{ showToast, removeToast }}>
       {children}
-      <div style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 2000, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div role="status" aria-live="polite" aria-label="Notifications" style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 2000, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {toasts.map(t => (
           <div key={t.id} style={{
             minWidth: 200,
@@ -59,7 +60,7 @@ export const ToastProvider = ({ children, theme = {} }) => {
               {t.message}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => removeToast(t.id)} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => removeToast(t.id)} aria-label="Dismiss notification" title="Dismiss notification" style={{ background: 'transparent', border: 'none', color: getTextOpacity(theme, 0.75), cursor: 'pointer' }}><span aria-hidden="true">✕</span></button>
             </div>
           </div>
         ))}

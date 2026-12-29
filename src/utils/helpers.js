@@ -159,17 +159,6 @@ export const isSameDay = (date1, date2) => {
 };
 
 /**
- * Clamp a number between min and max
- * @param {number} num - Number to clamp
- * @param {number} min - Minimum value
- * @param {number} max - Maximum value
- * @returns {number}
- */
-export const clamp = (num, min, max) => {
-  return Math.min(Math.max(num, min), max);
-};
-
-/**
  * Copy text to clipboard
  * @param {string} text - Text to copy
  * @returns {Promise<boolean>}
@@ -196,43 +185,4 @@ export const copyToClipboard = async (text) => {
     console.error('Failed to copy:', err);
     return false;
   }
-};
-
-/**
- * Request fullscreen mode
- * @param {HTMLElement} element - Element to make fullscreen (defaults to document.documentElement)
- */
-export const requestFullscreen = (element = document.documentElement) => {
-  if (element.requestFullscreen) {
-    element.requestFullscreen();
-  } else if (element.webkitRequestFullscreen) {
-    element.webkitRequestFullscreen();
-  } else if (element.msRequestFullscreen) {
-    element.msRequestFullscreen();
-  }
-};
-
-/**
- * Exit fullscreen mode
- */
-export const exitFullscreen = () => {
-  if (document.exitFullscreen) {
-    document.exitFullscreen();
-  } else if (document.webkitExitFullscreen) {
-    document.webkitExitFullscreen();
-  } else if (document.msExitFullscreen) {
-    document.msExitFullscreen();
-  }
-};
-
-/**
- * Check if currently in fullscreen
- * @returns {boolean}
- */
-export const isFullscreen = () => {
-  return !!(
-    document.fullscreenElement ||
-    document.webkitFullscreenElement ||
-    document.msFullscreenElement
-  );
 };

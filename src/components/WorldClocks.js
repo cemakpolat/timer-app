@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Minus, Maximize, Minimize, Clock, Zap } from 'lucide-react';
+import { X, Plus, Maximize, Minimize, Clock, Hash, Globe, Search } from 'lucide-react';
 import WeatherEffect from './WeatherEffect';
+import useDialogFocus from '../hooks/useDialogFocus';
+import { IconButton, Modal } from './ui';
+import '../styles/ff-media.css';
 
 const COMMON_TIMEZONES = [
   { city: 'New York', tz: 'America/New_York' },
@@ -47,7 +50,7 @@ const COMMON_TIMEZONES = [
   { city: 'Nairobi', tz: 'Africa/Nairobi' }
 ];
 
-const AnalogClock = ({ time }) => {
+const AnalogClock = ({ time, label }) => {
   const seconds = time.getSeconds();
   const minutes = time.getMinutes();
   const hours = time.getHours() % 12;
@@ -57,45 +60,40 @@ const AnalogClock = ({ time }) => {
   const hourAngle = (hours * 30) + (minutes * 0.5);
 
   return (
-    <svg width="80" height="80" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2"/>
-      {/* Hour markers */}
+    <svg className="ff-world-clock__analog" width="88" height="88" viewBox="0 0 100 100" role="img" aria-label={label}>
+      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2"/>
       {[...Array(12)].map((_, i) => (
         <line
           key={i}
           x1="50"
           y1="10"
           x2="50"
-          y2="15"
+          y2={i % 3 === 0 ? 17 : 14}
           stroke="currentColor"
+          strokeOpacity={i % 3 === 0 ? 0.8 : 0.45}
           strokeWidth="2"
+          strokeLinecap="round"
           transform={`rotate(${i * 30} 50 50)`}
         />
       ))}
-      {/* Hands */}
       <line x1="50" y1="50" x2="50" y2="30" stroke="currentColor" strokeWidth="4" strokeLinecap="round" transform={`rotate(${hourAngle} 50 50)`}/>
-      <line x1="50" y1="50" x2="50" y2="25" stroke="currentColor" strokeWidth="3" strokeLinecap="round" transform={`rotate(${minuteAngle} 50 50)`}/>
-      <line x1="50" y1="50" x2="50" y2="20" stroke="currentColor" strokeWidth="1" strokeLinecap="round" transform={`rotate(${secondAngle} 50 50)`}/>
+      <line x1="50" y1="50" x2="50" y2="22" stroke="currentColor" strokeWidth="3" strokeLinecap="round" transform={`rotate(${minuteAngle} 50 50)`}/>
+      <line className="ff-world-clock__second" x1="50" y1="56" x2="50" y2="18" strokeWidth="1.5" strokeLinecap="round" transform={`rotate(${secondAngle} 50 50)`}/>
+      <circle className="ff-world-clock__pin" cx="50" cy="50" r="3"/>
     </svg>
   );
 };
 
-const DigitalClock = ({ time }) => {
-  return (
-    <div style={{ fontSize: '24px', fontWeight: 'bold', fontFamily: 'monospace' }}>
-      {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-    </div>
-  );
-};
+const DigitalClock = ({ time }) => (
+  <div className="ff-world-clock__digital">
+    {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+  </div>
+);
 
-const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
+const WorldClocks = ({ onClose, weatherEffect, weatherConfig }) => {
   const [clocks, setClocks] = useState(() => {
     const saved = localStorage.getItem('worldClocks');
-    return saved ? JSON.parse(saved) : [
-      { city: 'New York', tz: 'America/New_York' },
-      { city: 'London', tz: 'Europe/London' },
-      { city: 'Tokyo', tz: 'Asia/Tokyo' }
-    ];
+    return saved ? JSON.parse(saved) : COMMON_TIMEZONES.slice(0, 3);
   });
   const [clockType, setClockType] = useState(() => {
     const saved = localStorage.getItem('worldClockType');
@@ -103,6 +101,8 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
   });
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [currentTimes, setCurrentTimes] = useState({});
+  const [query, setQuery] = useState('');
+  const dialogRef = useDialogFocus({ onClose });
 
   // Save clocks to localStorage whenever they change
   useEffect(() => {
@@ -139,219 +139,136 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
   };
 
   const availableTimezones = COMMON_TIMEZONES.filter(tz => !clocks.find(c => c.tz === tz.tz));
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredTimezones = normalizedQuery
+    ? availableTimezones.filter(tz => tz.city.toLowerCase().includes(normalizedQuery) || tz.tz.toLowerCase().includes(normalizedQuery))
+    : availableTimezones;
+
+  const headerControls = (
+    <div className="ff-world-clocks__controls">
+      <div role="group" aria-label="Clock style" className="ff-seg ff-world-clocks__style">
+        <button
+          type="button"
+          className="ff-seg__item"
+          onClick={() => setClockType('analog')}
+          title="Analog Clock"
+          aria-label="Analog Clock"
+          aria-pressed={clockType === 'analog'}
+        >
+          <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="ff-seg__item"
+          onClick={() => setClockType('digital')}
+          title="Digital Clock"
+          aria-label="Digital Clock"
+          aria-pressed={clockType === 'digital'}
+        >
+          <Hash size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
+      <IconButton
+        label={isFullScreen ? 'Exit full screen' : 'Enter full screen'}
+        onClick={() => setIsFullScreen(!isFullScreen)}
+      >
+        {isFullScreen ? <Minimize size={18} strokeWidth={1.75} aria-hidden="true" /> : <Maximize size={18} strokeWidth={1.75} aria-hidden="true" />}
+      </IconButton>
+    </div>
+  );
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(0,0,0,0.1)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 10000,
-      padding: isFullScreen ? '0' : '20px'
-    }}>
-      <div style={{
-        background: 'rgba(255,255,255,0.15)',
-        backdropFilter: 'blur(25px) saturate(1.2)',
-        borderRadius: isFullScreen ? 0 : theme.borderRadius,
-        padding: isFullScreen ? '24px' : '24px',
-        maxWidth: isFullScreen ? '100vw' : '800px',
-        width: isFullScreen ? '100vw' : '100%',
-        maxHeight: isFullScreen ? '100vh' : '80vh',
-        height: isFullScreen ? '100vh' : 'auto',
-        overflow: 'hidden',
-        position: 'relative',
-        zIndex: 1,
-        boxShadow: '0 25px 50px rgba(0,0,0,0.4)'
-      }}>
-        {/* Weather Effect Background - full screen in modal */}
-        {weatherEffect !== 'none' && (
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 0
-          }}>
-            <WeatherEffect 
-              type={weatherEffect} 
-              config={weatherConfig[weatherEffect]}
-              width={window.innerWidth}
-              height={window.innerHeight}
+    <Modal
+      dialogRef={dialogRef}
+      onClose={onClose}
+      titleId="world-clocks-title"
+      title="World Clocks"
+      icon={<Globe size={22} strokeWidth={1.75} />}
+      size="lg"
+      headerExtra={headerControls}
+      className={`ff-world-clocks${isFullScreen ? ' ff-world-clocks--full' : ''}`}
+    >
+      {weatherEffect && weatherEffect !== 'none' && (
+        <div className="ff-world-clocks__fx" aria-hidden="true">
+          <WeatherEffect
+            type={weatherEffect}
+            config={weatherConfig?.[weatherEffect]}
+            width={window.innerWidth}
+            height={window.innerHeight}
+          />
+        </div>
+      )}
+
+      <ul className="ff-world-clocks__grid">
+        {clocks.map(clock => {
+          const time = currentTimes[clock.city] || new Date();
+          return (
+            <li key={clock.city} className="ff-world-clock">
+              <div className="ff-world-clock__head">
+                <div className="ff-world-clock__titles">
+                  <h3 className="ff-world-clock__city">{clock.city}</h3>
+                  <span className="ff-world-clock__date">{currentTimes[clock.city]?.toLocaleDateString()}</span>
+                </div>
+                <IconButton
+                  className="ff-icon-btn--sm"
+                  tone="danger"
+                  title="Remove clock"
+                  label={`Remove ${clock.city} clock`}
+                  onClick={() => removeClock(clock.city)}
+                >
+                  <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+              </div>
+              <div className="ff-world-clock__face">
+                {clockType === 'analog' ? (
+                  <AnalogClock
+                    time={time}
+                    label={`${clock.city}: ${time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                  />
+                ) : (
+                  <DigitalClock time={time} />
+                )}
+              </div>
+              <div className="ff-world-clock__tz">{clock.tz}</div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {availableTimezones.length > 0 && (
+        <section className="ff-section ff-world-clocks__add" aria-labelledby="world-clocks-add-title">
+          <h3 id="world-clocks-add-title" className="ff-section__title">Add Clock</h3>
+          <div className="ff-input-icon">
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+            <input
+              type="search"
+              className="ff-input"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search cities or time zones"
+              aria-label="Search time zones"
             />
           </div>
-        )}
-        
-        <div style={{
-          position: 'relative',
-          zIndex: 1,
-          maxHeight: '80vh',
-          overflow: 'auto',
-          padding: '0'
-        }}>
-        {/* Header */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px'
-        }}>
-          <h2 style={{ margin: 0, color: theme.text }}>World Clocks</h2>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            {/* Clock Type Toggle */}
-            <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: '2px' }}>
+          <div role="group" aria-label="Add clock" className="ff-chip-row ff-chip-row--wrap">
+            {filteredTimezones.map(tz => (
               <button
-                onClick={() => setClockType('analog')}
-                title="Analog Clock"
-                style={{
-                  background: clockType === 'analog' ? theme.accent : 'transparent',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '6px 12px',
-                  color: clockType === 'analog' ? '#fff' : theme.text,
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  fontWeight: 500,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
+                key={tz.tz}
+                type="button"
+                className="ff-chip"
+                title={tz.tz}
+                onClick={() => addClock(tz)}
               >
-                <Clock size={16} />
+                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                {tz.city}
               </button>
-              <button
-                onClick={() => setClockType('digital')}
-                title="Digital Clock"
-                style={{
-                  background: clockType === 'digital' ? theme.accent : 'transparent',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '6px 12px',
-                  color: clockType === 'digital' ? '#fff' : theme.text,
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  fontWeight: 500,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Zap size={16} />
-              </button>
-            </div>
-            <button
-              onClick={() => setIsFullScreen(!isFullScreen)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: theme.text,
-                cursor: 'pointer',
-                padding: '8px',
-                borderRadius: theme.borderRadius
-              }}
-              title={isFullScreen ? 'Exit full screen' : 'Enter full screen'}
-            >
-              {isFullScreen ? <Minimize size={20} /> : <Maximize size={20} />}
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: theme.text,
-                cursor: 'pointer',
-                padding: '8px',
-                borderRadius: theme.borderRadius
-              }}
-            >
-              <X size={20} />
-            </button>
+            ))}
           </div>
-        </div>
-
-        {/* Clocks Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '20px',
-          marginBottom: '20px'
-        }}>
-          {clocks.map(clock => (
-            <div key={clock.city} style={{
-              background: 'rgba(255,255,255,0.05)',
-              borderRadius: theme.borderRadius,
-              padding: '16px',
-              textAlign: 'center',
-              position: 'relative'
-            }}>
-              <button
-                onClick={() => removeClock(clock.city)}
-                style={{
-                  position: 'absolute',
-                  top: '8px',
-                  right: '8px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: theme.text,
-                  cursor: 'pointer',
-                  padding: '4px'
-                }}
-                title="Remove clock"
-              >
-                <Minus size={16} />
-              </button>
-              <h3 style={{ margin: '0 0 8px 0', color: theme.text, fontSize: '16px' }}>{clock.city}</h3>
-              <div style={{ color: theme.accent, marginBottom: '8px' }}>
-                {currentTimes[clock.city]?.toLocaleDateString()}
-              </div>
-              {clockType === 'analog' ? (
-                <AnalogClock time={currentTimes[clock.city] || new Date()} />
-              ) : (
-                <DigitalClock time={currentTimes[clock.city] || new Date()} />
-              )}
-              <div style={{ color: theme.text, opacity: 0.7, fontSize: '12px', marginTop: '8px' }}>
-                {clock.tz}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Add Clock */}
-        {availableTimezones.length > 0 && (
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '20px' }}>
-            <h3 style={{ margin: '0 0 12px 0', color: theme.text }}>Add Clock</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {availableTimezones.map(tz => (
-                <button
-                  key={tz.tz}
-                  onClick={() => addClock(tz)}
-                  style={{
-                    background: 'rgba(255,255,255,0.1)',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    borderRadius: theme.borderRadius,
-                    padding: '8px 12px',
-                    color: theme.text,
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <Plus size={14} />
-                  {tz.city}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        </div>
-      </div>
-    </div>
+          {filteredTimezones.length === 0 && (
+            <p className="ff-hint">No matching time zones.</p>
+          )}
+        </section>
+      )}
+    </Modal>
   );
 };
 

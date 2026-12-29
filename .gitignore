@@ -27,3 +27,46 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Dependencies (any directory, including functions/)
+node_modules/
+
+# Firebase CLI cache / logs
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+database-debug.log
+ui-debug.log
+
+# Terraform: provider binaries, state and plans (state lives in GCS, see infrastructure/README.md)
+# .terraform.lock.hcl stays tracked on purpose.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+tfplan.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Build artifacts and archives
+*.zip
+*.tgz
+
+# Saved test output
+test_output.*
+test_results.json
+/functions/coverage
+
+# end-to-end tests (Playwright)
+/test-results
+/playwright-report
+/blob-report
+/build-e2e
+
+# Local Playwright reports
+/playwright-report-local

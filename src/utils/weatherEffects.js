@@ -59,6 +59,52 @@ const WEATHER_EFFECT_ART_DIRECTION_BY_ID = {
   'festival-confetti': 'stage',
 };
 
+// Line-icon keys (see src/components/header/weatherIcons.js); `icon` keeps the legacy emoji.
+const WEATHER_EFFECT_ICON_KEY_BY_ID = {
+  none: 'off',
+  rain: 'rain',
+  cloudy: 'cloud',
+  sunny: 'sun',
+  mist: 'fog',
+  'nordic-frost': 'frost',
+  'rain-glass': 'window',
+  'underwater-caustics': 'waves',
+  'dust-motes': 'sparkles',
+  winter: 'snow',
+  autumn: 'leaf',
+  spring: 'flower',
+  sakura: 'blossom',
+  fireflies: 'sparkle',
+  butterflies: 'feather',
+  lanterns: 'lantern',
+  aurora: 'aurora',
+  starfield: 'stars',
+  desert: 'sunset',
+  tropical: 'palm',
+  'desert-mirage': 'haze',
+  'alpine-cabin': 'mountain',
+  'temple-garden': 'sprout',
+  coffee: 'coffee',
+  fireplace: 'flame',
+  'ember-drift': 'embers',
+  'shoji-dusk': 'shoji',
+  'monsoon-veranda': 'storm',
+  'mediterranean-courtyard': 'columns',
+  'lantern-bazaar': 'market',
+  'tropical-night-market': 'night-market',
+  'starry-swirl': 'swirl',
+  'watercolor-bloom': 'palette',
+  'surreal-dream': 'moon',
+  'ink-wash': 'brush',
+  'prism-stage': 'stage',
+  'stained-glass': 'mosaic',
+  'monochrome-film': 'film',
+  'brutalist-light': 'blocks',
+  matrix: 'terminal',
+  'neon-grid': 'grid',
+  'festival-confetti': 'party',
+};
+
 const WEATHER_EFFECT_DEFINITIONS = [
   {
     id: 'none',
@@ -443,6 +489,7 @@ const WEATHER_EFFECT_DEFINITIONS = [
 export const WEATHER_EFFECTS = WEATHER_EFFECT_DEFINITIONS.map((effect) => ({
   ...effect,
   artDirection: WEATHER_EFFECT_ART_DIRECTION_BY_ID[effect.id] || 'calm',
+  iconKey: WEATHER_EFFECT_ICON_KEY_BY_ID[effect.id] || 'sparkles',
 }));
 
 const WEATHER_ART_DIRECTION_MAP = WEATHER_ART_DIRECTIONS.reduce((directionMap, direction) => {

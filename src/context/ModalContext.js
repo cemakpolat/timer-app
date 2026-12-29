@@ -1,4 +1,8 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { Info, CircleHelp, PenLine } from 'lucide-react';
+import useDialogFocus from '../hooks/useDialogFocus';
+import { Button, Modal } from '../components/ui';
+import '../styles/ff-settings.css';
 
 const ModalContext = createContext(null);
 
@@ -30,79 +34,75 @@ export const ModalProvider = ({ children, theme = {} }) => {
   return (
     <ModalContext.Provider value={value}>
       {children}
-      {modal && (
-        <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200 }}>
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)' }} />
-            <div style={{ position: 'relative', zIndex: 1210, width: 'min(540px, 92%)' }}>
-            <div style={{ background: modal.theme?.card || '#111', borderRadius: (modal.theme?.borderRadius ?? 12), padding: 18, color: modal.theme?.text || '#fff', boxShadow: '0 12px 40px rgba(0,0,0,0.6)' }}>
-              <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>{modal.title}</div>
-              <div style={{ fontSize: 14, marginBottom: 12, color: 'rgba(255,255,255,0.85)' }}>{modal.message}</div>
-
-              {modal.type === 'prompt' && (
-                <input
-                  autoFocus
-                  defaultValue={modal.defaultValue}
-                  id="modal-prompt-input"
-                  style={{ width: '100%', padding: 10, borderRadius: (modal.theme?.borderRadius ?? 8), border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', color: '#fff', boxSizing: 'border-box', marginBottom: 12 }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      modal.resolve(e.target.value);
-                      setModal(null);
-                    }
-                    if (e.key === 'Escape') {
-                      modal.resolve(null);
-                      setModal(null);
-                    }
-                  }}
-                  onBlur={(e) => { /* keep focus behavior implicit */ }}
-                />
-              )}
-
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                {modal.type === 'confirm' && (
-                  <button
-                    onClick={() => { modal.resolve(false); setModal(null); }}
-                    style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: 'white' }}
-                  >
-                    Cancel
-                  </button>
-                )}
-                {modal.type === 'prompt' && (
-                  <button
-                    onClick={() => { modal.resolve(null); setModal(null); }}
-                    style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: 'white' }}
-                  >
-                    Cancel
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    if (modal.type === 'alert') {
-                      modal.resolve(true);
-                      setModal(null);
-                    } else if (modal.type === 'confirm') {
-                      modal.resolve(true);
-                      setModal(null);
-                    } else if (modal.type === 'prompt') {
-                      // find the prompt input by ID and return its value
-                      const input = document.getElementById('modal-prompt-input');
-                      const value = input ? input.value : modal.defaultValue;
-                      modal.resolve(value);
-                      setModal(null);
-                    }
-                  }}
-                  style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: modal.theme?.accent || '#3b82f6', border: 'none', color: '#000', fontWeight: 700 }}
-                >
-                  {modal.type === 'alert' ? 'OK' : modal.type === 'confirm' ? 'Yes' : 'Save'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {modal && <ModalDialog modal={modal} setModal={setModal} />}
     </ModalContext.Provider>
   );
 };
+
+const DIALOG_ICONS = { alert: Info, confirm: CircleHelp, prompt: PenLine };
+
+// Escape cancels: alerts resolve true (acknowledged), confirm false, prompt null.
+function ModalDialog({ modal, setModal }) {
+  const settle = (value) => {
+    modal.resolve(value);
+    setModal(null);
+  };
+  const cancel = () => settle(modal.type === 'alert' ? true : modal.type === 'confirm' ? false : null);
+  const dialogRef = useDialogFocus({ onClose: cancel });
+
+  const submit = () => {
+    if (modal.type === 'prompt') {
+      const input = document.getElementById('modal-prompt-input');
+      settle(input ? input.value : modal.defaultValue);
+    } else {
+      settle(true);
+    }
+  };
+
+  const Icon = DIALOG_ICONS[modal.type] || Info;
+  const footer = (
+    <>
+      {modal.type !== 'alert' && (
+        <Button variant="secondary" onClick={() => settle(modal.type === 'confirm' ? false : null)}>
+          Cancel
+        </Button>
+      )}
+      <Button variant="primary" onClick={submit}>
+        {modal.type === 'alert' ? 'OK' : modal.type === 'confirm' ? 'Yes' : 'Save'}
+      </Button>
+    </>
+  );
+
+  return (
+    <Modal
+      dialogRef={dialogRef}
+      onClose={cancel}
+      role={modal.type === 'alert' ? 'alertdialog' : 'dialog'}
+      titleId="app-modal-title"
+      describedBy="app-modal-message"
+      title={modal.title}
+      icon={<Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+      size="sm"
+      hideClose
+      className="ff-app-dialog"
+      footer={footer}
+    >
+      <div id="app-modal-message" className="ff-app-dialog__message">{modal.message}</div>
+      {modal.type === 'prompt' && (
+        <input
+          data-autofocus
+          aria-label={modal.title}
+          defaultValue={modal.defaultValue}
+          id="modal-prompt-input"
+          className="ff-input"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') settle(e.target.value);
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
 
 export const useModal = () => {
   const ctx = useContext(ModalContext);

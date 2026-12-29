@@ -1,5 +1,7 @@
 // Theme configurations
 export const THEMES = [
+  { name: "Dusk", bg: "#0b1020", card: "#161d33", accent: "#a5b4fc", text: "#e9edfb" }, // Calm twilight (default)
+  { name: "Mist", bg: "#eef1f6", card: "#ffffff", accent: "#4f5fd6", text: "#1c2333" }, // Calm light
   { name: "Midnight", bg: "#000000", card: "#1a1a1a", accent: "#3b82f6" },
   { name: "Ocean", bg: "#0a1929", card: "#1e3a5f", accent: "#06b6d4" },
   { name: "Forest", bg: "#064e3b", card: "#065f46", accent: "#10b981" },
@@ -46,7 +48,7 @@ export const THEMES = [
   { name: "Dubai Gold", bg: "#7c2d12", card: "#9a3412", accent: "#fbbf24", text: "#fef3c7" }, // Luxurious gold
   { name: "Amsterdam Canal", bg: "#0c4a6e", card: "#075985", accent: "#fb923c", text: "#f0f9ff" }, // Canal blue & orange
   { name: "Singapore Garden", bg: "#14532d", card: "#166534", accent: "#86efac", text: "#f0fdf4" }, // Garden city green
-  { name: "Sydney Beach", bg: "#0ea5e9", card: "#38bdf8", accent: "#fbbf24", text: "#0c4a6e" }, // Beach blue & sand
+  { name: "Sydney Beach", bg: "#0ea5e9", card: "#38bdf8", accent: "#fbbf24", text: "#031d2b" }, // Beach blue & sand
   { name: "Rio Colors", bg: "#fef3c7", card: "#fde68a", accent: "#16a34a", text: "#14532d" }, // Brazilian yellow & green
   { name: "Mumbai Spice", bg: "#7c2d12", card: "#9a3412", accent: "#fb923c", text: "#fed7aa"  }, // Spice market colors
   { name: "Moscow Winter", bg: "#f0f9ff", card: "#e0f2fe", accent: "#dc2626", text: "#1e293b" }, // Snow white & Russian red
@@ -69,7 +71,7 @@ export const THEMES = [
   { name: "Clean Mode", bg: "#000000", card: "#1a1a1a", accent: "#3b82f6", text: "#ffffff", isCleanMode: true },  // Clean mode - only header and focus
 
   // New theme additions (from feature brainstorming)
-  { name: "Aurora", bg: "linear-gradient(135deg,#062743 0%,#0b3954 40%,#2a7aa1 100%)", card: "rgba(10,25,40,0.4)", accent: "#6dd3ff", text: "#e6f7ff", description: "Dynamic aurora gradient with soft particles", previewConfig: { animation: 'aurora' } },
+  { name: "Aurora", bg: "linear-gradient(135deg,#062743 0%,#0b3954 40%,#1f6a8f 100%)", card: "rgba(10,25,40,0.4)", accent: "#6dd3ff", text: "#e6f7ff", description: "Dynamic aurora gradient with soft particles", previewConfig: { animation: 'aurora' } },
   { name: "Paper Notebook", bg: "#fbf6ee", card: "#fffaf5", accent: "#c75b39", text: "#2b2b2b", description: "Warm paper texture with hand-drawn accents", previewConfig: { texture: true } },
   { name: "Cinematic", bg: "#070707", card: "#0f0f0f", accent: "#ffd166", text: "#f8f7f3", description: "Vignette and spotlight with letterbox option" },
   { name: "Synthwave", bg: "#0a0a0f", card: "#151522", accent: "#ff3cac", text: "#f0f0f0", description: "Neon grid and retro glow" },
@@ -112,44 +114,13 @@ export const AMBIENT_SOUNDS = [
   { name: "Lake Waves", file: "/sounds/waves-gentle-lake-water.mp3" },
   { name: "Waterside", file: "/sounds/waterside-soft-lake-lite-waves.mp3" },
   { name: "Energetic", file: "/sounds/energetic_23sec.mp3" },
-  { name: "Nature - Birds & Rain", file: "/sounds/nature-birds-rain.wav" },
-  { name: "Nature - Forest Rain", file: "/sounds/nature-rain-forest.wav" },
-  { name: "Nature - Gentle Stream", file: "/sounds/nature-stream-gentle.wav" },
-  { name: "Nature - Ocean Waves", file: "/sounds/nature-ocean-waves.wav" },
-  { name: "Season - Spring Bees", file: "/sounds/season-spring-bees.wav" },
-  { name: "Season - Summer Cicadas", file: "/sounds/season-summer-cicadas.wav" },
-  { name: "Season - Autumn Leaves", file: "/sounds/season-autumn-leaves.wav" },
-  { name: "Season - Winter Snow", file: "/sounds/season-winter-snow.wav" }
-];
-
-// Sound file paths
-export const COUNTDOWN_NOISE_SOUND = "/sounds/beep.mp3";
-
-// Default saved timers (single countdowns only; for multi-step routines, see routineTemplates.js)
-export const DEFAULT_SAVED_TIMERS = [
-  // Work/Pomodoro timers
-  { name: "Pomodoro", duration: 25, unit: "min", min: 25, color: "#ef4444", group: "Work" },
-  { name: "Pomodoro Short", duration: 15, unit: "min", min: 15, color: "#f97316", group: "Work" },
-  { name: "Pomodoro Long", duration: 45, unit: "min", min: 45, color: "#dc2626", group: "Work" },
-
-  // Deep Work sessions
-  { name: "Deep Work", duration: 50, unit: "min", min: 50, color: "#8b5cf6", group: "Work" },
-  { name: "Deep Focus", duration: 90, unit: "min", min: 90, color: "#7c3aed", group: "Work" },
-  { name: "Flow State", duration: 120, unit: "min", min: 120, color: "#6d28d9", group: "Work" },
-
-  // Coffee Breaks
-  { name: "Coffee Break", duration: 10, unit: "min", min: 10, color: "#92400e", group: "Break" },
-  { name: "Quick Coffee", duration: 5, unit: "min", min: 5, color: "#a16207", group: "Break" },
-  { name: "Extended Break", duration: 15, unit: "min", min: 15, color: "#78350f", group: "Break" },
-
-  // Workout sessions
-  { name: "Workout", duration: 30, unit: "min", min: 30, color: "#f59e0b", group: "Fitness" },
-  { name: "HIIT Session", duration: 20, unit: "min", min: 20, color: "#d97706", group: "Fitness" },
-  { name: "Long Workout", duration: 60, unit: "min", min: 60, color: "#b45309", group: "Fitness" },
-
-  // Additional breaks
-  { name: "Short Break", duration: 5, unit: "min", min: 5, color: "#10b981", group: "Work" },
-  { name: "Lunch Break", duration: 60, unit: "min", min: 60, color: "#059669", group: "Break" }
+  { name: "Nature - Birds & Rain", file: "/sounds/nature-birds-rain.mp3" },
+  { name: "Nature - Forest Rain", file: "/sounds/nature-rain-forest.mp3" },
+  { name: "Nature - Gentle Stream", file: "/sounds/nature-stream-gentle.mp3" },
+  { name: "Nature - Ocean Waves", file: "/sounds/nature-ocean-waves.mp3" },
+  { name: "Season - Spring Bees", file: "/sounds/season-spring-bees.mp3" },
+  { name: "Season - Summer Cicadas", file: "/sounds/season-summer-cicadas.mp3" },
+  { name: "Season - Autumn Leaves", file: "/sounds/season-autumn-leaves.mp3" }
 ];
 
 // Color options for timer creation
@@ -158,49 +129,16 @@ export const COLOR_OPTIONS = [
   '#3b82f6', '#8b5cf6', '#ec4899', '#f43f5e'
 ];
 
-// Timer modes
-export const TIMER_MODES = {
-  TIMER: 'timer',
-  STOPWATCH: 'stopwatch',
-  INTERVAL: 'interval',
-  SEQUENCE: 'sequence'
-};
-
-// Storage keys
+// localStorage keys read or written by more than one module
 export const STORAGE_KEYS = {
-  THEME: 'selectedThemeName',
-  SAVED_TIMERS: 'savedTimers',
-  HISTORY: 'timerHistory',
-  REPEAT_ENABLED: 'repeatEnabled',
-  ALARM_SOUND_TYPE: 'alarmSoundType',
-  ALARM_VOLUME: 'alarmVolume',
-  AMBIENT_SOUND_TYPE: 'ambientSoundType',
-  AMBIENT_VOLUME: 'ambientVolume',
-  COUNTDOWN_NOISE: 'playCountdownNoise',
-  WORK_LABEL: 'intervalWorkLabel',
-  REST_LABEL: 'intervalRestLabel',
-  CURRENT_STREAK: 'currentStreak',
-  LAST_COMPLETION_DATE: 'lastCompletionDate',
-  ACHIEVEMENTS: 'achievements',
-  STORAGE_VERSION: 'storageVersion',
-  CUSTOM_BORDER_RADIUS: 'customBorderRadius',
-  THEME_OPACITY: 'themeOpacity'
+  CUSTOM_TIMERS: 'customTimers',
+  LAST_ROUTINE_SOURCE: 'lastRoutineSource',
+  SELECTED_THEME_NAME: 'selectedThemeName',
+  USER_DISPLAY_NAME: 'userDisplayName'
 };
 
-// Data version for migrations
+// Version stamped on exported backups
 export const STORAGE_VERSION = '2.0';
-
-// Timer limits
-export const LIMITS = {
-  MAX_HISTORY: 10,
-  MAX_RECENT_TIMERS: 5,
-  MAX_SEQUENCE_STEPS: 20,
-  MIN_TIMER_SECONDS: 1,
-  MAX_TIMER_HOURS: 24,
-  COUNTDOWN_START: 10,
-  WARNING_THRESHOLD: 10,
-  CRITICAL_THRESHOLD: 5
-};
 
 // Haptic patterns
 export const HAPTIC_PATTERNS = {
@@ -208,46 +146,6 @@ export const HAPTIC_PATTERNS = {
   MEDIUM: 50,
   HEAVY: 100,
   SUCCESS: [100, 50, 100]
-};
-
-// Animation durations (seconds)
-export const ANIMATION_DURATIONS = {
-  CONFETTI_DEFAULT: 5,
-  CONFETTI_SEQUENCE: 8,
-  TOAST: 3000,
-  MODAL_TRANSITION: 300
-};
-
-// Breakpoints for responsive design
-export const BREAKPOINTS = {
-  mobile: 480,
-  tablet: 768,
-  desktop: 1024,
-  wide: 1440
-};
-
-// Achievement definitions
-export const ACHIEVEMENTS = {
-  FIRST_COMPLETION: {
-    id: 'firstCompletion',
-    name: 'First Completion',
-    description: 'Complete your first timer'
-  },
-  WEEK_STREAK: {
-    id: 'weekStreak',
-    name: '7-Day Streak',
-    description: 'Complete timers for 7 consecutive days'
-  },
-  MONTH_STREAK: {
-    id: 'monthStreak',
-    name: '30-Day Streak',
-    description: 'Complete timers for 30 consecutive days'
-  },
-  CENTURY: {
-    id: 'century',
-    name: 'Century',
-    description: 'Complete 100 timers'
-  }
 };
 
 // Background images configurations (built-in images)

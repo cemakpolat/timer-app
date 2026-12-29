@@ -1,49 +1,26 @@
-import React, { useState } from 'react';
-import { X, Users, Clock } from 'lucide-react';
-// import { useModal } from '../../context/ModalContext';
+import React, { useCallback, useRef, useState } from 'react';
+import { Users, Clock, CalendarClock, CalendarCheck, Music, Plus, Tag, Timer, BellRing } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useTimers } from '../../hooks/useTimers';
-
-// Utility function to get contrasting text color
-const getContrastColor = (bgColor) => {
-  const hex = bgColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16) / 255;
-  const g = parseInt(hex.substr(2, 2), 16) / 255;
-  const b = parseInt(hex.substr(4, 2), 16) / 255;
-  const [rs, gs, bs] = [r, g, b].map(c =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-  );
-  const luminance = 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-  return luminance > 0.5 ? '#000000' : '#ffffff';
-};
-
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import { getStepDurationSec, getTotalDurationSec } from '../../utils/duration';
+import useDialogFocus from '../../hooks/useDialogFocus';
+import { getWorkoutTemplate } from '../../services/workoutTemplates';
+import { Button, Modal } from '../ui';
+import '../../styles/ff-rooms.css';
 
 /**
  * Helper component to render a timer button
  */
-const TimerButton = ({ timer, isSelected, onSelect, theme }) => {
+const TimerButton = ({ timer, isSelected, onSelect }) => {
   const isComposite = timer.isSequence || timer.exercises || timer.group === 'Sequences';
   let displayDuration = `${timer.duration} ${timer.unit || 'min'}`;
 
   if (isComposite) {
     if (timer.steps) {
-      const totalSec = timer.steps.reduce((sum, step) => {
-        return sum + (step.unit === 'sec' ? step.duration : step.duration * 60);
-      }, 0);
+      const totalSec = getTotalDurationSec(timer.steps);
       displayDuration = `${Math.floor(totalSec / 60)}m`;
     } else if (timer.exercises) {
-      const totalSec = timer.exercises.reduce((sum, ex) => {
-        return sum + (ex.unit === 'sec' || ex.unit === 'seconds' ? ex.duration : ex.duration * 60);
-      }, 0);
+      const totalSec = getTotalDurationSec(timer.exercises);
       displayDuration = `${Math.floor(totalSec / 60)}m`;
     }
   }
@@ -52,43 +29,21 @@ const TimerButton = ({ timer, isSelected, onSelect, theme }) => {
     <button
       type="button"
       onClick={onSelect}
-      style={{
-        background: isSelected ? theme.accent : 'rgba(255,255,255,0.05)',
-        border: `1px solid ${isSelected ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-        borderRadius: theme.borderRadius,
-        padding: '8px 10px',
-        color: isSelected ? getContrastColor(theme.accent) : theme.text,
-        cursor: 'pointer',
-        fontSize: 12,
-        transition: 'all 0.2s',
-        textAlign: 'left',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}
+      aria-pressed={!!isSelected}
+      className="ff-option ff-rooms-timer-option"
     >
-      <div>
-        <div style={{ fontWeight: 600, marginBottom: 2 }}>
+      <span className="ff-option__text">
+        <span className="ff-option__title">
           {timer.emoji && <span>{timer.emoji} </span>}
           {timer.name}
-        </div>
-        <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.6) }}>
-          {timer.group || timer.category || 'Other'}
-        </div>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        {isComposite && (
-          <span style={{ fontSize: 10, background: 'rgba(255,255,255,0.2)', padding: '2px 6px', borderRadius: theme.borderRadius, whiteSpace: 'nowrap' }}>
-            Composite
-          </span>
-        )}
-        {timer.exercises && (
-          <span style={{ fontSize: 10, background: 'rgba(255,255,255,0.2)', padding: '2px 6px', borderRadius: theme.borderRadius, whiteSpace: 'nowrap' }}>
-            Template
-          </span>
-        )}
-        <span style={{ fontSize: 11, fontWeight: 600 }}>{displayDuration}</span>
-      </div>
+        </span>
+        <span className="ff-option__desc">{timer.group || timer.category || 'Other'}</span>
+      </span>
+      <span className="ff-rooms-timer-option__meta">
+        {isComposite && <span className="ff-badge ff-rooms-badge">Composite</span>}
+        {timer.exercises && <span className="ff-badge ff-rooms-badge">Template</span>}
+        <span>{displayDuration}</span>
+      </span>
     </button>
   );
 };
@@ -96,7 +51,7 @@ const TimerButton = ({ timer, isSelected, onSelect, theme }) => {
 /**
  * Modal for creating a new focus room
  */
-const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefillTemplateId = null }) => {
+const CreateRoomModal = ({ onClose, onCreateRoom, savedTimers = [], prefillTemplateId = null }) => {
   // Get unified timer list from timerService via useTimers hook
   // This includes both built-in templates and custom timers
   const { allTimers } = useTimers('workout');
@@ -120,6 +75,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
     ...allTimers,
     ...legacyTimers.filter((lt) => !allTimers.find(at => at.id === lt.id || (at.name && at.name === lt.name)))
   ];
+
+  // Workout templates live in a separate catalogue; include a prefilled one so it can be selected.
+  const prefillWorkout = prefillTemplateId && !merged.some(t => t.id === prefillTemplateId)
+    ? getWorkoutTemplate(prefillTemplateId)
+    : null;
+  if (prefillWorkout) merged.unshift(prefillWorkout);
 
   const combinedTimers = merged.length > 0 ? merged : (Array.isArray(savedTimers) ? savedTimers : []);
   const availableTimers = combinedTimers.filter(t => t !== null && t !== undefined);
@@ -186,10 +147,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
   const { showToast } = useToast();
 
   // Load prefill template on mount or when prefillTemplateId changes
+  const appliedPrefillId = useRef(null);
   React.useEffect(() => {
-    if (prefillTemplateId && availableTimers.length > 0) {
+    if (prefillTemplateId && prefillTemplateId !== appliedPrefillId.current) {
       const template = availableTimers.find(t => t.id === prefillTemplateId);
       if (template) {
+        appliedPrefillId.current = prefillTemplateId;
         setPrefillTemplate(template);
         setSelectedTimer(template);
         setTimerTab('available');
@@ -271,10 +234,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
       roomData.timerType = isComposite ? 'composite' : 'single';
       if (selectedTimer.isSequence) {
         roomData.compositeTimer = selectedTimer;
-        const totalSeconds = selectedTimer.steps.reduce((sum, step) => {
-          return sum + (step.unit === 'sec' ? step.duration : step.duration * 60);
-        }, 0);
-        roomData.duration = totalSeconds;
+        roomData.duration = getTotalDurationSec(selectedTimer.steps);
       } else if (selectedTimer.exercises) {
         // Normalize exercises -> steps so room storage uses a consistent composite shape
         const steps = selectedTimer.exercises.map(ex => ({
@@ -287,13 +247,9 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
         }));
         roomData.compositeTimer = { ...selectedTimer, steps };
         roomData.timerType = 'composite';
-        const totalSeconds = steps.reduce((sum, ex) => {
-          return sum + (ex.unit === 'sec' ? ex.duration : ex.duration * 60);
-        }, 0);
-        roomData.duration = totalSeconds;
+        roomData.duration = getTotalDurationSec(steps);
       } else {
-        const timerDurationSec = selectedTimer.unit === 'sec' ? selectedTimer.duration : selectedTimer.duration * 60;
-        roomData.duration = timerDurationSec;
+        roomData.duration = getStepDurationSec(selectedTimer);
       }
     }
 
@@ -330,710 +286,450 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
   const [showParticipantsEditor, setShowParticipantsEditor] = useState(false);
   const [tempParticipants, setTempParticipants] = useState(maxParticipants);
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.8)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '20px 16px',
-        overflowY: 'auto'
-      }}
-      onClick={onClose}
-    >
-      <div
-        className="create-room-modal-content"
-        style={{
-          background: theme.card,
-          position: 'relative',
-          borderRadius: theme.borderRadius,
-          padding: 15,
-          maxWidth: 500,
-          width: '100%',
-          maxHeight: 'clamp(500px, 85vh, 92vh)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'hidden',
-          marginBottom: '20px'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Create Focus Room</h2>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: getTextOpacity(theme, 0.6),
-              cursor: 'pointer',
-              padding: 8,
-              borderRadius: theme.borderRadius,
-              display: 'flex',
-              alignItems: 'center',
-              transition: 'all 0.2s'
-            }}
-            onMouseEnter={(e) => e.target.style.background = `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}
-            onMouseLeave={(e) => e.target.style.background = 'transparent'}
-          >
-            <X size={24} />
-          </button>
-        </div>
+  const dialogRef = useDialogFocus({ onClose });
+  const durationButtonRef = useRef(null);
+  const participantsButtonRef = useRef(null);
+  const durationInputRef = useRef(null);
+  const participantsInputRef = useRef(null);
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-          {/* Template Preview (if prefilled) */}
-          {prefillTemplate && (
-            <div style={{
-              background: `rgba(${parseInt(theme.accent.slice(1,3),16)},${parseInt(theme.accent.slice(3,5),16)},${parseInt(theme.accent.slice(5,7),16)},0.1)`,
-              border: `1px solid ${theme.accent}`,
-              borderRadius: theme.borderRadius,
-              padding: 12,
-              marginBottom: 16,
-              display: 'flex',
-              gap: 12,
-              alignItems: 'flex-start'
-            }}>
-              <div style={{ fontSize: 24 }}>{prefillTemplate.emoji || '⏱️'}</div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
-                  {prefillTemplate.name}
-                </div>
-                <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), marginBottom: 6 }}>
-                  {prefillTemplate.description}
-                </div>
-                <div style={{ display: 'flex', gap: 8, fontSize: 11, color: getTextOpacity(theme, 0.6) }}>
-                  {prefillTemplate.duration && <span>⏱️ {Math.floor(prefillTemplate.duration / 60)}m</span>}
-                  {prefillTemplate.difficulty && <span>📊 {prefillTemplate.difficulty}</span>}
-                  {prefillTemplate.category && <span>🏷️ {prefillTemplate.category}</span>}
-                </div>
+  const closeDurationEditor = useCallback(() => {
+    setShowDurationEditor(false);
+    durationButtonRef.current?.focus();
+  }, []);
+  const closeParticipantsEditor = useCallback(() => {
+    setShowParticipantsEditor(false);
+    participantsButtonRef.current?.focus();
+  }, []);
+  const saveDuration = () => {
+    const val = parseInt(tempDuration, 10);
+    if (!Number.isNaN(val) && val > 0) setDuration(Math.min(720, val));
+    closeDurationEditor();
+  };
+  const saveParticipants = () => {
+    const val = parseInt(tempParticipants, 10);
+    if (!Number.isNaN(val) && val >= 2) setMaxParticipants(Math.min(100, val));
+    closeParticipantsEditor();
+  };
+
+  React.useEffect(() => {
+    if (showDurationEditor) durationInputRef.current?.focus();
+  }, [showDurationEditor]);
+  React.useEffect(() => {
+    if (showParticipantsEditor) participantsInputRef.current?.focus();
+  }, [showParticipantsEditor]);
+
+  // Enter saves and Escape cancels only the inline editor (not the whole dialog)
+  const editorKeyDown = (onSave, onCancel) => (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      onSave();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.nativeEvent.stopPropagation();
+      onCancel();
+    }
+  };
+
+  const isCustomDuration = !presetDurations.some(p => p.value === duration);
+  const isCustomParticipants = !presetParticipants.some(p => p.value === maxParticipants);
+  const otherTimers = availableTimers.filter(t => !t.metadata?.source);
+
+  return (
+    <Modal
+      dialogRef={dialogRef}
+      onClose={onClose}
+      titleId="create-room-title"
+      title="Create Focus Room"
+      subtitle="Set up a shared session and focus together in real time."
+      icon={<Users size={22} strokeWidth={1.75} />}
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="create-room-form" disabled={isCreating} icon={<Plus size={17} strokeWidth={1.75} aria-hidden="true" />}>
+            {isCreating ? 'Creating...' : 'Create Room'}
+          </Button>
+        </>
+      }
+    >
+      <form id="create-room-form" onSubmit={handleSubmit} className="ff-form">
+        {/* Template Preview (if prefilled) */}
+        {prefillTemplate && (
+          <div className="ff-callout">
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
+              {prefillTemplate.emoji || <Timer size={20} strokeWidth={1.75} />}
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 650 }}>{prefillTemplate.name}</div>
+              {prefillTemplate.description && <p className="ff-hint" style={{ margin: '2px 0 6px' }}>{prefillTemplate.description}</p>}
+              <div className="ff-meta">
+                {prefillTemplate.duration && <span><Clock size={13} strokeWidth={1.75} aria-hidden="true" /> {Math.floor(prefillTemplate.duration / 60)}m</span>}
+                {prefillTemplate.difficulty && <span>{prefillTemplate.difficulty}</span>}
+                {prefillTemplate.category && <span><Tag size={13} strokeWidth={1.75} aria-hidden="true" /> {prefillTemplate.category}</span>}
               </div>
             </div>
-          )}
-
-          {/* Scrollable content area */}
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 16 }}>
-          {/* Room Name */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
-              Room Name *
-            </label>
-            <input
-              type="text"
-              value={roomName}
-              onChange={(e) => setRoomName(e.target.value)}
-              placeholder="e.g., Deep Work Session, Study Together..."
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${roomName ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                borderRadius: theme.borderRadius,
-                padding: 12,
-                color: theme.text,
-                fontSize: 14,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-              autoFocus
-            />
           </div>
+        )}
 
-          {/* Your Display Name */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
-              Your Display Name *
-            </label>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              onBlur={(e) => {
-                // Generate unique name when user finishes typing
-                if (e.target.value.trim()) {
-                  setDisplayName(generateUniqueDisplayName(e.target.value));
-                }
-              }}
-              placeholder="Enter your name (we'll make it unique)..."
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${displayName ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                borderRadius: theme.borderRadius,
-                padding: 12,
-                color: theme.text,
-                fontSize: 14,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-            />
-            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.6), marginTop: 4 }}>
-              A unique suffix will be added to ensure your name is unique
+        {/* Step 1: basics */}
+        <section className="ff-section" aria-labelledby="create-room-basics-title">
+          <h3 id="create-room-basics-title" className="ff-section__title">1 · Basics</h3>
+          <div className="ff-field-grid ff-field-grid--2">
+            <div className="ff-field">
+              <label htmlFor="create-room-name" className="ff-field__label">Room Name *</label>
+              <input
+                id="create-room-name"
+                required
+                type="text"
+                className="ff-input"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                placeholder="e.g., Deep Work Session, Study Together..."
+                data-autofocus
+              />
+            </div>
+            <div className="ff-field">
+              <label htmlFor="create-room-display-name" className="ff-field__label">Your Display Name *</label>
+              <input
+                id="create-room-display-name"
+                required
+                aria-describedby="create-room-display-name-hint"
+                type="text"
+                className="ff-input"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                onBlur={(e) => {
+                  // Generate unique name when user finishes typing
+                  if (e.target.value.trim()) {
+                    setDisplayName(generateUniqueDisplayName(e.target.value));
+                  }
+                }}
+                placeholder="Enter your name (we'll make it unique)..."
+              />
+              <p id="create-room-display-name-hint" className="ff-hint">
+                A unique suffix will be added to ensure your name is unique
+              </p>
             </div>
           </div>
 
-          {/* Room Tag */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'block' }}>
-              Room Category
-            </label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="ff-field">
+            <div id="create-room-category-label" className="ff-field__label">Room Category</div>
+            <div role="group" aria-labelledby="create-room-category-label" className="ff-chip-row ff-chip-row--wrap">
               {availableTags.map((tag) => (
                 <button
                   key={tag.value}
                   type="button"
+                  className="ff-chip"
                   onClick={() => setSelectedTag(tag.value)}
-                  style={{
-                    background: selectedTag === tag.value ? tag.color + '20' : 'transparent',
-                    border: `1px solid ${selectedTag === tag.value ? tag.color : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
-                    borderRadius: 9999,
-                    padding: '6px 12px',
-                    color: selectedTag === tag.value ? tag.color : theme.text,
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    transition: 'all 0.15s'
-                  }}
+                  aria-pressed={selectedTag === tag.value}
                 >
+                  <span aria-hidden="true" className="ff-rooms-dot" style={{ background: tag.color }} />
                   {tag.label}
                 </button>
               ))}
             </div>
           </div>
+        </section>
 
-          {/* Timer Selection Tabs */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Clock size={14} /> Session Timer
-            </label>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 10, borderBottom: `1px solid rgba(255,255,255,0.1)` }}>
-              <button
-                type="button"
-                onClick={() => setTimerTab('new')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: timerTab === 'new' ? `2px solid ${theme.accent}` : `2px solid transparent`,
-                  padding: '6px 10px',
-                  color: timerTab === 'new' ? theme.accent : 'rgba(255,255,255,0.6)',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  transition: 'all 0.2s'
-                }}
-              >
-                New Timer
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimerTab('available')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: timerTab === 'available' ? `2px solid ${theme.accent}` : `2px solid transparent`,
-                  padding: '8px 12px',
-                  color: timerTab === 'available' ? theme.accent : getTextOpacity(theme, 0.6),
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  transition: 'all 0.2s'
-                }}
-              >
-                Available Timers
-              </button>
-            </div>
-
-            {/* New Timer Tab */}
-            {timerTab === 'new' && (
-              <div style={{ marginBottom: 24 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                  {presetDurations.map((preset) => (
-                      <button
-                        key={preset.value}
-                        type="button"
-                        onClick={() => setDuration(preset.value)}
-                        style={{
-                          background: duration === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.06)`,
-                          border: `1px solid ${duration === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
-                          borderRadius: theme.borderRadius,
-                          padding: '10px 6px',
-                          minHeight: 44,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: duration === preset.value ? getContrastColor(theme.accent) : theme.text,
-                          cursor: 'pointer',
-                          fontSize: 13,
-                          fontWeight: 600,
-                          transition: 'all 0.15s'
-                        }}
-                      >
-                        <span>{preset.label}</span>
-                      </button>
-                    ))}
-                    {/* Editable Custom Time Box (last) - opens in-modal editor */}
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => { setTempDuration(duration); setShowDurationEditor(true); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTempDuration(duration); setShowDurationEditor(true); } }}
-                      style={{
-                        background: !presetDurations.some(p => p.value === duration) ? 'rgba(59,130,246,0.18)' : 'rgba(255,255,255,0.05)',
-                        border: `1px solid ${!presetDurations.some(p => p.value === duration) ? 'rgba(59,130,246,0.5)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '10px 6px',
-                        minHeight: 44,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <span style={{ fontSize: 13 }}>{!presetDurations.some(p => p.value === duration) ? `${duration}m` : 'Custom'}</span>
-                    </div>
-                </div>
-              </div>
-            )}
-
-            {/* Available Timers Tab */}
-            {timerTab === 'available' && (
-              <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {availableTimers.length === 0 ? (
-                  <div style={{
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    textAlign: 'center',
-                    color: getTextOpacity(theme, 0.6),
-                    fontSize: 12
-                  }}>
-                    No timers available yet. Create timers in the Timer tab first.
-                  </div>
-                ) : (
-                  <>
-                    {/* Templates Group */}
-                    {templateTimers.length > 0 && (
-                      <div>
-                        <div style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: getTextOpacity(theme, 0.5),
-                          textTransform: 'uppercase',
-                          padding: '8px 10px 4px 10px',
-                          letterSpacing: 0.5
-                        }}>
-                          📋 Templates
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {templateTimers.map((timer, idx) => (
-                            <TimerButton
-                              key={idx}
-                              timer={timer}
-                              isSelected={selectedTimer?.id === timer.id}
-                              onSelect={() => setSelectedTimer(timer)}
-                              theme={theme}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Custom Timers Group */}
-                    {customTimersList.length > 0 && (
-                      <div>
-                        <div style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: getTextOpacity(theme, 0.5),
-                          textTransform: 'uppercase',
-                          padding: '8px 10px 4px 10px',
-                          letterSpacing: 0.5,
-                          marginTop: templateTimers.length > 0 ? 4 : 0
-                        }}>
-                          ⭐ My Timers
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {customTimersList.map((timer, idx) => (
-                            <TimerButton
-                              key={idx}
-                              timer={timer}
-                              isSelected={selectedTimer?.id === timer.id}
-                              onSelect={() => setSelectedTimer(timer)}
-                              theme={theme}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Legacy Saved Timers (for backward compatibility) */}
-                    {savedTimers.length > 0 && availableTimers.filter(t => !t.metadata?.source).length > 0 && (
-                      <div>
-                        <div style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: getTextOpacity(theme, 0.5),
-                          textTransform: 'uppercase',
-                          padding: '8px 10px 4px 10px',
-                          letterSpacing: 0.5
-                        }}>
-                          📌 Other
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {availableTimers.filter(t => !t.metadata?.source).map((timer, idx) => (
-                            <TimerButton
-                              key={idx}
-                              timer={timer}
-                              isSelected={selectedTimer?.name === timer.name}
-                              onSelect={() => setSelectedTimer(timer)}
-                              theme={theme}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+        {/* Step 2: timer */}
+        <section className="ff-section" aria-labelledby="create-room-timer-label">
+          <h3 id="create-room-timer-label" className="ff-section__title">
+            <Clock size={14} strokeWidth={1.75} aria-hidden="true" /> 2 · Session Timer
+          </h3>
+          <div role="group" aria-labelledby="create-room-timer-label" className="ff-rooms-tabs">
+            <button type="button" onClick={() => setTimerTab('new')} aria-pressed={timerTab === 'new'}>
+              New Timer
+            </button>
+            <button type="button" onClick={() => setTimerTab('available')} aria-pressed={timerTab === 'available'}>
+              Available Timers
+            </button>
           </div>
 
-          {/* Max Participants */}
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Users size={14} /> Max Participants
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+          {timerTab === 'new' && (
+            <>
+              <div role="group" aria-label="Session length" className="ff-rooms-preset-grid">
+                {presetDurations.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    className="ff-option"
+                    onClick={() => setDuration(preset.value)}
+                    aria-pressed={duration === preset.value}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <button
+                  ref={durationButtonRef}
+                  type="button"
+                  className={`ff-option${isCustomDuration ? ' is-selected' : ''}`}
+                  aria-label={isCustomDuration ? `Custom session length, ${duration} minutes` : 'Custom session length'}
+                  aria-expanded={showDurationEditor}
+                  aria-controls="create-room-duration-editor"
+                  onClick={() => { setTempDuration(duration); setShowDurationEditor(true); }}
+                >
+                  {isCustomDuration ? `${duration}m` : 'Custom'}
+                </button>
+              </div>
+              {showDurationEditor && (
+                <div id="create-room-duration-editor" className="ff-rooms-inline-editor">
+                  <div className="ff-field">
+                    <label htmlFor="create-room-custom-duration" id="create-room-duration-editor-title" className="ff-field__label">Custom Session Length</label>
+                    <input
+                      ref={durationInputRef}
+                      id="create-room-custom-duration"
+                      type="number"
+                      className="ff-input ff-input--number"
+                      aria-describedby="create-room-custom-duration-hint"
+                      value={tempDuration}
+                      onChange={(e) => setTempDuration(Math.max(1, Math.min(720, parseInt(e.target.value || 0))))}
+                      onKeyDown={editorKeyDown(saveDuration, closeDurationEditor)}
+                    />
+                    <p id="create-room-custom-duration-hint" className="ff-hint">Enter duration in minutes (max 720)</p>
+                  </div>
+                  <div className="ff-chip-row ff-chip-row--wrap" style={{ marginBottom: 28 }}>
+                    <Button size="sm" variant="ghost" onClick={closeDurationEditor}>Cancel</Button>
+                    <Button size="sm" onClick={saveDuration}>Save</Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {timerTab === 'available' && (
+            <div className="ff-rooms-timer-list">
+              {availableTimers.length === 0 ? (
+                <div className="ff-empty ff-muted">
+                  No timers available yet. Create timers in the Timer tab first.
+                </div>
+              ) : (
+                <>
+                  {templateTimers.length > 0 && (
+                    <>
+                      <div className="ff-label" style={{ margin: '4px 2px 0' }}>Templates</div>
+                      {templateTimers.map((timer, idx) => (
+                        <TimerButton
+                          key={idx}
+                          timer={timer}
+                          isSelected={selectedTimer?.id === timer.id}
+                          onSelect={() => setSelectedTimer(timer)}
+                        />
+                      ))}
+                    </>
+                  )}
+
+                  {customTimersList.length > 0 && (
+                    <>
+                      <div className="ff-label" style={{ margin: '8px 2px 0' }}>My Timers</div>
+                      {customTimersList.map((timer, idx) => (
+                        <TimerButton
+                          key={idx}
+                          timer={timer}
+                          isSelected={selectedTimer?.id === timer.id}
+                          onSelect={() => setSelectedTimer(timer)}
+                        />
+                      ))}
+                    </>
+                  )}
+
+                  {/* Legacy Saved Timers (for backward compatibility) */}
+                  {savedTimers.length > 0 && otherTimers.length > 0 && (
+                    <>
+                      <div className="ff-label" style={{ margin: '8px 2px 0' }}>Other</div>
+                      {otherTimers.map((timer, idx) => (
+                        <TimerButton
+                          key={idx}
+                          timer={timer}
+                          isSelected={selectedTimer?.name === timer.name}
+                          onSelect={() => setSelectedTimer(timer)}
+                        />
+                      ))}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Step 3: people & schedule */}
+        <section className="ff-section" aria-labelledby="create-room-people-title">
+          <h3 id="create-room-people-title" className="ff-section__title">3 · People &amp; Schedule</h3>
+          <div className="ff-field">
+            <div id="create-room-participants-label" className="ff-field__label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Users size={14} strokeWidth={1.75} aria-hidden="true" /> Max Participants
+            </div>
+            <div role="group" aria-labelledby="create-room-participants-label" className="ff-rooms-preset-grid">
               {presetParticipants.map((preset) => (
                 <button
                   key={preset.value}
                   type="button"
+                  className="ff-option"
                   onClick={() => setMaxParticipants(preset.value)}
-                  style={{
-                      background: maxParticipants === preset.value ? theme.accent : 'rgba(255,255,255,0.05)',
-                      border: `2px solid ${maxParticipants === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                      borderRadius: theme.borderRadius,
-                      padding: '10px 6px',
-                      minHeight: 44,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: maxParticipants === preset.value ? getContrastColor(theme.accent) : theme.text,
-                      cursor: 'pointer',
-                      fontSize: 14,
-                      fontWeight: 600,
-                      transition: 'all 0.2s'
-                    }}
+                  aria-pressed={maxParticipants === preset.value}
                 >
                   {preset.label}
                 </button>
               ))}
-              {/* Editable participants box (last) - opens in-modal editor */}
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                ref={participantsButtonRef}
+                type="button"
+                className={`ff-option${isCustomParticipants ? ' is-selected' : ''}`}
+                aria-label={isCustomParticipants ? `Custom max participants, ${maxParticipants}` : 'Custom max participants'}
+                aria-expanded={showParticipantsEditor}
+                aria-controls="create-room-participants-editor"
                 onClick={() => { setTempParticipants(maxParticipants); setShowParticipantsEditor(true); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTempParticipants(maxParticipants); setShowParticipantsEditor(true); } }}
-                style={{
-                  background: !presetParticipants.some(p => p.value === maxParticipants) ? 'rgba(59, 130, 246, 0.18)' : 'rgba(255,255,255,0.05)',
-                  border: `2px solid ${!presetParticipants.some(p => p.value === maxParticipants) ? 'rgba(59, 130, 246, 0.5)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                  borderRadius: theme.borderRadius,
-                  padding: '10px 6px',
-                  minHeight: 44,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer'
-                }}
               >
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{!presetParticipants.some(p => p.value === maxParticipants) ? String(maxParticipants) : 'Custom'}</span>
-              </div>
+                {isCustomParticipants ? String(maxParticipants) : 'Custom'}
+              </button>
             </div>
           </div>
+          {showParticipantsEditor && (
+            <div id="create-room-participants-editor" className="ff-rooms-inline-editor">
+              <div className="ff-field">
+                <label htmlFor="create-room-custom-participants" id="create-room-participants-editor-title" className="ff-field__label">Custom Max Participants</label>
+                <input
+                  ref={participantsInputRef}
+                  id="create-room-custom-participants"
+                  type="number"
+                  className="ff-input ff-input--number"
+                  aria-describedby="create-room-custom-participants-hint"
+                  value={tempParticipants}
+                  onChange={(e) => setTempParticipants(Math.max(2, Math.min(100, parseInt(e.target.value || 0))))}
+                  onKeyDown={editorKeyDown(saveParticipants, closeParticipantsEditor)}
+                />
+                <p id="create-room-custom-participants-hint" className="ff-hint">Enter a number between 2 and 100</p>
+              </div>
+              <div className="ff-chip-row ff-chip-row--wrap" style={{ marginBottom: 28 }}>
+                <Button size="sm" variant="ghost" onClick={closeParticipantsEditor}>Cancel</Button>
+                <Button size="sm" onClick={saveParticipants}>Save</Button>
+              </div>
+            </div>
+          )}
 
-          {/* Phase 2a: Room Scheduling */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Clock size={16} /> Schedule Room (Optional)
-            </label>
+          <div className="ff-field">
+            <div className="ff-field__label">Schedule Room (Optional)</div>
             <button
               type="button"
+              className="ff-option"
               onClick={() => setScheduleRoom(!scheduleRoom)}
-              style={{
-                width: '100%',
-                background: scheduleRoom ? theme.accent : 'rgba(255,255,255,0.05)',
-                border: `2px solid ${scheduleRoom ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                cursor: 'pointer',
-                fontSize: 14,
-                fontWeight: 600,
-                transition: 'all 0.2s',
-                marginBottom: 12
-              }}
+              aria-pressed={!!scheduleRoom}
             >
-              {scheduleRoom ? '📅 Room Scheduled' : '🔔 Schedule for Later'}
+              <span className="ff-option__icon" aria-hidden="true">
+                {scheduleRoom ? <CalendarCheck size={18} strokeWidth={1.75} /> : <BellRing size={18} strokeWidth={1.75} />}
+              </span>
+              <span className="ff-option__text">
+                <span className="ff-option__title">{scheduleRoom ? 'Room Scheduled' : 'Schedule for Later'}</span>
+                <span className="ff-option__desc">Participants can join once the scheduled time arrives.</span>
+              </span>
             </button>
-            {scheduleRoom && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6, display: 'block' }}>
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    value={scheduledDate}
-                    onChange={(e) => setScheduledDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                    style={{
-                      width: '100%',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                      borderRadius: theme.borderRadius,
-                      padding: 10,
-                      color: theme.text,
-                      fontSize: 14,
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6, display: 'block' }}>
-                    Time
-                  </label>
-                  <input
-                    type="time"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    style={{
-                      width: '100%',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                      borderRadius: theme.borderRadius,
-                      padding: 10,
-                      color: theme.text,
-                      fontSize: 14,
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
+          </div>
+          {scheduleRoom && (
+            <div className="ff-field-grid ff-field-grid--2">
+              <div className="ff-field">
+                <label htmlFor="create-room-date" className="ff-field__label">Date</label>
+                <input
+                  id="create-room-date"
+                  type="date"
+                  className="ff-input"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              <div className="ff-field">
+                <label htmlFor="create-room-time" className="ff-field__label">Time</label>
+                <input
+                  id="create-room-time"
+                  type="time"
+                  className="ff-input"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="ff-field">
+            <label htmlFor="create-room-empty-delay" className="ff-field__label">
+              Empty-room removal delay (minutes)
+            </label>
+            <input
+              id="create-room-empty-delay"
+              aria-describedby="create-room-empty-delay-hint"
+              type="number"
+              className="ff-input ff-input--number ff-input--short"
+              value={emptyRoomDelay}
+              onChange={(e) => setEmptyRoomDelay(Math.max(0, Math.min(1440, parseInt(e.target.value) || 0)))}
+              min="0"
+              max="1440"
+            />
+            <p id="create-room-empty-delay-hint" className="ff-hint">Set to 0 to disable automatic empty-room removal.</p>
+          </div>
+        </section>
+
+        {/* Step 4: ambience */}
+        <section className="ff-section" aria-labelledby="create-room-music-title">
+          <h3 id="create-room-music-title" className="ff-section__title">
+            <Music size={14} strokeWidth={1.75} aria-hidden="true" /> 4 · Ambience
+          </h3>
+          <div className="ff-field">
+            <label htmlFor="create-room-music" className="ff-field__label">Room Music</label>
+            <select
+              id="create-room-music"
+              className="ff-input ff-select"
+              value={selectedAmbient}
+              onChange={(e) => setSelectedAmbient(e.target.value)}
+            >
+              <option value="None">None</option>
+              <option value="Nature - Forest Rain">Nature - Forest Rain</option>
+              <option value="Nature - Gentle Stream">Nature - Gentle Stream</option>
+              <option value="Nature - Ocean Waves">Nature - Ocean Waves</option>
+              <option value="Deep Work - Piano Focus">Deep Work - Piano Focus</option>
+              <option value="Pomodoro - Atmospheric Focus">Pomodoro - Atmospheric Focus</option>
+            </select>
+          </div>
+          <label className="ff-check">
+            <input type="checkbox" checked={ambientAutoStart} onChange={(e) => setAmbientAutoStart(e.target.checked)} />
+            Start when session begins
+          </label>
+        </section>
+
+        {/* Summary */}
+        <section className="ff-section" aria-labelledby="create-room-summary-title">
+          <h3 id="create-room-summary-title" className="ff-section__title">Room Summary</h3>
+          <div className="ff-rooms-summary">
+            <div className="ff-kv"><span>Room</span><strong>{roomName || 'Unnamed Room'}</strong></div>
+            <div className="ff-kv"><span>Host</span><strong>{displayName || 'Anonymous'}</strong></div>
+            {timerTab === 'new' ? (
+              <div className="ff-kv"><span>Duration</span><strong>{duration} minutes</strong></div>
+            ) : selectedTimer ? (
+              <div className="ff-kv">
+                <span>Timer</span>
+                <strong>
+                  {selectedTimer.name}
+                  {' · '}
+                  {selectedTimer.isSequence || selectedTimer.exercises || selectedTimer.group === 'Sequences'
+                    ? (selectedTimer.isSequence ? `Composite • ${selectedTimer.steps?.length} steps` : `Routine • ${selectedTimer.exercises?.length} exercises`)
+                    : `${selectedTimer.duration} ${selectedTimer.unit || 'min'}`}
+                </strong>
+              </div>
+            ) : (
+              <div className="ff-kv"><span>Timer</span><strong>Not selected</strong></div>
+            )}
+            <div className="ff-kv"><span>Capacity</span><strong>Up to {maxParticipants} people</strong></div>
+            {scheduleRoom && scheduledDate && scheduledTime && (
+              <div className="ff-kv">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <CalendarClock size={14} strokeWidth={1.75} aria-hidden="true" /> Scheduled
+                </span>
+                <strong>{new Date(`${scheduledDate}T${scheduledTime}`).toLocaleString()}</strong>
               </div>
             )}
           </div>
-
-          {/* Summary */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
-              Empty-room removal delay (minutes)
-            </label>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input
-                type="number"
-                value={emptyRoomDelay}
-                onChange={(e) => setEmptyRoomDelay(Math.max(0, Math.min(1440, parseInt(e.target.value) || 0)))}
-                min="0"
-                max="1440"
-                style={{
-                  width: 120,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                  borderRadius: theme.borderRadius,
-                  padding: 10,
-                  color: theme.text,
-                  fontSize: 14,
-                  textAlign: 'center',
-                  boxSizing: 'border-box'
-                }}
-              />
-              <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5) }}>Set to 0 to disable automatic empty-room removal.</div>
-            </div>
-          </div>
-          <div style={{
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: theme.borderRadius,
-            padding: 16,
-            marginBottom: 24,
-            border: `1px solid ${theme.accent}40`
-          }}>
-            <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7), marginBottom: 8 }}>
-              Room Summary:
-            </div>
-            <div style={{ fontSize: 14, color: theme.text, lineHeight: 1.6 }}>
-              <div><strong>{roomName || 'Unnamed Room'}</strong></div>
-              <div>Host: {displayName || 'Anonymous'}</div>
-              {timerTab === 'new' ? (
-                <div>Duration: {duration} minutes</div>
-              ) : selectedTimer ? (
-                <>
-                  <div>Timer: {selectedTimer.name}</div>
-                  {selectedTimer.isSequence || selectedTimer.exercises || selectedTimer.group === 'Sequences' ? (
-                    <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
-                      {selectedTimer.isSequence ? `Composite • ${selectedTimer.steps?.length} steps` : `Routine • ${selectedTimer.exercises?.length} exercises`}
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
-                      {selectedTimer.duration} {selectedTimer.unit || 'min'}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div>Timer: Not selected</div>
-              )}
-              <div>Capacity: Up to {maxParticipants} people</div>
-              {scheduleRoom && scheduledDate && scheduledTime && (
-                <div style={{ marginTop: 8, padding: 8, background: `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`, borderRadius: theme.borderRadius, fontSize: 13 }}>
-                  📅 Scheduled: {new Date(`${scheduledDate}T${scheduledTime}`).toLocaleString()}
-                </div>
-              )}
-            </div>
-          </div>
-          </div>
-
-          {/* Ambient music options */}
-          <div style={{ padding: '12px 0' }}>
-            <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Room Music</div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <select
-                value={selectedAmbient}
-                onChange={(e) => setSelectedAmbient(e.target.value)}
-                style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: theme.borderRadius, padding: 10, color: theme.text }}
-              >
-                {/* Build options from constants at runtime */}
-                <option value="None">None</option>
-                <option value="Nature - Forest Rain">Nature - Forest Rain</option>
-                <option value="Nature - Gentle Stream">Nature - Gentle Stream</option>
-                <option value="Nature - Ocean Waves">Nature - Ocean Waves</option>
-                <option value="Deep Work - Piano Focus">Deep Work - Piano Focus</option>
-                <option value="Pomodoro - Atmospheric Focus">Pomodoro - Atmospheric Focus</option>
-              </select>
-
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input type="checkbox" checked={ambientAutoStart} onChange={(e) => setAmbientAutoStart(e.target.checked)} />
-                <span style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>Start when session begins</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Actions - Sticky at bottom */}
-          <div style={{
-            display: 'flex',
-            gap: 12,
-            paddingTop: 16,
-            paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
-            background: theme.card,
-            borderTop: '1px solid rgba(255,255,255,0.1)',
-            marginTop: 'auto'
-          }}>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                flex: 1,
-                background: `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: 16,
-                color: theme.text,
-                cursor: 'pointer',
-                fontSize: 15,
-                fontWeight: 600,
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.15)'}
-              onMouseLeave={(e) => e.target.style.background = `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isCreating}
-              style={{
-                flex: 1,
-                background: isCreating ? 'rgba(255,255,255,0.3)' : theme.accent,
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: 16,
-                color: isCreating ? 'rgba(255,255,255,0.5)' : getContrastColor(theme.accent),
-                cursor: isCreating ? 'not-allowed' : 'pointer',
-                fontSize: 15,
-                fontWeight: 600,
-                transition: 'all 0.2s',
-                boxShadow: isCreating ? 'none' : `0 4px 12px ${theme.accent}40`
-              }}
-              onMouseEnter={(e) => !isCreating && (e.target.style.transform = 'translateY(-1px)')}
-              onMouseLeave={(e) => !isCreating && (e.target.style.transform = 'translateY(0)')}
-            >
-              {isCreating ? 'Creating...' : 'Create Room'}
-            </button>
-          </div>
-        </form>
-
-        {/* In-modal editors (rendered inside modal content) */}
-        {showDurationEditor && (
-          <div style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translate(-50%, -50%)', zIndex: 1100, minWidth: 280 }}>
-            <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>Custom Session Length</div>
-              <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Enter duration in minutes (max 720)</div>
-              <input
-                type="number"
-                value={tempDuration}
-                onChange={(e) => setTempDuration(Math.max(1, Math.min(720, parseInt(e.target.value || 0))))}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setShowDurationEditor(false);
-                  if (e.key === 'Enter') {
-                    const val = parseInt(tempDuration, 10);
-                    if (!Number.isNaN(val) && val > 0) setDuration(Math.min(720, val));
-                    setShowDurationEditor(false);
-                  }
-                }}
-                style={{ width: '100%', padding: 10, borderRadius: theme.borderRadius, border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', color: theme.text, boxSizing: 'border-box', marginBottom: 12 }}
-              />
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={() => setShowDurationEditor(false)} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
-                <button type="button" onClick={() => { const val = parseInt(tempDuration, 10); if (!Number.isNaN(val) && val > 0) setDuration(Math.min(720, val)); setShowDurationEditor(false); }} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: theme.accent, border: 'none', color: getContrastColor(theme.accent) }}>Save</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {showParticipantsEditor && (
-          <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 1100, minWidth: 280 }}>
-            <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>Custom Max Participants</div>
-              <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Enter a number between 2 and 100</div>
-              <input
-                type="number"
-                value={tempParticipants}
-                onChange={(e) => setTempParticipants(Math.max(2, Math.min(100, parseInt(e.target.value || 0))))}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setShowParticipantsEditor(false);
-                  if (e.key === 'Enter') {
-                    const val = parseInt(tempParticipants, 10);
-                    if (!Number.isNaN(val) && val >= 2) setMaxParticipants(Math.min(100, val));
-                    setShowParticipantsEditor(false);
-                  }
-                }}
-                style={{ width: '100%', padding: 10, borderRadius: theme.borderRadius, border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', color: theme.text, boxSizing: 'border-box', marginBottom: 12 }}
-              />
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={() => setShowParticipantsEditor(false)} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
-                <button type="button" onClick={() => { const val = parseInt(tempParticipants, 10); if (!Number.isNaN(val) && val >= 2) setMaxParticipants(Math.min(100, val)); setShowParticipantsEditor(false); }} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: theme.accent, border: 'none', color: getContrastColor(theme.accent) }}>Save</button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        </section>
+      </form>
+    </Modal>
   );
 };
 

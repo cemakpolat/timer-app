@@ -24,7 +24,7 @@ const parseStringArray = (value) => {
 /**
  * Custom hook to manage application settings
  * Optimized to reduce localStorage operations and improve performance
- * Handles alarm sound, volume, animations, repeat preferences, and data export/import
+ * Handles alarm sound, volume, animations and repeat preferences
  */
 const useSettings = () => {
   // Alarm sound settings
@@ -110,18 +110,46 @@ const useSettings = () => {
   }, [customMusicFiles]); // Include customMusicFiles to ensure effect runs when it changes
   
   // Debounced localStorage save function to batch writes
+  // Pending writes are keyed so a later save never cancels an earlier, different key.
+  const pendingSavesRef = useRef(new Map());
+  const lastValuesRef = useRef(new Map());
+  const flushSaves = useCallback(() => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    const pending = pendingSavesRef.current;
+    pendingSavesRef.current = new Map();
+    pending.forEach((pendingValue, pendingKey) => {
+      try {
+        localStorage.setItem(pendingKey, pendingValue);
+      } catch (error) {
+        logger.error(`Failed to save ${pendingKey}:`, error);
+      }
+    });
+  }, []);
+
   const debouncedSave = useCallback((key, value) => {
+    // The first value for a key is what was just loaded, so only persist real changes.
+    const isFirst = !lastValuesRef.current.has(key);
+    const unchanged = lastValuesRef.current.get(key) === value;
+    lastValuesRef.current.set(key, value);
+    if (isFirst || unchanged) return;
+    pendingSavesRef.current.set(key, value);
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
-    saveTimeoutRef.current = setTimeout(() => {
-      try {
-        localStorage.setItem(key, value);
-      } catch (error) {
-        logger.error(`Failed to save ${key}:`, error);
-      }
-    }, 100); // 100ms debounce
-  }, []);
+    saveTimeoutRef.current = setTimeout(flushSaves, 100); // 100ms debounce
+  }, [flushSaves]);
+
+  // Never lose a pending write when the page is reloaded or closed.
+  useEffect(() => {
+    window.addEventListener('pagehide', flushSaves);
+    return () => {
+      window.removeEventListener('pagehide', flushSaves);
+      flushSaves();
+    };
+  }, [flushSaves]);
 
   // Batch persist all settings changes
   useEffect(() => {
@@ -167,80 +195,6 @@ const useSettings = () => {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, []);
-
-  // Export all data
-  const exportData = useCallback((data) => {
-    const allData = {
-      version: '2.0',
-      exportDate: new Date().toISOString(),
-      ...data,
-      settings: {
-        alarmSoundType,
-        alarmVolume,
-        repeatEnabled,
-        weatherEffect,
-        ambientSoundType,
-        ambientVolume,
-      }
-    };
-
-    const dataStr = JSON.stringify(allData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `timer-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    window.dispatchEvent(new CustomEvent('app-toast', {
-      detail: { message: '✅ Data exported successfully!', type: 'success', ttl: 3000 }
-    }));
-  }, [alarmSoundType, alarmVolume, repeatEnabled, weatherEffect, ambientSoundType, ambientVolume]);
-
-  // Import data and return imported settings
-  const importData = useCallback((event, onImportComplete) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const imported = JSON.parse(e.target.result);
-
-        // Validate and import
-        if (imported.version && imported.exportDate) {
-          // Import settings if present
-          if (imported.settings) {
-            if (imported.settings.alarmSoundType) setAlarmSoundType(imported.settings.alarmSoundType);
-            if (imported.settings.alarmVolume !== undefined) setAlarmVolume(imported.settings.alarmVolume);
-            if (imported.settings.repeatEnabled !== undefined) setRepeatEnabled(imported.settings.repeatEnabled);
-            if (imported.settings.weatherEffect) setWeatherEffect(imported.settings.weatherEffect);
-            if (imported.settings.ambientSoundType) setAmbientSoundType(imported.settings.ambientSoundType);
-            if (imported.settings.ambientVolume !== undefined) setAmbientVolume(imported.settings.ambientVolume);
-          }
-
-          // Call the callback with the rest of the data
-          if (onImportComplete) {
-            onImportComplete(imported);
-          }
-
-          window.dispatchEvent(new CustomEvent('app-toast', {
-            detail: { message: '✅ Data imported successfully!', type: 'success', ttl: 3000 }
-          }));
-        } else {
-          throw new Error('Invalid backup file');
-        }
-      } catch (error) {
-        logger.error('Import error:', error);
-        window.dispatchEvent(new CustomEvent('app-toast', {
-          detail: { message: '❌ Failed to import data', type: 'error', ttl: 3000 }
-        }));
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = ''; // Reset input
   }, []);
 
   // Custom music file management
@@ -376,9 +330,6 @@ const useSettings = () => {
     getCustomMusicUrl,
     ensureCustomMusicUrl,
     
-    // Data management
-    exportData,
-    importData,
     resetSettings,
   };
 };

@@ -7,57 +7,57 @@ import '@testing-library/jest-dom';
 // Mock indexedDB and idb's openDB for Node.js test environment
 if (typeof indexedDB === 'undefined') {
 	global.indexedDB = {
-		open: jest.fn(),
-		deleteDatabase: jest.fn(),
-		cmp: jest.fn(),
+		open: vi.fn(),
+		deleteDatabase: vi.fn(),
+		cmp: vi.fn(),
 	};
 }
 
 // Mock idb's openDB to return a fake db object
-jest.mock('idb', () => {
+vi.mock('idb', () => {
 	const fakeDB = {
-		put: jest.fn(),
-		get: jest.fn(),
-		delete: jest.fn(),
-		clear: jest.fn(),
-		getAllKeys: jest.fn(),
+		put: vi.fn(),
+		get: vi.fn(),
+		delete: vi.fn(),
+		clear: vi.fn(),
+		getAllKeys: vi.fn(),
 	};
 	return {
-		openDB: jest.fn(() => Promise.resolve(fakeDB)),
+		openDB: vi.fn(() => Promise.resolve(fakeDB)),
 	};
 });
 
 // Mock Firebase
-jest.mock('firebase/app', () => ({
-	initializeApp: jest.fn(() => ({})),
-	getApps: jest.fn(() => []),
+vi.mock('firebase/app', () => ({
+	initializeApp: vi.fn(() => ({})),
+	getApps: vi.fn(() => []),
 }));
 
-jest.mock('firebase/database', () => ({
-	getDatabase: jest.fn(() => ({})),
-	ref: jest.fn(() => ({})),
-	set: jest.fn(() => Promise.resolve()),
-	get: jest.fn(() => Promise.resolve({ val: () => null })),
-	onValue: jest.fn(() => jest.fn()),
-	off: jest.fn(),
-	remove: jest.fn(() => Promise.resolve()),
-	serverTimestamp: jest.fn(() => ({ '.sv': 'timestamp' })),
-	runTransaction: jest.fn(() => Promise.resolve({ committed: true, snapshot: { val: () => null } })),
-	update: jest.fn(() => Promise.resolve()),
+vi.mock('firebase/database', () => ({
+	getDatabase: vi.fn(() => ({})),
+	ref: vi.fn(() => ({})),
+	set: vi.fn(() => Promise.resolve()),
+	get: vi.fn(() => Promise.resolve({ val: () => null })),
+	onValue: vi.fn(() => vi.fn()),
+	off: vi.fn(),
+	remove: vi.fn(() => Promise.resolve()),
+	serverTimestamp: vi.fn(() => ({ '.sv': 'timestamp' })),
+	runTransaction: vi.fn(() => Promise.resolve({ committed: true, snapshot: { val: () => null } })),
+	update: vi.fn(() => Promise.resolve()),
 }));
 
-jest.mock('firebase/auth', () => ({
-	getAuth: jest.fn(() => ({})),
-	signInAnonymously: jest.fn(() => Promise.resolve({ user: { uid: 'test-uid' } })),
+vi.mock('firebase/auth', () => ({
+	getAuth: vi.fn(() => ({})),
+	signInAnonymously: vi.fn(() => Promise.resolve({ user: { uid: 'test-uid' } })),
 }));
 
 // Mock HTMLMediaElement for audio tests
 Object.defineProperty(window.HTMLMediaElement.prototype, 'pause', {
 	writable: true,
-	value: jest.fn(),
+	value: vi.fn(),
 });
 
 Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {
 	writable: true,
-	value: jest.fn(() => Promise.resolve()),
+	value: vi.fn(() => Promise.resolve()),
 });

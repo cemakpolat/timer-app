@@ -1,15 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { formatTime } from '../utils/formatters';
-
-// Utility function for text opacity
-const getTextOpacity = (theme, opacity) => {
-  // Extract RGB from theme.text if it's a hex color
-  const hex = theme.text.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import { getTextOpacity } from '../utils/colorContrast';
+import { prefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 
 // Compact Timer Visualization - Clean & Simple
 const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mode, theme, isRunning, currentRound, isWork, rounds }) => {
@@ -81,7 +73,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {mode === 'sequence' && sequence?.length > 1 && (
               <div style={{ 
                 fontSize: 11, 
-                color: 'rgba(255,255,255,0.6)', 
+                color: getTextOpacity(theme, 0.6), 
                 marginTop: 4
               }}>
                 {currentStep + 1}/{sequence.length}
@@ -90,7 +82,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {mode === 'interval' && rounds > 1 && (
               <div style={{ 
                 fontSize: 11, 
-                color: 'rgba(255,255,255,0.6)', 
+                color: getTextOpacity(theme, 0.6), 
                 marginTop: 4
               }}>
                 R{currentRound}/{rounds}
@@ -122,7 +114,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {sequence.length > currentStep + 1 && (
               <div style={{
                 fontSize: 10,
-                color: 'rgba(255,255,255,0.4)',
+                color: getTextOpacity(theme, 0.4),
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis'
@@ -244,7 +236,7 @@ const MinimalTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
       {/* Below Center: Next session info - Smaller, dimmer */}
       <div style={{
         fontSize: 14,
-        color: 'rgba(255,255,255,0.5)',
+        color: getTextOpacity(theme, 0.5),
         textAlign: 'center',
         fontWeight: 400
       }}>
@@ -283,7 +275,7 @@ const CardStackTimerVisualization = ({ time, totalTime, sequence, currentStep, m
         <div style={{
           fontSize: 72,
           fontWeight: 300,
-          color: 'white',
+          color: theme.text,
           fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace',
           textAlign: 'center',
           letterSpacing: '-1px'
@@ -393,7 +385,7 @@ const CardStackTimerVisualization = ({ time, totalTime, sequence, currentStep, m
           <div style={{
             fontSize: 24,
             fontWeight: 300,
-            color: 'rgba(255,255,255,0.7)',
+            color: getTextOpacity(theme, 0.7),
             textAlign: 'center',
             fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace',
             letterSpacing: '0.5px'
@@ -425,7 +417,7 @@ const TimelineTimerVisualization = ({ time, totalTime, sequence, currentStep, mo
       
       listElement.scrollTo({
         top: Math.max(0, scrollTop),
-        behavior: 'smooth'
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
       });
     }
   }, [currentStep]);

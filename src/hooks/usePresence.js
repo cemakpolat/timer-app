@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import RealtimeServiceFactory from '../services/RealtimeServiceFactory';
 import { logger } from '../utils/logger';
+import { normalizeActiveUsersCount } from '../utils/presenceCount';
 
 /**
  * Hook for managing user presence and active users count
@@ -9,11 +10,13 @@ import { logger } from '../utils/logger';
  *   const { activeUsers, updatePresence, isOnline } = usePresence();
  *
  * Features:
- * - Efficient polling (not continuous connection)
+ * - Subscribes to the server-maintained count (stats/activeUsers), a single number,
+ *   instead of downloading the whole presence list
  * - Automatic heartbeat
+ * - Presence survives hidden tabs; onDisconnect removes it on real departures
  * - Cleanup on unmount
  */
-const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollInterval = 30000 } = {}) => {
+const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000 } = {}) => {
   const [activeUsers, setActiveUsers] = useState(0);
   const [isOnline, setIsOnline] = useState(false);
   const [error, setError] = useState(null);
@@ -29,7 +32,7 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
         return;
       }
       const count = await service.getActiveUsersCount();
-      setActiveUsers(count);
+      setActiveUsers(normalizeActiveUsersCount(count));
       setError(null);
     } catch (err) {
       logger.error('Failed to fetch active users:', err);
@@ -69,8 +72,8 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
   }, []);
 
   useEffect(() => {
-    let heartbeatIntervalId;
-    let pollIntervalId;
+    let unsubscribeCount = null;
+    let disposed = false;
 
     const initialize = async () => {
       try {
@@ -89,11 +92,17 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
           setIsOnline(true);
         }
 
-        // Initial fetch
-        await fetchActiveUsers();
-
-        // Setup polling for active users count
-        pollIntervalId = setInterval(fetchActiveUsers, pollInterval);
+        // Listen to the active users count; re-subscribe if initialize runs again
+        if (unsubscribeCount) unsubscribeCount();
+        unsubscribeCount = null;
+        if (typeof service.subscribeToActiveUsers === 'function') {
+          const unsubscribe = service.subscribeToActiveUsers((count) => {
+            if (!disposed) setActiveUsers(normalizeActiveUsersCount(count));
+          });
+          unsubscribeCount = typeof unsubscribe === 'function' ? unsubscribe : null;
+        } else {
+          await fetchActiveUsers();
+        }
 
       } catch (err) {
         logger.error('Failed to initialize presence:', err);
@@ -111,8 +120,9 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
 
     // Cleanup on unmount
     return () => {
-      if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
-      if (pollIntervalId) clearInterval(pollIntervalId);
+      disposed = true;
+      if (unsubscribeCount) unsubscribeCount();
+      unsubscribeCount = null;
 
       // Remove presence when component unmounts
       try {
@@ -127,14 +137,14 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
 
       RealtimeServiceFactory.offInit(onInit);
     };
-  }, [enableHeartbeat, heartbeatInterval, pollInterval, fetchActiveUsers]);
+  }, [enableHeartbeat, heartbeatInterval, fetchActiveUsers]);
 
-  // Handle page visibility changes
+  // A hidden tab is still present (the user may be working in another tab). Real departures
+  // are handled server-side by onDisconnect (see FirebaseService.enablePresenceTracking).
+  // When the tab becomes visible again, refresh lastSeen in case timers were throttled.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        removePresence();
-      } else if (enableHeartbeat) {
+      if (!document.hidden && enableHeartbeat) {
         updatePresence();
       }
     };
@@ -144,7 +154,7 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [enableHeartbeat, updatePresence, removePresence]);
+  }, [enableHeartbeat, updatePresence]);
 
   return {
     activeUsers,

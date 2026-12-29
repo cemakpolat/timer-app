@@ -1,30 +1,9 @@
 import React, { useState } from 'react';
 import { useModal } from '../context/ModalContext';
-import { X, Send, Lightbulb } from 'lucide-react';
+import { Send, MessageSquareHeart, Sparkles, CircleCheck, CircleAlert } from 'lucide-react';
+import { Button, Modal } from './ui';
 import { logger } from '../utils/logger';
-
-// Utility function to get contrasting text color
-const getContrastColor = (bgColor) => {
-  const hex = bgColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16) / 255;
-  const g = parseInt(hex.substr(2, 2), 16) / 255;
-  const b = parseInt(hex.substr(4, 2), 16) / 255;
-  const [rs, gs, bs] = [r, g, b].map(c =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-  );
-  const luminance = 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-  return luminance > 0.5 ? '#000000' : '#ffffff';
-};
-
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import useDialogFocus from '../hooks/useDialogFocus';
 
 /**
  * Modal for submitting feedback and suggestions
@@ -39,6 +18,7 @@ const FeedbackModal = ({ theme, onClose }) => {
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' or 'error'
 
   const { alert } = useModal();
+  const dialogRef = useDialogFocus({ onClose });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -84,326 +64,86 @@ const FeedbackModal = ({ theme, onClose }) => {
     }
   };
 
+  const fields = [
+    { id: 'feedback-name', label: 'Your Name (Optional)', type: 'text', value: name, set: setName, placeholder: 'John Doe', autoComplete: 'name' },
+    { id: 'feedback-email', label: 'Your Email (Optional - for follow-up)', type: 'email', value: email, set: setEmail, placeholder: 'john@example.com', autoComplete: 'email' },
+    { id: 'feedback-border', label: 'Border Feedback (Optional)', type: 'text', value: borderFeedback, set: setBorderFeedback, placeholder: 'Suggestions for border styling, colors, etc.' },
+    { id: 'feedback-interval', label: 'Interval Timer Settings (Optional)', type: 'text', value: intervalTimerSettings, set: setIntervalTimerSettings, placeholder: 'Suggestions for interval timer features, UI, etc.' },
+  ];
+
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.8)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '20px 16px',
-        overflowY: 'auto'
-      }}
-      onClick={onClose}
+    <Modal
+      dialogRef={dialogRef}
+      onClose={onClose}
+      titleId="feedback-modal-title"
+      title="Share Your Ideas"
+      subtitle="Ideas, bugs, wishes: we read everything."
+      icon={<MessageSquareHeart size={22} strokeWidth={1.75} />}
+      size="md"
+      footer={
+        <>
+          <span className="ff-hint" style={{ marginRight: 'auto', alignSelf: 'center' }}>Sent to suggestion@support.local</span>
+          <Button type="submit" form="feedback-form" disabled={isSubmitting || !suggestion.trim()} icon={<Send size={17} aria-hidden="true" />}>
+            {isSubmitting ? 'Opening Email...' : 'Send Suggestion'}
+          </Button>
+        </>
+      }
     >
-      <div
-        className="feedback-modal-content"
-        style={{
-          background: theme.card,
-          borderRadius: theme.borderRadius,
-          padding: 15,
-          maxWidth: 600,
-          width: '100%',
-          maxHeight: 'clamp(500px, 85vh, 92vh)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'hidden',
-          marginBottom: '20px'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              background: `${theme.accent}20`,
-              padding: 10,
-              borderRadius: theme.borderRadius,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <Lightbulb size={24} color={theme.accent} />
-            </div>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Share Your Ideas</h2>
-          </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: getTextOpacity(theme, 0.6),
-              cursor: 'pointer',
-              padding: 8,
-              borderRadius: theme.borderRadius,
-              display: 'flex',
-              alignItems: 'center',
-              transition: 'all 0.2s'
-            }}
-            onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-            onMouseLeave={(e) => e.target.style.background = 'transparent'}
-          >
-            <X size={24} />
-          </button>
+      <form id="feedback-form" onSubmit={handleSubmit} className="ff-form">
+        <div className="ff-callout ff-callout--plain">
+          <Sparkles size={18} aria-hidden="true" style={{ color: 'var(--ff-accent)' }} />
+          <p style={{ margin: 0 }}>
+            Focus &amp; Fit helps you stay focused and accountable, from workouts to deep work.
+            We improve it based on your feedback, so tell us what would make it better.
+          </p>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-          {/* Scrollable content area */}
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 12 }}>
-          {/* About Section */}
-          <div style={{
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: theme.borderRadius,
-            padding: 15,
-            marginBottom: 20,
-            border: `1px solid ${theme.accent}20`
-          }}>
-            <h3 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: theme.accent }}>
-              About
-            </h3>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: getTextOpacity(theme, 0.8) }}>
-              This app is a social timer tool designed to help you stay focused and accountable for any timed activity, from workouts to work sessions.
-              With Pomodoro timers, interval training, collaborative focus rooms, and achievement tracking,
-              we're building tools that help you stay motivated and productive.
-            </p>
-            <p style={{ margin: '12px 0 0 0', fontSize: 14, lineHeight: 1.6, color: getTextOpacity(theme, 0.8) }}>
-              We're constantly improving based on your feedback. Share your ideas, report bugs,
-              or suggest new features below!
-            </p>
-          </div>
-          {/* Name (Optional) */}
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
-              Your Name (Optional)
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                fontSize: 15,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-              onFocus={(e) => e.target.style.borderColor = theme.accent}
-              onBlur={(e) => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-            />
-          </div>
-
-          {/* Email (Optional) */}
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
-              Your Email (Optional - for follow-up)
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="john@example.com"
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                fontSize: 15,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-              onFocus={(e) => e.target.style.borderColor = theme.accent}
-              onBlur={(e) => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-            />
-          </div>
-
-          {/* Border Feedback */}
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
-              Border Feedback (Optional)
-            </label>
-            <input
-              type="text"
-              value={borderFeedback}
-              onChange={(e) => setBorderFeedback(e.target.value)}
-              placeholder="Suggestions for border styling, colors, etc."
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                fontSize: 15,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-              onFocus={(e) => e.target.style.borderColor = theme.accent}
-              onBlur={(e) => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-            />
-          </div>
-
-          {/* Interval Timer Settings */}
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
-              Interval Timer Settings (Optional)
-            </label>
-            <input
-              type="text"
-              value={intervalTimerSettings}
-              onChange={(e) => setIntervalTimerSettings(e.target.value)}
-              placeholder="Suggestions for interval timer features, UI, etc."
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                fontSize: 15,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box'
-              }}
-              onFocus={(e) => e.target.style.borderColor = theme.accent}
-              onBlur={(e) => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-            />
-          </div>
-
-          {/* Suggestion */}
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
-              Your Suggestion or Feedback *
-            </label>
-            <textarea
-              value={suggestion}
-              onChange={(e) => setSuggestion(e.target.value)}
-              placeholder="I think it would be great if..."
-              required
-              rows={6}
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `2px solid ${suggestion ? theme.accent : 'rgba(255,255,255,0.1)'}`,
-                borderRadius: theme.borderRadius,
-                padding: 14,
-                color: theme.text,
-                fontSize: 15,
-                outline: 'none',
-                transition: 'all 0.2s',
-                boxSizing: 'border-box',
-                resize: 'vertical',
-                fontFamily: 'inherit'
-              }}
-            />
-            <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), marginTop: 6 }}>
-              Share your ideas, report bugs, or suggest improvements
+        <div className="ff-field-grid ff-field-grid--2">
+          {fields.map((f) => (
+            <div key={f.id} className="ff-field">
+              <label htmlFor={f.id} className="ff-field__label">{f.label}</label>
+              <input
+                id={f.id}
+                type={f.type}
+                className="ff-input"
+                value={f.value}
+                onChange={(e) => f.set(e.target.value)}
+                placeholder={f.placeholder}
+                autoComplete={f.autoComplete}
+              />
             </div>
-          </div>
-          </div>
+          ))}
+        </div>
 
-          {/* Status Messages and Submit Button - Sticky at bottom */}
-          <div style={{
-            paddingTop: 16,
-            paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
-            background: theme.card,
-            borderTop: '1px solid rgba(255,255,255,0.1)'
-          }}>
-          {/* Status Messages */}
-          {submitStatus === 'success' && (
-            <div style={{
-              background: `${theme.accent}20`,
-              border: `2px solid ${theme.accent}`,
-              borderRadius: theme.borderRadius,
-              padding: 16,
-              marginBottom: 20,
-              textAlign: 'center',
-              color: theme.accent,
-              fontSize: 14,
-              fontWeight: 600
-            }}>
-              ✓ Thank you! Your email client should open now. Send the email to complete your submission.
-            </div>
-          )}
+        <div className="ff-field">
+          <label htmlFor="feedback-suggestion" className="ff-field__label">Your Suggestion or Feedback *</label>
+          <textarea
+            id="feedback-suggestion"
+            aria-describedby="feedback-suggestion-hint"
+            className="ff-input ff-textarea"
+            value={suggestion}
+            onChange={(e) => setSuggestion(e.target.value)}
+            placeholder="I think it would be great if..."
+            required
+            rows={6}
+          />
+          <p id="feedback-suggestion-hint" className="ff-hint">Share your ideas, report bugs, or suggest improvements</p>
+        </div>
 
-          {submitStatus === 'error' && (
-            <div style={{
-              background: 'rgba(255,0,0,0.1)',
-              border: '2px solid rgba(255,0,0,0.5)',
-              borderRadius: theme.borderRadius,
-              padding: 16,
-              marginBottom: 20,
-              textAlign: 'center',
-              color: 'rgba(255,100,100,1)',
-              fontSize: 14,
-              fontWeight: 600
-            }}>
-              ✗ Something went wrong. Please try again or email us directly at suggestion@support.local
-            </div>
-          )}
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={isSubmitting || !suggestion.trim()}
-            style={{
-              width: '100%',
-              background: suggestion.trim() ? theme.accent : 'rgba(255,255,255,0.1)',
-              border: suggestion.trim() ? 'none' : `1px solid ${getTextOpacity(theme, 0.2)}`,
-              borderRadius: theme.borderRadius,
-              padding: 16,
-              color: suggestion.trim() ? getContrastColor(theme.accent) : theme.text,
-              cursor: suggestion.trim() ? 'pointer' : 'not-allowed',
-              fontSize: 16,
-              fontWeight: 600,
-              transition: 'all 0.2s',
-              boxShadow: suggestion.trim() ? `0 4px 12px ${theme.accent}40` : 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              opacity: isSubmitting ? 0.6 : 1
-            }}
-            onMouseEnter={(e) => {
-              if (suggestion.trim() && !isSubmitting) {
-                e.target.style.transform = 'translateY(-2px)';
-                e.target.style.boxShadow = `0 6px 16px ${theme.accent}60`;
-              }
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.transform = 'translateY(0)';
-              e.target.style.boxShadow = suggestion.trim() ? `0 4px 12px ${theme.accent}40` : 'none';
-            }}
-          >
-            <Send size={18} />
-            {isSubmitting ? 'Opening Email...' : 'Send Suggestion'}
-          </button>
-
-          <div style={{
-            fontSize: 12,
-            color: getTextOpacity(theme, 0.5),
-            marginTop: 12,
-            textAlign: 'center'
-          }}>
-            Your feedback will be sent to suggestion@support.local
+        {submitStatus === 'success' && (
+          <div role="status" className="ff-callout ff-callout--success">
+            <CircleCheck size={18} aria-hidden="true" style={{ color: 'var(--ff-success)' }} />
+            Thank you! Your email client should open now. Send the email to complete your submission.
           </div>
+        )}
+        {submitStatus === 'error' && (
+          <div role="alert" className="ff-callout ff-callout--danger">
+            <CircleAlert size={18} aria-hidden="true" style={{ color: 'var(--ff-danger)' }} />
+            Something went wrong. Please try again or email us directly at suggestion@support.local
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+      </form>
+    </Modal>
   );
 };
 

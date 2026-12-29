@@ -2,8 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import MusicLibraryModal from '../components/MusicLibraryModal';
 
-jest.mock('../services/remoteMediaLibraryService', () => ({
-  previewRemoteMediaSource: jest.fn(),
+vi.mock('../services/remoteMediaLibraryService', () => ({
+  previewRemoteMediaSource: vi.fn(),
 }));
 
 const theme = {
@@ -18,26 +18,26 @@ test('embeds remote source configuration inside the music library modal', () => 
     <MusicLibraryModal
       theme={theme}
       getTextOpacity={(_theme, opacity = 1) => `rgba(255, 255, 255, ${opacity})`}
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       customMusicFiles={[]}
       sources={[]}
       sourceStatuses={[]}
       availableAssets={[]}
       selectedQueue={[]}
-      onUploadCustomMusic={jest.fn()}
-      onAddRemoteSource={jest.fn()}
-      onAddLocalSource={jest.fn()}
-      onRefreshSources={jest.fn()}
-      onRemoveSource={jest.fn()}
-      onAddSelection={jest.fn()}
-      onRemoveSelection={jest.fn()}
-      onMoveSelection={jest.fn()}
-      getSelectionStatus={jest.fn(() => 'ready')}
+      onUploadCustomMusic={vi.fn()}
+      onAddRemoteSource={vi.fn()}
+      onAddLocalSource={vi.fn()}
+      onRefreshSources={vi.fn()}
+      onRemoveSource={vi.fn()}
+      onAddSelection={vi.fn()}
+      onRemoveSelection={vi.fn()}
+      onMoveSelection={vi.fn()}
+      getSelectionStatus={vi.fn(() => 'ready')}
       supportsLocalFolders
     />
   );
 
-  fireEvent.click(screen.getByRole('button', { name: /connections/i }));
+  fireEvent.click(screen.getByRole('tab', { name: /connections/i }));
   fireEvent.click(screen.getByRole('button', { name: /add remote/i }));
 
   expect(screen.getByRole('combobox')).toBeInTheDocument();

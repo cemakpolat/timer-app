@@ -3,96 +3,188 @@
     ".read": false,
     ".write": false,
     "presence": {
-      ".read": true,
       "$userId": {
-        ".write": "auth != null && auth.uid == $userId"
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $userId",
+        ".validate": "newData.hasChild('lastSeen')",
+        "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" }
       }
+    },
+    "stats": {
+      ".read": "auth != null",
+      ".write": false
     },
     "users": {
       "$uid": {
-        ".read": true,
-        ".write": "auth != null && auth.uid == $uid",
-        "displayName": {
-           ".validate": "newData.isString() || newData.val() === null"
-        },
-        "createdAt": {
-           ".validate": "newData.isNumber() || newData.isString() || newData.val() === null"
-        },
-        "avatarUrl": {
-          ".validate": "newData.isString() || newData.val() === null"
-        },
-        "avatarSession": {
-          ".validate": "newData.isBoolean() || newData.val() === null"
-        }
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        "displayName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "createdAt": { ".validate": "newData.isNumber() || newData.isString()" },
+        "avatarUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "avatarSession": { ".validate": "newData.isBoolean()" }
       }
     },
     "userRooms": {
       "$userId": {
-        ".read": "auth != null && auth.uid == $userId",
-        ".write": "auth != null && auth.uid == $userId",
-        ".validate": "newData.isString() || newData.val() === null"
+        ".read": "auth != null && auth.uid === $userId",
+        ".write": "auth != null && auth.uid === $userId",
+        ".validate": "newData.isString() && newData.val().length <= 128"
       }
     },
     "focusRooms": {
-      ".read": true,
+      ".read": "auth != null",
       "$roomId": {
-        ".write": "auth != null",
-        ".validate": "!newData.exists() || newData.hasChildren(['id', 'createdBy']) || (!newData.child('id').exists() && !newData.child('createdBy').exists())", 
-        
-        "id": { ".validate": "newData.isString()" },
-        "name": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "description": { ".validate": "newData.isString() || newData.val() === null" },
-        
-        "tag": { ".validate": "newData.isString() || newData.val() === null" },
+        ".write": "auth != null && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || (!newData.exists() && data.child('createdBy').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['id', 'name', 'createdBy', 'createdAt'])",
 
-        "template": { ".validate": "newData.isString() || newData.val() === null" },
-        "createdBy": { ".validate": "newData.isString()" },
-        "creatorName": { ".validate": "newData.isString() || newData.val() === null" },
-        "createdAt": { ".validate": "newData.isString() || newData.isNumber() || newData.val() === null" },
-        
-        "maxParticipants": { ".validate": "newData.isNumber() && newData.val() > 0" },
-        "duration": { ".validate": "newData.isNumber() && newData.val() > 0" },
-        "goal": { ".validate": "newData.isString() || newData.val() === null" },
-        "breakDuration": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "cycles": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "status": { ".validate": "newData.isString() || newData.val() === null" },
-        "completedCycles": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "scheduledFor": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "emptyRoomRemovalDelaySec": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "timerStartedAt": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "timerEndsAt": { ".validate": "newData.isNumber() || newData.val() === null" },
-        "isPublic": { ".validate": "newData.isBoolean() || newData.val() === null" },
-        "participants": {
-          "$userId": {
-            ".write": "auth != null",
-            ".validate": "newData.hasChildren(['joinedAt', 'displayName']) || newData.val() === null"
-          }
+        "id": { ".validate": "newData.val() === $roomId" },
+        "createdBy": { ".validate": "newData.isString() && (data.exists() ? newData.val() === data.val() : newData.val() === auth.uid)" },
+        "createdAt": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() <= now + 60000)" },
+
+        "name": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
         },
-        "messages": {
-          "$messageId": {
-            ".write": "auth != null",
-            ".validate": "newData.hasChildren(['userId', 'text', 'timestamp']) || newData.val() === null"
-          }
+        "creatorName": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 100"
         },
-        "timer": {
-          ".write": "auth != null"
+        "description": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "tag": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 50"
+        },
+        "template": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "goal": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "maxParticipants": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100"
+        },
+        "duration": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 43200"
+        },
+        "breakDuration": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "cycles": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "completedCycles": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "status": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.val() === 'scheduled' || newData.val() === 'active' || newData.val() === 'completed'"
+        },
+        "scheduledFor": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "emptyRoomRemovalDelaySec": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+        },
+        "isPublic": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
+        },
+        "ambientSound": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid"
+        },
+        "ambientAutoStart": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
         },
         "completed": {
-          ".write": "auth != null",
-          ".validate": "newData.isBoolean() || newData.val() === null"
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
+        },
+        "ownerDisconnected": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
+        },
+        "timerStartedAt": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "timerEndsAt": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "timerType": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "compositeTimer": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.hasChildren()"
+        },
+        "currentStep": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "timer": {
+          ".write": "auth != null && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+          ".validate": "newData.hasChildren(['startedAt', 'endsAt', 'duration'])",
+          "startedAt": { ".validate": "newData.isNumber()" },
+          "endsAt": { ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('startedAt').val()" },
+          "duration": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 43200" },
+          "composite": { ".validate": "newData.isBoolean()" },
+          "startStep": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "extendedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "participants": {
+          "$userId": {
+            ".write": "auth != null && auth.uid === $userId && (!newData.exists() || root.child('focusRooms').child($roomId).child('createdAt').exists())",
+            ".validate": "$userId === auth.uid && newData.hasChildren(['joinedAt', 'displayName'])",
+            "joinedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+            "avatarUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "roomMessages": {
+      "$roomId": {
+        ".read": "auth != null && root.child('focusRooms').child($roomId).child('participants').child(auth.uid).exists()",
+        ".write": "auth != null && !newData.exists() && root.child('focusRooms').child($roomId).child('createdBy').val() === auth.uid",
+        "$messageId": {
+          ".write": "auth != null && !data.exists() && newData.exists() && root.child('focusRooms').child($roomId).child('participants').child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['id', 'userId', 'text', 'timestamp'])",
+          "id": { ".validate": "newData.val() === $messageId" },
+          "userId": { ".validate": "newData.val() === auth.uid" },
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+          "timestamp": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other": { ".validate": false }
         }
       }
     },
     "timers": {
       "$userId": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid == $userId"
+        ".write": "auth != null && auth.uid === $userId"
       }
     },
     "notifications": {
       "$userId": {
-        ".read": "auth != null && auth.uid == $userId",
-        ".write": "auth != null && auth.uid == $userId"
+        ".read": "auth != null && auth.uid === $userId",
+        ".write": "auth != null && auth.uid === $userId"
       }
     }
   }

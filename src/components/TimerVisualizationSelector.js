@@ -1,104 +1,40 @@
 import React from 'react';
-import { Circle, BarChart3, Clock, Layers } from 'lucide-react';
+import { Circle, CircleDot, BarChart3, Clock, Layers, Check } from 'lucide-react';
 
-const TimerVisualizationSelector = ({
-  currentVisualization,
-  onVisualizationChange,
-  theme,
-  getTextOpacity
-}) => {
-  const visualizations = [
-    {
-      id: 'default',
-      name: 'Classic Digital',
-      icon: Circle
-    },
-    {
-      id: 'compact',
-      name: 'Apple Style',
-      icon: Circle
-    },
-    {
-      id: 'minimal',
-      name: 'Minimalist',
-      icon: BarChart3
-    },
-    {
-      id: 'cardStack',
-      name: 'Card Stack',
-      icon: Layers
-    },
-    {
-      id: 'timeline',
-      name: 'Timeline',
-      icon: Clock
-    }
-  ];
+const VISUALIZATIONS = [
+  { id: 'default', name: 'Classic Digital', description: 'The standard large countdown', icon: Circle },
+  { id: 'compact', name: 'Apple Style', description: 'Compact ring display', icon: CircleDot },
+  { id: 'minimal', name: 'Minimalist', description: 'Immersive, distraction-free', icon: BarChart3 },
+  { id: 'cardStack', name: 'Card Stack', description: 'Steps shown as stacked cards', icon: Layers },
+  { id: 'timeline', name: 'Timeline', description: 'Split view of every step', icon: Clock },
+];
 
-  return (
-    <div style={{ padding: 20 }}>
-      <div style={{ display: 'grid', gap: 12 }}>
-        {visualizations.map((viz) => {
-          const Icon = viz.icon;
-          const isSelected = currentVisualization === viz.id;
+const TimerVisualizationSelector = ({ currentVisualization, onVisualizationChange }) => (
+  <div className="ff-option-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+    {VISUALIZATIONS.map((viz) => {
+      const Icon = viz.icon;
+      const isSelected = currentVisualization === viz.id;
 
-          return (
-            <button
-              key={viz.id}
-              onClick={() => onVisualizationChange(viz.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: 16,
-                background: isSelected ? theme.accent + '20' : 'rgba(255,255,255,0.05)',
-                border: `1px solid ${isSelected ? theme.accent : getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                textAlign: 'left',
-                width: '100%'
-              }}
-            >
-              <div style={{
-                width: 40,
-                height: 40,
-                borderRadius: theme.borderRadius,
-                background: isSelected ? theme.accent : 'rgba(255,255,255,0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Icon
-                  size={20}
-                  color={isSelected ? 'white' : getTextOpacity(theme, 0.6)}
-                />
-              </div>
-
-              <div style={{ flex: 1 }}>
-                <div style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: theme.text
-                }}>
-                  {viz.name}
-                </div>
-              </div>
-
-              {isSelected && (
-                <div style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: theme.accent
-                }} />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+      return (
+        <button
+          key={viz.id}
+          type="button"
+          className="ff-option"
+          aria-pressed={isSelected}
+          onClick={() => onVisualizationChange(viz.id)}
+        >
+          <span className="ff-option__icon" aria-hidden="true">
+            <Icon size={20} strokeWidth={1.75} />
+          </span>
+          <span className="ff-option__text" style={{ flex: 1 }}>
+            <span className="ff-option__title">{viz.name}</span>
+            <span className="ff-option__desc">{viz.description}</span>
+          </span>
+          {isSelected && <Check size={18} strokeWidth={1.75} aria-hidden="true" style={{ color: 'var(--ff-accent)', flex: 'none' }} />}
+        </button>
+      );
+    })}
+  </div>
+);
 
 export default TimerVisualizationSelector;

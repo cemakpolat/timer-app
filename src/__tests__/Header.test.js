@@ -11,116 +11,116 @@ const theme = {
 };
 
 beforeEach(() => {
-  Element.prototype.scrollIntoView = jest.fn();
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 function createProps(overrides = {}) {
   return {
     theme,
     themeOpacity: 1,
-    setThemeOpacity: jest.fn(),
-    onShowInfo: jest.fn(),
-    onShowAchievements: jest.fn(),
-    onShowFeedback: jest.fn(),
-    onShowSettings: jest.fn(),
-    onShowWorldClocks: jest.fn(),
+    setThemeOpacity: vi.fn(),
+    onShowInfo: vi.fn(),
+    onShowAchievements: vi.fn(),
+    onShowFeedback: vi.fn(),
+    onShowSettings: vi.fn(),
+    onShowWorldClocks: vi.fn(),
     showSettings: true,
-    setShowSettings: jest.fn(),
+    setShowSettings: vi.fn(),
     settingsView: 'sound',
-    setSettingsView: jest.fn(),
+    setSettingsView: vi.fn(),
     cleanMode: false,
-    toggleCleanMode: jest.fn(),
+    toggleCleanMode: vi.fn(),
     themes: [],
-    setTheme: jest.fn(),
-    setEditingTheme: jest.fn(),
-    setShowColorPicker: jest.fn(),
+    setTheme: vi.fn(),
+    setEditingTheme: vi.fn(),
+    setShowColorPicker: vi.fn(),
     alarmVolume: 0.5,
-    setAlarmVolume: jest.fn(),
+    setAlarmVolume: vi.fn(),
     ambientVolume: 0.3,
-    setAmbientVolume: jest.fn(),
+    setAmbientVolume: vi.fn(),
     getTextOpacity: (_theme, opacity = 1) => `rgba(255, 255, 255, ${opacity})`,
     weatherEffect: 'none',
-    setWeatherEffect: jest.fn(),
+    setWeatherEffect: vi.fn(),
     weatherEffectFavorites: [],
-    setWeatherEffectFavorites: jest.fn(),
+    setWeatherEffectFavorites: vi.fn(),
     SCENES: [],
     AMBIENT_SOUNDS: [{ name: 'None' }],
     ambientSound: 'None',
-    setAmbientSound: jest.fn(),
-    setEditingWeather: jest.fn(),
+    setAmbientSound: vi.fn(),
+    setEditingWeather: vi.fn(),
     customMusicFiles: [],
     musicSelections: [],
     musicSources: [],
     musicSourceStatuses: [],
     availableMusicAssets: [],
-    addRemoteMusicSource: jest.fn(),
-    addLocalMusicSource: jest.fn(),
-    deleteMusicSource: jest.fn(),
-    refreshMusicLibrary: jest.fn(),
-    addMusicSelection: jest.fn(),
-    removeMusicSelection: jest.fn(),
-    reorderMusicSelection: jest.fn(),
-    resolveMusicSelectionUrl: jest.fn(),
-    releaseMusicSelectionUrl: jest.fn(),
-    getMusicSelectionStatus: jest.fn(() => 'ready'),
+    addRemoteMusicSource: vi.fn(),
+    addLocalMusicSource: vi.fn(),
+    deleteMusicSource: vi.fn(),
+    refreshMusicLibrary: vi.fn(),
+    addMusicSelection: vi.fn(),
+    removeMusicSelection: vi.fn(),
+    reorderMusicSelection: vi.fn(),
+    resolveMusicSelectionUrl: vi.fn(),
+    releaseMusicSelectionUrl: vi.fn(),
+    getMusicSelectionStatus: vi.fn(() => 'ready'),
     supportsLocalMusicFolders: true,
-    uploadCustomMusic: jest.fn(),
-    deleteCustomMusic: jest.fn(),
-    getCustomMusicUrl: jest.fn(),
-    ensureCustomMusicUrl: jest.fn(),
-    getSoundFile: jest.fn(),
-    renameCustomMusic: jest.fn(),
-    startAmbient: jest.fn(),
-    stopAmbient: jest.fn(),
+    uploadCustomMusic: vi.fn(),
+    deleteCustomMusic: vi.fn(),
+    getCustomMusicUrl: vi.fn(),
+    ensureCustomMusicUrl: vi.fn(),
+    getSoundFile: vi.fn(),
+    renameCustomMusic: vi.fn(),
+    startAmbient: vi.fn(),
+    stopAmbient: vi.fn(),
     ambientAudioRef: { current: null },
     selectedBackgroundId: null,
-    setSelectedBackgroundId: jest.fn(),
-    getAllBackgroundImages: jest.fn(() => []),
-    getBackgroundImageUrl: jest.fn(),
-    releaseBackgroundImageUrl: jest.fn(),
-    uploadBackgroundImage: jest.fn(),
-    deleteBackgroundImage: jest.fn(),
+    setSelectedBackgroundId: vi.fn(),
+    getAllBackgroundImages: vi.fn(() => []),
+    getBackgroundImageUrl: vi.fn(),
+    releaseBackgroundImageUrl: vi.fn(),
+    uploadBackgroundImage: vi.fn(),
+    deleteBackgroundImage: vi.fn(),
     remoteBackgroundImageSources: [],
     remoteBackgroundImageSourceStatuses: [],
-    addRemoteBackgroundImageSource: jest.fn(),
-    deleteRemoteBackgroundImageSource: jest.fn(),
-    refreshRemoteBackgroundImages: jest.fn(),
+    addRemoteBackgroundImageSource: vi.fn(),
+    deleteRemoteBackgroundImageSource: vi.fn(),
+    refreshRemoteBackgroundImages: vi.fn(),
     slideSets: [],
     activeSlideSetId: null,
-    createSlideSet: jest.fn(),
-    deleteSlideSet: jest.fn(),
-    renameSlideSet: jest.fn(),
-    setSlideInterval: jest.fn(),
-    setSlideTransition: jest.fn(),
-    addImageToSet: jest.fn(),
-    addVideoToSet: jest.fn(),
-    removeImageFromSet: jest.fn(),
-    removeMediaItemFromSet: jest.fn(),
-    setActiveSlideSetId: jest.fn(),
+    createSlideSet: vi.fn(),
+    deleteSlideSet: vi.fn(),
+    renameSlideSet: vi.fn(),
+    setSlideInterval: vi.fn(),
+    setSlideTransition: vi.fn(),
+    addImageToSet: vi.fn(),
+    addVideoToSet: vi.fn(),
+    removeImageFromSet: vi.fn(),
+    removeMediaItemFromSet: vi.fn(),
+    setActiveSlideSetId: vi.fn(),
     selectedVideoId: null,
-    setSelectedVideoId: jest.fn(),
-    getAllBackgroundVideos: jest.fn(() => []),
-    getBackgroundVideoUrl: jest.fn(),
-    releaseBackgroundVideoUrl: jest.fn(),
-    uploadBackgroundVideo: jest.fn(),
-    deleteBackgroundVideo: jest.fn(),
+    setSelectedVideoId: vi.fn(),
+    getAllBackgroundVideos: vi.fn(() => []),
+    getBackgroundVideoUrl: vi.fn(),
+    releaseBackgroundVideoUrl: vi.fn(),
+    uploadBackgroundVideo: vi.fn(),
+    deleteBackgroundVideo: vi.fn(),
     remoteBackgroundVideoSources: [],
     remoteBackgroundVideoSourceStatuses: [],
-    addRemoteBackgroundVideoSource: jest.fn(),
-    deleteRemoteBackgroundVideoSource: jest.fn(),
-    refreshRemoteBackgroundVideos: jest.fn(),
+    addRemoteBackgroundVideoSource: vi.fn(),
+    deleteRemoteBackgroundVideoSource: vi.fn(),
+    refreshRemoteBackgroundVideos: vi.fn(),
     breakReminderSettings: { enabled: false, suppressDuringTimer: false },
-    updateBreakReminderSettings: jest.fn(),
-    toggleBreakReminders: jest.fn(),
-    toggleBreakReminder: jest.fn(),
-    setBreakReminderInterval: jest.fn(),
+    updateBreakReminderSettings: vi.fn(),
+    toggleBreakReminders: vi.fn(),
+    toggleBreakReminder: vi.fn(),
+    setBreakReminderInterval: vi.fn(),
     notificationsGranted: false,
-    requestNotificationPermission: jest.fn(),
+    requestNotificationPermission: vi.fn(),
     BREAK_REMINDERS: [],
     timerVisualization: 'ring',
-    setTimerVisualization: jest.fn(),
+    setTimerVisualization: vi.fn(),
     customBorderRadius: 12,
-    setCustomBorderRadius: jest.fn(),
+    setCustomBorderRadius: vi.fn(),
     ...overrides,
   };
 }
@@ -150,9 +150,9 @@ test('keeps the playback audio element mounted after closing settings', () => {
 });
 
 test('keeps library playback active after closing the settings panel', async () => {
-  const playSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-  const pauseSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  const resolveMusicSelectionUrl = jest.fn().mockResolvedValue('blob:local-track');
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const resolveMusicSelectionUrl = vi.fn().mockResolvedValue('blob:local-track');
   const selection = {
     selectionId: 'sel-1',
     sourceId: 'local-source',
@@ -203,8 +203,8 @@ test('opens the music modal from the sound panel upload icon', () => {
   fireEvent.click(screen.getByRole('button', { name: /open music uploads/i }));
 
   expect(screen.getByText('Music Library')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /library/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /connections/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /library/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /connections/i })).toBeInTheDocument();
 });
 
 test('shows uploaded tracks and library selections in one combined music section', () => {
@@ -226,9 +226,9 @@ test('shows uploaded tracks and library selections in one combined music section
 });
 
 test('starts playback immediately when selecting a different uploaded track', async () => {
-  const playSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-  const pauseSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  const ensureCustomMusicUrl = jest.fn().mockResolvedValue('blob:uploaded-track');
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const ensureCustomMusicUrl = vi.fn().mockResolvedValue('blob:uploaded-track');
 
   renderHeader({
     customMusicFiles: [{ id: 'custom-1', name: 'Uploaded Breeze' }],
@@ -245,9 +245,9 @@ test('starts playback immediately when selecting a different uploaded track', as
 });
 
 test('resumes the current track from the paused position instead of restarting', async () => {
-  const playSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-  const pauseSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  const ensureCustomMusicUrl = jest.fn().mockResolvedValue('blob:resume-track');
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const ensureCustomMusicUrl = vi.fn().mockResolvedValue('blob:resume-track');
 
   renderHeader({
     ambientSound: 'custom_custom-1',
@@ -258,7 +258,7 @@ test('resumes the current track from the paused position instead of restarting',
   fireEvent.click(screen.getByTitle('Play music'));
 
   await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
-  await waitFor(() => expect(screen.getByTitle('Pause music')).toBeInTheDocument());
+  expect(await screen.findByTitle('Pause music')).toBeInTheDocument();
 
   const audioElement = screen.getByTestId('header-audio-player');
   audioElement.currentTime = 37;
@@ -277,10 +277,10 @@ test('resumes the current track from the paused position instead of restarting',
 });
 
 test('stopping music keeps the bottom player visible until it is closed', async () => {
-  const playSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-  const pauseSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  const ensureCustomMusicUrl = jest.fn().mockResolvedValue('blob:stop-track');
-  const setAmbientSound = jest.fn();
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const ensureCustomMusicUrl = vi.fn().mockResolvedValue('blob:stop-track');
+  const setAmbientSound = vi.fn();
 
   renderHeader({
     ambientSound: 'custom_custom-1',
@@ -312,10 +312,10 @@ test('stopping music keeps the bottom player visible until it is closed', async 
 });
 
 test('reveals and updates the bottom player volume control on hover', async () => {
-  const playSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-  const pauseSpy = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  const ensureCustomMusicUrl = jest.fn().mockResolvedValue('blob:volume-track');
-  const setAmbientVolume = jest.fn();
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const ensureCustomMusicUrl = vi.fn().mockResolvedValue('blob:volume-track');
+  const setAmbientVolume = vi.fn();
 
   renderHeader({
     ambientSound: 'custom_custom-1',
@@ -343,7 +343,7 @@ test('reveals and updates the bottom player volume control on hover', async () =
 });
 
 test('shows favorite scenes first and toggles favorites from the weather picker', () => {
-  const setWeatherEffectFavorites = jest.fn();
+  const setWeatherEffectFavorites = vi.fn();
 
   renderHeader({
     settingsView: 'weather',
@@ -381,4 +381,27 @@ test('filters weather scenes by art direction chips', () => {
 
   expect(screen.getByText('Watercolor Bloom')).toBeInTheDocument();
   expect(screen.queryByText('Rain')).not.toBeInTheDocument();
+});
+test('keeps the weather search when the weather view is closed and reopened', () => {
+  const props = createProps({ settingsView: 'weather' });
+  const { rerender } = render(
+    <ModalProvider theme={theme}>
+      <Header {...props} />
+    </ModalProvider>
+  );
+
+  fireEvent.change(screen.getByLabelText('Search scenes'), { target: { value: 'neon grid' } });
+
+  rerender(
+    <ModalProvider theme={theme}>
+      <Header {...props} settingsView="sound" />
+    </ModalProvider>
+  );
+  rerender(
+    <ModalProvider theme={theme}>
+      <Header {...props} settingsView="weather" />
+    </ModalProvider>
+  );
+
+  expect(screen.getByLabelText('Search scenes')).toHaveValue('neon grid');
 });

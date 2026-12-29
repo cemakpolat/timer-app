@@ -1,5 +1,4 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { COUNTDOWN_NOISE_SOUND } from '../utils/constants';
 import { logger } from '../utils/logger';
 
 /**
@@ -11,36 +10,19 @@ export const useSound = ({
   alarmType = 'bell',
   alarmVolume = 0.5,
   ambientType = 'None',
-  ambientVolume = 0.3,
-  countdownEnabled = false
+  ambientVolume = 0.3
 } = {}) => {
   const ambientAudioRef = useRef(null);
-  const countdownAudioRef = useRef(null);
 
   // Initialize audio objects
   useEffect(() => {
     ambientAudioRef.current = new Audio();
     ambientAudioRef.current.loop = true;
 
-    try {
-      countdownAudioRef.current = new Audio(COUNTDOWN_NOISE_SOUND);
-    } catch (e) {
-      logger.error('Failed to load countdown sound:', e);
-      countdownAudioRef.current = {
-        play: () => Promise.resolve(),
-        pause: () => {},
-        volume: 0,
-        currentTime: 0
-      };
-    }
-
     return () => {
       if (ambientAudioRef.current) {
         ambientAudioRef.current.pause();
         ambientAudioRef.current.src = '';
-      }
-      if (countdownAudioRef.current && countdownAudioRef.current.pause) {
-        countdownAudioRef.current.pause();
       }
     };
   }, []);
@@ -85,21 +67,6 @@ export const useSound = ({
     }
   }, [alarmType, alarmVolume]);
 
-  // Play countdown tick
-  const playCountdownTick = useCallback(() => {
-    if (!countdownEnabled || !countdownAudioRef.current) return;
-
-    try {
-      countdownAudioRef.current.volume = alarmVolume;
-      countdownAudioRef.current.currentTime = 0;
-      countdownAudioRef.current.play().catch(e => {
-        logger.error('Countdown sound playback error:', e);
-      });
-    } catch (error) {
-      logger.error('Error playing countdown tick:', error);
-    }
-  }, [countdownEnabled, alarmVolume]);
-
   // Start ambient sound
   const startAmbient = useCallback((soundFile, options = {}) => {
     if (!soundFile) return;
@@ -141,10 +108,8 @@ export const useSound = ({
 
   return {
     playAlarm,
-    playCountdownTick,
     startAmbient,
     stopAmbient,
-    ambientAudioRef,
-    countdownAudioRef
+    ambientAudioRef
   };
 };

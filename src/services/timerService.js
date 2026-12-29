@@ -1,10 +1,11 @@
 // Timer service: manages both single countdowns (Timers) and multi-step sequences (Routines)
 // Provides CRUD for custom timers, merging with built-in templates, and migration helpers.
 
-import { ROUTINE_TEMPLATES } from './routineTemplates';
 import templatesJson from '../templates/templates.json';
+import { STORAGE_KEYS } from '../utils/constants';
+import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
 
-const CUSTOM_KEY = 'customTimers';
+const CUSTOM_KEY = STORAGE_KEYS.CUSTOM_TIMERS;
 
 const safeParse = (s, fallback) => {
   try {
@@ -28,10 +29,7 @@ export const setCustomTimers = (arr) => {
  * merging built-in templates and custom user items.
  */
 export const getAllTimers = () => {
-  // Prefer templates from src/templates/templates.json if available
-  const fileTemplates = Array.isArray(templatesJson) ? templatesJson : [];
-  const templatesSource = fileTemplates.length > 0 ? fileTemplates : ROUTINE_TEMPLATES;
-  const templates = templatesSource.map(t => ({
+  const templates = templatesJson.map(t => ({
     ...t,
     templateType: t.templateType || 'routine',
     metadata: {
@@ -134,7 +132,7 @@ export const createRoomPayloadFromTemplate = (templateId, { roomName, privacy, o
       exerciseCount: template.exercises ? template.exercises.length : 0,
       totalDuration,
       running: false,
-      remaining: template.exercises && template.exercises[0] ? (template.exercises[0].duration || 0) * (template.exercises[0].unit === 'min' ? 60 : 1) : 0
+      remaining: getStepDurationSec(template.exercises && template.exercises[0], 'sec')
     }
   };
 
@@ -174,7 +172,7 @@ export const migrateOldSequences = () => {
         isEditable: true,
         isTemplate: false,
         createdAt: Date.now(),
-        totalDuration: seq.reduce((acc, ex) => acc + (ex.duration || 0) * (ex.unit === 'min' ? 60 : 1), 0),
+        totalDuration: getTotalDurationSec(seq, 'sec'),
         exerciseCount: seq.length
       }
     };

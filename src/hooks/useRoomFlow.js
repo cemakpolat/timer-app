@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { getStepDurationSec } from '../utils/duration';
+import { STORAGE_KEYS } from '../utils/constants';
 
 function dispatchRoomToast(message, type = 'info', ttl = 3000) {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -9,12 +11,11 @@ function getCompositeTimerDuration(sequence) {
     return null;
   }
 
-  const [firstStep] = sequence;
-  return firstStep.unit === 'sec' ? firstStep.duration : firstStep.duration * 60;
+  return getStepDurationSec(sequence[0]);
 }
 
 function getOrCreateDisplayName() {
-  let displayName = localStorage.getItem('userDisplayName');
+  let displayName = localStorage.getItem(STORAGE_KEYS.USER_DISPLAY_NAME);
   if (displayName) {
     return displayName;
   }
@@ -25,7 +26,7 @@ function getOrCreateDisplayName() {
   const noun = nouns[Math.floor(Math.random() * nouns.length)];
   const suffix = Math.random().toString(36).substring(2, 5);
   displayName = `${adj}${noun}${suffix}`;
-  localStorage.setItem('userDisplayName', displayName);
+  localStorage.setItem(STORAGE_KEYS.USER_DISPLAY_NAME, displayName);
   return displayName;
 }
 
@@ -62,7 +63,7 @@ export default function useRoomFlow({
     } else if (/room name already in use|duplicate|already exists/i.test(raw)) {
       message = 'Room name already in use. Please choose a different name.';
     } else if (/permission_denied|permission denied/i.test(raw)) {
-      message = `${action} failed: permission denied. Please enable Anonymous Auth and update your Realtime DB rules (see FIREBASE-SETUP.md).`;
+      message = `${action} failed: permission denied. Please enable Anonymous Auth and update your Realtime DB rules (see docs/FIREBASE.md).`;
     } else if (/auth|not-authorized/i.test(raw)) {
       message = `${action} failed: authentication error. Check Firebase Auth settings and authorized domains.`;
     } else {
@@ -128,8 +129,12 @@ export default function useRoomFlow({
   const handleJoinRoom = useCallback(async (roomId) => {
     try {
       const displayName = getOrCreateDisplayName();
-      await joinRoom(roomId, { displayName });
-      startCompositeRoomTimer();
+      const joinedRoom = await joinRoom(roomId, { displayName });
+      // Joining must not restart a timer that is already running for the other members
+      const hasRunningTimer = joinedRoom && joinedRoom.timer && joinedRoom.timer.endsAt > Date.now();
+      if (!hasRunningTimer) {
+        startCompositeRoomTimer();
+      }
     } catch (err) {
       console.error('Join room error (UI):', err);
       showRealtimeErrorToast(err, 'Joining room');

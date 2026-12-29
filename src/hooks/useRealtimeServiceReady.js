@@ -12,9 +12,12 @@ export default function useRealtimeServiceReady() {
     const onInit = () => setServiceReady(true);
     RealtimeServiceFactory.onInit(onInit);
 
-    const onError = (err) => {
-      const msg = err && err.message ? `Realtime init failed: ${err.message}` : 'Realtime init failed';
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: msg, type: 'error', ttl: 5000 } }));
+    const onError = (err, { willFallback = false } = {}) => {
+      // Raw SDK errors are developer details (already logged); users get a plain-language note
+      const detail = willFallback
+        ? { message: 'Live sync is unavailable, so rooms run in offline demo mode on this device.', type: 'info', ttl: 6000 }
+        : { message: 'Could not connect to live rooms. Please check your connection and try again.', type: 'error', ttl: 6000 };
+      window.dispatchEvent(new CustomEvent('app-toast', { detail }));
     };
     RealtimeServiceFactory.onError(onError);
 

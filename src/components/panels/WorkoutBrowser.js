@@ -3,33 +3,29 @@ import { Play, Users, Clock, TrendingUp, Filter, Search, X, Trash2, Plus, Edit3,
 import {
   WORKOUT_CATEGORIES,
   WORKOUT_DIFFICULTIES,
-  formatDuration,
+  WORKOUT_TEMPLATES,
   getExerciseStats
-} from '../../services/routineTemplates';
+} from '../../services/workoutTemplates';
 import { useTimers } from '../../hooks/useTimers';
 import { deleteCustomTimer } from '../../services/timerService';
-import { WORKOUT_TEMPLATES } from '../../services/workoutTemplates';
+import { formatDuration } from '../../utils/formatters';
 import { useModal } from '../../context/ModalContext';
+import { Button, Chip, IconButton } from '../ui';
+import { DifficultyMeter, getCategoryIcon } from '../ui/icons';
+import { useDesign } from '../../design/DesignContext';
 
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+const capitalize = (value) => (value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : '');
 
 /**
  * RoutineBrowser Component
  * Displays routine templates in a browsable grid with filters
  * Uses unified timerService via useTimers hook
  */
-const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutine, onCreateRoom, onCreateRoomWithTemplate, onDeleteRoutine, onCloneTemplate, onEditRoutine, onCreateNewRoutine }) => {
+const RoutineBrowser = ({ savedSequences, savedTimers = [], onStartRoutine, onCreateRoom, onCreateRoomWithTemplate, onDeleteRoutine, onCloneTemplate, onEditRoutine, onCreateNewRoutine }) => {
   // Use unified timer hook to get templates + custom timers
   const { routineTemplates, customTimers, createTimer } = useTimers('routine');
   const modal = useModal();
+  const { label } = useDesign();
   const templates = [...(routineTemplates || []), ...WORKOUT_TEMPLATES].filter((t, index, self) => 
     index === self.findIndex(r => r.id === t.id)
   );
@@ -200,419 +196,196 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
     setSelectedTags([]);
   };
 
+  const toggleTag = (tag) => {
+    setSelectedTags(prev => (prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]));
+  };
+
+  const cloneTemplate = async (routine) => {
+    try {
+      const cloneData = {
+        ...routine,
+        id: `custom-${Date.now()}`,
+        name: `${routine.name} (Copy)`,
+        metadata: {
+          source: 'custom',
+          isCustom: true,
+          isTemplate: false
+        },
+        templateType: routine.templateType || 'routine'
+      };
+      if (typeof onCloneTemplate === 'function') {
+        await onCloneTemplate(cloneData);
+      } else {
+        // Fallback to local create if parent didn't provide handler
+        await createTimer(cloneData);
+      }
+      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Template copied to My Routines', type: 'success', ttl: 3000 } }));
+    } catch (err) {
+      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Failed to copy template', type: 'error', ttl: 3000 } }));
+    }
+  };
+
+  const removeRoutine = (routine) => {
+    deleteCustomTimer(routine.id);
+    if (onDeleteRoutine) {
+      onDeleteRoutine(routine.name);
+    }
+    window.dispatchEvent(new CustomEvent('timers-updated'));
+    window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Routine deleted', type: 'success', ttl: 2000 } }));
+  };
+
+  const deleteRoutine = async (routine) => {
+    try {
+      const confirmed = modal ? await modal.confirm(`Delete "${routine.name}"?`, 'Delete Routine') : window.confirm(`Delete "${routine.name}"?`);
+      if (confirmed) removeRoutine(routine);
+    } catch (error) {
+      console.error('Error deleting routine:', error);
+      if (window.confirm(`Delete "${routine.name}"?`)) removeRoutine(routine);
+    }
+  };
+
   const hasActiveFilters = selectedCategory !== 'all' || selectedDifficulty !== 'all' || searchTerm !== '' || selectedTags.length > 0;
 
   return (
-    <div>
-      {/* Source Toggle */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, background: theme.card, borderRadius: theme.borderRadius, padding: 6 }}>
+    <div className="ff-routines">
+      <div role="group" aria-label="Routine source" className="ff-seg ff-glass">
         {[
-            { label: 'Template Routines', value: 'templates' },
-            { label: 'My Routines', value: 'my-routines' }
-          ].map(tab => (
-            <button
-              key={tab.value}
-              onClick={() => setShowSource(tab.value)}
-              style={{
-                flex: 1,
-                background: showSource === tab.value ? theme.accent : 'transparent',
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: '10px',
-                color: showSource === tab.value ? '#ffffff' : theme.text,
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: 600,
-                transition: 'all 0.2s'
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+          { label: label('routines.templates'), value: 'templates' },
+          { label: label('routines.mine'), value: 'my-routines' }
+        ].map(tab => (
+          <button
+            key={tab.value}
+            type="button"
+            className="ff-seg__item"
+            aria-pressed={showSource === tab.value}
+            onClick={() => setShowSource(tab.value)}
+          >
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* Search and Filter Bar */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          {/* Search Input */}
-          <div style={{ flex: 1, position: 'relative' }}>
-            <input
-              type="text"
-              placeholder="Search routines..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `1px solid rgba(255,255,255,0.1)`,
-                borderRadius: theme.borderRadius,
-                padding: '12px 40px 12px 12px',
-                color: theme.text,
-                fontSize: 14
-              }}
-            />
-            <Search
-              size={18}
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: getTextOpacity(theme, 0.5)
-              }}
-            />
-          </div>
-
-          {/* Filter Toggle Button */}
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            style={{
-              background: showFilters ? theme.accent : 'rgba(255,255,255,0.05)',
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '12px 16px',
-              color: showFilters ? '#ffffff' : theme.text,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 14,
-              fontWeight: 500
-            }}
-          >
-            <Filter size={18} />
-            Filters
-          </button>
-
-          {/* Create New Routine Button */}
-          <button
-            onClick={() => {
-              if (onCreateNewRoutine) {
-                onCreateNewRoutine();
-              }
-            }}
-            style={{
-              background: theme.accent,
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '12px 16px',
-              color: '#ffffff',
-              cursor: 'pointer',
-              fontSize: 14,
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6
-            }}
-          >
-            <Plus size={16} />
-            New Routine
-          </button>
+      <div className="ff-toolbar">
+        <div className="ff-input-icon ff-toolbar__search">
+          <input
+            type="search"
+            aria-label="Search routines"
+            placeholder={label('routines.searchPlaceholder')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="ff-input"
+          />
+          <Search size={18} aria-hidden="true" />
         </div>
-
-        {/* Filter Panel */}
-        {showFilters && (
-          <div
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              borderRadius: theme.borderRadius,
-              padding: 16,
-              marginBottom: 12
-            }}
-          >
-            {/* Category Filter */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), display: 'block', marginBottom: 8 }}>
-                Category
-              </label>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setSelectedCategory('all')}
-                  style={{
-                    background: selectedCategory === 'all' ? theme.accent : 'rgba(255,255,255,0.05)',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '8px 12px',
-                    color: selectedCategory === 'all' ? '#ffffff' : theme.text,
-                    cursor: 'pointer',
-                    fontSize: 13
-                  }}
-                >
-                  All
-                </button>
-                {Object.entries(WORKOUT_CATEGORIES).map(([key, cat]) => (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedCategory(key)}
-                    style={{
-                      background: selectedCategory === key ? cat.color : 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px 12px',
-                      color: selectedCategory === key ? '#ffffff' : theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4
-                    }}
-                  >
-                    {cat.icon} {cat.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Difficulty Filter */}
-            <div style={{ marginBottom: hasActiveFilters ? 16 : 0 }}>
-              <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), display: 'block', marginBottom: 8 }}>
-                Difficulty
-              </label>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setSelectedDifficulty('all')}
-                  style={{
-                    background: selectedDifficulty === 'all' ? theme.accent : 'rgba(255,255,255,0.05)',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '8px 12px',
-                    color: selectedDifficulty === 'all' ? '#ffffff' : theme.text,
-                    cursor: 'pointer',
-                    fontSize: 13
-                  }}
-                >
-                  All
-                </button>
-                {Object.entries(WORKOUT_DIFFICULTIES).map(([key, diff]) => (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedDifficulty(key)}
-                    style={{
-                      background: selectedDifficulty === key ? diff.color : 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px 12px',
-                      color: selectedDifficulty === key ? '#ffffff' : theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4
-                    }}
-                  >
-                    {diff.icon} {diff.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Tags Filter */}
-            {allTags.length > 0 && (
-              <div style={{ marginBottom: hasActiveFilters ? 16 : 0 }}>
-                <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), display: 'block', marginBottom: 8 }}>
-                  Tags
-                </label>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {allTags.map(tag => {
-                    const isSelected = selectedTags.includes(tag);
-                    return (
-                      <button
-                        key={tag}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedTags(prev => prev.filter(t => t !== tag));
-                          } else {
-                            setSelectedTags(prev => [...prev, tag]);
-                          }
-                        }}
-                        style={{
-                          background: isSelected ? theme.accent : 'rgba(255,255,255,0.05)',
-                          border: 'none',
-                          borderRadius: theme.borderRadius,
-                          padding: '8px 12px',
-                          color: isSelected ? '#ffffff' : theme.text,
-                          cursor: 'pointer',
-                          fontSize: 13
-                        }}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Clear Filters */}
-            {hasActiveFilters && (
-              <button
-                onClick={handleClearFilters}
-                style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '8px 12px',
-                  color: theme.text,
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4
-                }}
-              >
-                <X size={14} /> Clear Filters
-              </button>
-            )}
-          </div>
-        )}
+        <IconButton
+          label="Filters"
+          pressed={showFilters}
+          aria-expanded={showFilters}
+          className="ff-icon-btn--boxed"
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          <Filter size={18} aria-hidden="true" />
+        </IconButton>
+        <Button
+          icon={<Plus size={16} aria-hidden="true" />}
+          onClick={() => onCreateNewRoutine && onCreateNewRoutine()}
+          className="ff-toolbar__new"
+        >
+          {label('routines.new')}
+        </Button>
       </div>
 
-      {/* Results Count */}
-      <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.6), marginBottom: 12 }}>
+      {showFilters && (
+        <div className="ff-card ff-card--inset ff-filters">
+          <div className="ff-filters__group">
+            <div className="ff-label" id="routine-filter-category">Category</div>
+            <div className="ff-chip-row ff-chip-row--wrap" role="group" aria-labelledby="routine-filter-category">
+              <Chip pressed={selectedCategory === 'all'} onClick={() => setSelectedCategory('all')}>All</Chip>
+              {Object.entries(WORKOUT_CATEGORIES).map(([key, cat]) => (
+                <Chip key={key} pressed={selectedCategory === key} onClick={() => setSelectedCategory(key)}>
+                  {React.createElement(getCategoryIcon(key), { size: 14, 'aria-hidden': true })} {cat.name}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <div className="ff-filters__group">
+            <div className="ff-label" id="routine-filter-difficulty">Difficulty</div>
+            <div className="ff-chip-row ff-chip-row--wrap" role="group" aria-labelledby="routine-filter-difficulty">
+              <Chip pressed={selectedDifficulty === 'all'} onClick={() => setSelectedDifficulty('all')}>All</Chip>
+              {Object.entries(WORKOUT_DIFFICULTIES).map(([key, diff]) => (
+                <Chip key={key} pressed={selectedDifficulty === key} onClick={() => setSelectedDifficulty(key)}>
+                  <DifficultyMeter difficulty={key} /> {diff.name}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          {allTags.length > 0 && (
+            <div className="ff-filters__group">
+              <div className="ff-label" id="routine-filter-tags">Tags</div>
+              <div className="ff-chip-row ff-chip-row--wrap" role="group" aria-labelledby="routine-filter-tags">
+                {allTags.map(tag => (
+                  <Chip key={tag} pressed={selectedTags.includes(tag)} onClick={() => toggleTag(tag)}>{tag}</Chip>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" icon={<X size={14} aria-hidden="true" />} onClick={handleClearFilters}>
+              Clear Filters
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="ff-hint ff-results-count" role="status">
         {filteredRoutines.length} routine{filteredRoutines.length !== 1 ? 's' : ''} found
       </div>
 
-      {/* Routine Cards Grid */}
       {filteredRoutines.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '40px 20px',
-            background: 'rgba(255,255,255,0.03)',
-            borderRadius: theme.borderRadius
-          }}
-        >
-          <p style={{ color: getTextOpacity(theme, 0.6), marginBottom: 8 }}>No routines found</p>
-          <button
-            onClick={handleClearFilters}
-            style={{
-              background: theme.accent,
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '10px 16px',
-              color: '#ffffff',
-              cursor: 'pointer',
-              fontSize: 14,
-              fontWeight: 500
-            }}
-          >
-            Clear Filters
-          </button>
+        <div className="ff-card ff-empty">
+          <p className="ff-muted">No routines found</p>
+          {hasActiveFilters && <Button onClick={handleClearFilters}>Clear Filters</Button>}
         </div>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: 12
-          }}
-        >
+        <ul className="ff-routine-grid">
           {filteredRoutines.map((routine) => {
             const stats = getExerciseStats(routine.exercises);
-            const category = WORKOUT_CATEGORIES[routine.category] || { name: routine.category || 'Other', color: '#6b7280', icon: '❓' };
-            const difficulty = WORKOUT_DIFFICULTIES[routine.difficulty] || { name: routine.difficulty || 'Unknown', color: '#9ca3af', icon: '⭐' };
+            const category = WORKOUT_CATEGORIES[routine.category] || { name: capitalize(routine.category) || 'Other', color: '#94a3b8' };
+            const difficulty = WORKOUT_DIFFICULTIES[routine.difficulty] || { name: capitalize(routine.difficulty) || 'Any level' };
+            const CategoryIcon = getCategoryIcon(routine.category);
 
             return (
-              <div
-                key={routine.id}
-                style={{
-                  background: theme.card,
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  border: `1px solid rgba(255,255,255,0.05)`,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minHeight: 280
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.border = `1px solid ${theme.accent}`;
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.border = '1px solid rgba(255,255,255,0.05)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }}
-              >
-                {/* Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                  <div style={{ fontSize: 32 }}>{routine.emoji}</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
-                    <span
-                      style={{
-                        background: category.color,
-                        color: '#ffffff',
-                        padding: '4px 8px',
-                        borderRadius: theme.borderRadius,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4
-                      }}
-                    >
-                      {category.icon} {category.name}
-                    </span>
-                    <span
-                      style={{
-                        background: difficulty.color,
-                        color: '#ffffff',
-                        padding: '4px 8px',
-                        borderRadius: theme.borderRadius,
-                        fontSize: 11,
-                        fontWeight: 600
-                      }}
-                    >
-                      {difficulty.icon} {difficulty.name}
+              <li key={routine.id} className="ff-card ff-routine-card">
+                <div className="ff-routine-card__top">
+                  <span className="ff-routine-card__icon" aria-hidden="true" style={{ '--ff-tint': category.color }}>
+                    <CategoryIcon size={22} strokeWidth={1.75} />
+                  </span>
+                  <div className="ff-routine-card__tags">
+                    <span>{category.name}</span>
+                    <span className="ff-routine-card__level">
+                      <DifficultyMeter difficulty={routine.difficulty} /> {difficulty.name}
                     </span>
                   </div>
                 </div>
 
-                {/* Routine Name */}
-                <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, color: theme.text }}>
-                  {routine.name}
-                </h3>
+                <h3 className="ff-routine-card__title">{routine.name}</h3>
+                <p className="ff-routine-card__desc">{routine.description}</p>
 
-                {/* Description */}
-                <p style={{ fontSize: 13, color: getTextOpacity(theme, 0.7), marginBottom: 12, lineHeight: 1.5, flex: 1 }}>
-                  {routine.description}
-                </p>
-
-                {/* Stats */}
-                <div style={{ display: 'flex', gap: 12, marginBottom: 16, fontSize: 12, color: getTextOpacity(theme, 0.6) }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Clock size={14} />
-                    {formatDuration(routine.duration)}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <TrendingUp size={14} />
-                    {stats.work} {routine.metadata?.isSequence ? 'steps' : 'exercises'}
-                  </div>
+                <div className="ff-meta ff-routine-card__stats">
+                  <span><Clock size={14} aria-hidden="true" /> {formatDuration(routine.duration)}</span>
+                  <span><TrendingUp size={14} aria-hidden="true" /> {stats.work} {routine.metadata?.isSequence ? 'steps' : 'exercises'}</span>
                 </div>
 
-                {/* Action Buttons - Always at bottom */}
-                <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
-                  <button
-                    onClick={() => onStartRoutine(routine)}
-                    style={{
-                      flex: 1,
-                      background: theme.accent,
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '10px',
-                      color: '#ffffff',
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6
-                    }}
-                  >
-                    <Play size={14} /> Start Solo
-                  </button>
-                  <button
+                <div className="ff-routine-card__actions">
+                  <Button className="ff-routine-card__start" icon={<Play size={14} aria-hidden="true" />} onClick={() => onStartRoutine(routine)}>
+                    {label('routines.startSolo')}
+                  </Button>
+                  <IconButton
+                    label={`Start ${routine.name} in a focus room`}
+                    className="ff-icon-btn--boxed"
                     onClick={() => {
                       if (onCreateRoomWithTemplate) {
                         onCreateRoomWithTemplate(routine);
@@ -620,148 +393,38 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                         onCreateRoom(routine);
                       }
                     }}
-                    style={{
-                      background: 'rgba(255,255,255,0.1)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '10px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6
-                    }}
                   >
-                    <Users size={14} />
-                  </button>
-                    {routine.metadata?.source === 'template' && (
-                    <button
-                      onClick={async () => {
-                        try {
-                          const cloneData = {
-                            ...routine,
-                            id: `custom-${Date.now()}`,
-                            name: `${routine.name} (Copy)`,
-                            metadata: { 
-                              source: 'custom', 
-                              isCustom: true,
-                              isTemplate: false
-                            },
-                            templateType: routine.templateType || 'routine'
-                          };
-                          if (typeof onCloneTemplate === 'function') {
-                            await onCloneTemplate(cloneData);
-                          } else {
-                            // Fallback to local create if parent didn't provide handler
-                            await createTimer(cloneData);
-                          }
-                          window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Template copied to My Routines', type: 'success', ttl: 3000 } }));
-                        } catch (err) {
-                          window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Failed to copy template', type: 'error', ttl: 3000 } }));
-                        }
-                      }}
-                      title="Copy template to My Routines"
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Copy size={14} />
-                    </button>
+                    <Users size={16} aria-hidden="true" />
+                  </IconButton>
+                  {routine.metadata?.source === 'template' && (
+                    <IconButton label="Copy template to My Routines" className="ff-icon-btn--boxed" onClick={() => cloneTemplate(routine)}>
+                      <Copy size={16} aria-hidden="true" />
+                    </IconButton>
                   )}
                   {routine.metadata?.isCustom && (
-                    <button
-                      onClick={() => {
-                        if (onEditRoutine) {
-                          onEditRoutine(routine);
-                        }
-                      }}
-                      title="Edit routine"
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Edit3 size={14} />
-                    </button>
+                    <IconButton label="Edit routine" className="ff-icon-btn--boxed" onClick={() => onEditRoutine && onEditRoutine(routine)}>
+                      <Edit3 size={16} aria-hidden="true" />
+                    </IconButton>
                   )}
                   {routine.metadata?.source === 'custom' && (
-                    <button
-                      onClick={async (e) => {
+                    <IconButton
+                      label="Delete routine"
+                      tone="danger"
+                      className="ff-icon-btn--boxed"
+                      onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        try {
-                          const confirmed = modal ? await modal.confirm(`Delete "${routine.name}"?`, 'Delete Routine') : window.confirm(`Delete "${routine.name}"?`);
-                          if (confirmed) {
-                            // Delete from customTimers localStorage
-                            deleteCustomTimer(routine.id);
-                            
-                            // Also delete from legacy saved state if onDeleteRoutine is provided
-                            if (onDeleteRoutine) {
-                              onDeleteRoutine(routine.name);
-                            }
-                            
-                            // Trigger immediate update for same-tab listeners
-                            window.dispatchEvent(new CustomEvent('timers-updated'));
-                            window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Routine deleted', type: 'success', ttl: 2000 } }));
-                          }
-                        } catch (error) {
-                          console.error('Error deleting routine:', error);
-                          // Fallback to window.confirm if modal fails
-                          if (window.confirm(`Delete "${routine.name}"?`)) {
-                            deleteCustomTimer(routine.id);
-                            if (onDeleteRoutine) {
-                              onDeleteRoutine(routine.name);
-                            }
-                            window.dispatchEvent(new CustomEvent('timers-updated'));
-                            window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Routine deleted', type: 'success', ttl: 2000 } }));
-                          }
-                        }
-                      }}
-                      title="Delete routine"
-                      style={{
-                        background: 'rgba(239, 68, 68, 0.2)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '10px',
-                        color: '#ef4444',
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
+                        deleteRoutine(routine);
                       }}
                     >
-                      <Trash2 size={14} />
-                    </button>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </IconButton>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

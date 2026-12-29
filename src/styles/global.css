@@ -80,10 +80,31 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* Focus styles for accessibility */
-*:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+/* Focus styles for accessibility. !important because many controls set
+   `outline: none` inline; keyboard focus must stay visible on every theme.
+   A white outline with a dark ring underneath is visible on light and dark backgrounds. */
+/* Containers that only receive focus programmatically (dialogs, headings, main) are excluded. */
+*:focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #000000 !important;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Visually hidden but announced by screen readers */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 /* Animations */
@@ -241,14 +262,14 @@ input[type='number'] {
     grid-template-columns: 1fr !important;
   }
 
-  /* Touch-friendly button sizes */
-  button {
+  /* Touch-friendly button sizes (design-system controls size themselves) */
+  button:not([class*="ff-"]) {
     min-height: 44px !important;
     min-width: 44px !important;
   }
 
   /* Improved modal spacing on mobile */
-  .modal-content, .feedback-modal-content, .create-room-modal-content {
+  .modal-content:not(.ff-modal), .feedback-modal-content:not(.ff-modal), .create-room-modal-content:not(.ff-modal) {
     padding: 20px 16px !important;
     max-width: 95vw !important;
     margin: 20px auto !important;
@@ -256,18 +277,18 @@ input[type='number'] {
   }
 
   /* Ensure modals are positioned at top on mobile */
-  .modal-content, .feedback-modal-content, .create-room-modal-content {
+  .modal-content:not(.ff-modal), .feedback-modal-content:not(.ff-modal), .create-room-modal-content:not(.ff-modal) {
     margin-top: 20px !important;
     margin-bottom: 20px !important;
   }
 
   /* Better font sizes for mobile readability */
-  h1 {
+  h1:not([class*="ff-"]) {
     font-size: 24px !important;
   }
 
-  h2 {
-    font-size: 20px !important;
+  h2:not([class*="ff-"]) {
+    font-size: 18px !important;
   }
 
   /* Tab navigation horizontal scroll */
@@ -313,7 +334,7 @@ input[type='number'] {
   }
 
   /* Improve select elements for mobile touch interaction */
-  select {
+  select:not(.ff-input) {
     padding: 12px 8px !important;
     min-height: 44px !important; /* Minimum touch target size */
     -webkit-appearance: none !important;
@@ -323,6 +344,53 @@ input[type='number'] {
   /* Stack cards vertically on very small screens */
   .card-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+/* App header: keep title on one line; icons become a full-width toolbar row on phones */
+.app-header-title {
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .app-content {
+    padding: 0 4px !important;
+  }
+
+  .room-card {
+    padding: 14px !important;
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 12px 0 8px !important;
+  }
+
+  .app-header-title {
+    font-size: 20px !important;
+  }
+
+  .app-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .app-header-actions .header-icon-btn {
+    padding: 0 !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+
+  /* Settings dropdown docks to the viewport so it never overflows the screen */
+  .settings-menu-panel {
+    position: fixed !important;
+    top: 110px !important;
+    right: 8px !important;
+    left: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 120px) !important;
+    overflow-y: auto !important;
   }
 }
 
@@ -342,7 +410,7 @@ input[type='number'] {
 
 /* Tablet and mobile responsive select elements */
 @media (max-width: 768px) {
-  select {
+  select:not(.ff-input) {
     padding: 10px 8px !important;
     min-height: 40px !important;
     font-size: 16px !important;
@@ -351,12 +419,19 @@ input[type='number'] {
 
 /* Reduce motion for accessibility */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 
   .app-background-layer {

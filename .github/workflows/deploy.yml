@@ -7,8 +7,94 @@ on:
     branches: [main, develop]
 
 jobs:
+  # STAGE 0: Lint + tests — gate every deployment job below (also runs on PRs)
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit Tests
+        run: npm test
+
+      - name: Setup Java (database emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Database Rules Tests
+        run: npm run test:rules
+
+      - name: Cloud Functions Tests
+        run: |
+          if node -e "process.exit(require('./functions/package.json').scripts?.test ? 0 : 1)"; then
+            npm ci --prefix functions
+            npm test --prefix functions --if-present
+          else
+            echo "No test script in functions/package.json — skipping"
+          fi
+
+  # STAGE 0b: End-to-end test of the main room flow (two browsers, Firebase emulators)
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java (Firebase emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end Tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   # STAGE 1: Deploy Infrastructure (Firebase + Functions)
   infrastructure:
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
@@ -31,11 +117,12 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.5.0
+          terraform_version: 1.13.5
 
       - name: Terraform Init
         working-directory: ./infrastructure
-        run: terraform init
+        # State is stored in gs://timerapp-2997d-tfstate (backend "gcs" in providers.tf)
+        run: terraform init -input=false
 
       - name: Terraform Validate
         working-directory: ./infrastructure
@@ -43,27 +130,13 @@ jobs:
 
       - name: Terraform Plan
         working-directory: ./infrastructure
-        run: terraform plan -var-file=terraform.tfvars -out=tfplan
+        run: terraform plan -input=false -lock-timeout=300s -var-file=terraform.tfvars -out=tfplan
         # ✅ Plan output will NOT show sensitive values due to 'sensitive = true'
-
-      - name: Verify Terraform State
-        working-directory: ./infrastructure
-        run: |
-          echo "📋 Checking Terraform state..."
-          if [ -f terraform.tfstate ]; then
-            echo "✅ terraform.tfstate exists"
-            echo "  Size: $(du -h terraform.tfstate | cut -f1)"
-            echo "  Resources in state:"
-            terraform state list | head -10 || echo "  (state list command failed)"
-          else
-            echo "❌ WARNING: terraform.tfstate not found!"
-            echo "  This will cause resource conflicts on second deployment"
-          fi
 
       - name: Terraform Apply (main branch only)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         working-directory: ./infrastructure
-        run: terraform apply -auto-approve tfplan
+        run: terraform apply -input=false -lock-timeout=300s -auto-approve tfplan
         # ✅ Apply output will NOT show sensitive values due to 'sensitive = true'
 
       - name: List All Terraform Outputs
@@ -216,7 +289,7 @@ jobs:
 
   # STAGE 2: Build React App with Firebase Credentials
   build:
-    needs: infrastructure
+    needs: [test, e2e, infrastructure]
     runs-on: ubuntu-latest
     
     steps:
@@ -279,6 +352,8 @@ jobs:
           REACT_APP_FIREBASE_STORAGE_BUCKET: ${{ env.REACT_APP_FIREBASE_STORAGE_BUCKET }}
           REACT_APP_FIREBASE_MESSAGING_SENDER_ID: ${{ env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID }}
           REACT_APP_FIREBASE_APP_ID: ${{ env.REACT_APP_FIREBASE_APP_ID }}
+          # Optional App Check (reCAPTCHA v3 site key, public)
+          REACT_APP_RECAPTCHA_SITE_KEY: ${{ secrets.REACT_APP_RECAPTCHA_SITE_KEY }}
           # Optional support payment links
           REACT_APP_SUPPORT_PAYPAL_URL: ${{ secrets.REACT_APP_SUPPORT_PAYPAL_URL }}
         run: |
@@ -339,12 +414,35 @@ jobs:
 
   # STAGE 3: Deploy to Firebase Hosting
   deploy:
-    needs: build
+    needs: [test, e2e, build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
     steps:
       - uses: actions/checkout@v5
+
+      # Firebase CLI uses these Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS
+      # is exported by the auth action), so no long-lived Firebase token is needed.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/341637730794/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-actions@timerapp-2997d.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
 
       - name: Clean checkout build folder
         run: rm -rf build
@@ -379,18 +477,15 @@ jobs:
           echo ""
           echo "🔍 Validating expected build layout..."
           test -f build/index.html || (echo "❌ build/index.html missing" && exit 1)
-          test -d build/static || (echo "❌ build/static missing" && exit 1)
+          test -d build/assets || (echo "❌ build/assets missing" && exit 1)
           test -d build/sounds || echo "⚠️ build/sounds missing (check whether sounds are expected in this release)"
           test -d build/videos || echo "⚠️ build/videos missing (check whether videos are expected in this release)"
 
       - name: Deploy Firebase Database Rules
         run: |
-          npm install -g firebase-tools
-          
           echo "📋 Deploying Firebase Realtime Database rules..."
           firebase deploy \
             --project timerapp-2997d \
-            --token "${{ secrets.FIREBASE_DEPLOY_TOKEN }}" \
             --only database \
             --message "Database rules update from GitHub Actions build #${{ github.run_number }}"
           
@@ -401,42 +496,23 @@ jobs:
             exit 1
           fi
 
-      - name: Delete 1st Gen Cloud Functions (Migration to 2nd Gen)
-        run: |
-          npm install -g firebase-tools
-          
-          echo "🗑️  Preparing for 2nd Gen migration by deleting 1st Gen functions..."
-          
-          FUNCTIONS_TO_DELETE=(
-            "activateScheduledRooms"
-            "scheduledRoomCleanup"
-            "scheduledUserCleanup"
-          )
-          
-          for func in "${FUNCTIONS_TO_DELETE[@]}"; do
-            echo "  Attempting to delete: $func (us-central1)..."
-            firebase functions:delete "$func" \
-              --region us-central1 \
-              --project timerapp-2997d \
-              --token "${{ secrets.FIREBASE_DEPLOY_TOKEN }}" \
-              --force 2>/dev/null || echo "  ℹ️  Function '$func' not found or already deleted"
-          done
-          
-          echo "✓ 1st Gen function cleanup complete"
-
       - name: Deploy Cloud Functions
+        env:
+          FUNCTIONS_RUNTIME_SERVICE_ACCOUNT: ${{ vars.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT }}
         run: |
-          npm install -g firebase-tools
-          
-          echo "🚀 Installing Cloud Functions dependencies..."
-          cd functions
-          npm install
-          cd ..
+          echo "🚀 Installing Cloud Functions dependencies (node_modules is not tracked in git)..."
+          npm ci --prefix functions
+
+          # Run the functions as the dedicated runtime service account once it exists
+          # (terraform output functions_runtime_service_account_email)
+          if [ -n "$FUNCTIONS_RUNTIME_SERVICE_ACCOUNT" ]; then
+            echo "RUNTIME_SERVICE_ACCOUNT=$FUNCTIONS_RUNTIME_SERVICE_ACCOUNT" >> functions/.env
+            echo "Functions will run as $FUNCTIONS_RUNTIME_SERVICE_ACCOUNT"
+          fi
           
           echo "🚀 Deploying Cloud Functions (2nd Generation with latest SDK)..."
           firebase deploy \
             --project timerapp-2997d \
-            --token "${{ secrets.FIREBASE_DEPLOY_TOKEN }}" \
             --only functions \
             --force \
             --message "Cloud Functions update from GitHub Actions build #${{ github.run_number }}"
@@ -449,15 +525,10 @@ jobs:
 
       - name: Deploy to Firebase Hosting
         run: |
-          npm install -g firebase-tools
-          
-          echo "🔑 Authenticating with Firebase..."
           firebase deploy \
             --project timerapp-2997d \
-            --token "${{ secrets.FIREBASE_DEPLOY_TOKEN }}" \
             --only hosting \
-            --message "Build #${{ github.run_number }} from GitHub Actions" \
-            --debug
+            --message "Build #${{ github.run_number }} from GitHub Actions"
           
           echo ""
           echo "✅ Firebase Hosting deployment complete!"

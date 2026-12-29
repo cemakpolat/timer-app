@@ -2,26 +2,26 @@ import { createLogger, configureLogger } from '../utils/logger';
 
 describe('logger', () => {
   let consoleSpies;
-  const originalEnv = process.env.NODE_ENV;
+  const originalEnv = import.meta.env.MODE;
 
   beforeEach(() => {
     // Reset env to development for tests
-    process.env.NODE_ENV = 'development';
+    import.meta.env.MODE = 'development';
     
     // Enable logging in tests
     configureLogger({ enableInTests: true });
     
     // Create spies for console methods
     consoleSpies = {
-      log: jest.spyOn(console, 'log').mockImplementation(),
-      info: jest.spyOn(console, 'info').mockImplementation(),
-      warn: jest.spyOn(console, 'warn').mockImplementation(),
-      error: jest.spyOn(console, 'error').mockImplementation(),
-      group: jest.spyOn(console, 'group').mockImplementation(),
-      groupCollapsed: jest.spyOn(console, 'groupCollapsed').mockImplementation(),
-      groupEnd: jest.spyOn(console, 'groupEnd').mockImplementation(),
-      time: jest.spyOn(console, 'time').mockImplementation(),
-      timeEnd: jest.spyOn(console, 'timeEnd').mockImplementation()
+      log: vi.spyOn(console, 'log').mockImplementation(() => {}),
+      info: vi.spyOn(console, 'info').mockImplementation(() => {}),
+      warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
+      error: vi.spyOn(console, 'error').mockImplementation(() => {}),
+      group: vi.spyOn(console, 'group').mockImplementation(() => {}),
+      groupCollapsed: vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {}),
+      groupEnd: vi.spyOn(console, 'groupEnd').mockImplementation(() => {}),
+      time: vi.spyOn(console, 'time').mockImplementation(() => {}),
+      timeEnd: vi.spyOn(console, 'timeEnd').mockImplementation(() => {})
     };
   });
 
@@ -33,7 +33,7 @@ describe('logger', () => {
     // Reset logger config
     configureLogger({ enableInTests: false });
     // Reset env
-    process.env.NODE_ENV = originalEnv;
+    import.meta.env.MODE = originalEnv;
   });
 
   describe('createLogger', () => {
@@ -47,7 +47,7 @@ describe('logger', () => {
     });
 
     test('creates logger with custom name', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger = createLogger('MyComponent');
       logger.info('test');
       
@@ -70,14 +70,14 @@ describe('logger', () => {
   });
 
   describe('Environment-based logging', () => {
-    const originalEnv = process.env.NODE_ENV;
+    const originalEnv = import.meta.env.MODE;
 
     afterEach(() => {
-      process.env.NODE_ENV = originalEnv;
+      import.meta.env.MODE = originalEnv;
     });
 
     test('logs in development mode', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger = createLogger('Test');
       
       logger.info('test message');
@@ -85,7 +85,7 @@ describe('logger', () => {
     });
 
     test('suppresses debug in production', () => {
-      process.env.NODE_ENV = 'production';
+      import.meta.env.MODE = 'production';
       const logger = createLogger('Test');
       
       // eslint-disable-next-line testing-library/no-debugging-utils -- exercises logger.debug, not Testing Library helpers.
@@ -95,7 +95,7 @@ describe('logger', () => {
     });
 
     test('allows errors in production', () => {
-      process.env.NODE_ENV = 'production';
+      import.meta.env.MODE = 'production';
       const logger = createLogger('Test');
       
       logger.error('error message');
@@ -103,7 +103,7 @@ describe('logger', () => {
     });
 
     test('allows warnings in production', () => {
-      process.env.NODE_ENV = 'production';
+      import.meta.env.MODE = 'production';
       const logger = createLogger('Test');
       
       logger.warn('warning message');
@@ -115,7 +115,7 @@ describe('logger', () => {
     let logger;
 
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       logger = createLogger('TestLogger');
     });
 
@@ -156,7 +156,7 @@ describe('logger', () => {
     let logger;
 
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       logger = createLogger('TestLogger');
     });
 
@@ -190,7 +190,7 @@ describe('logger', () => {
     let logger;
 
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       logger = createLogger('TestLogger');
     });
 
@@ -230,7 +230,7 @@ describe('logger', () => {
 
   describe('Logger name formatting', () => {
     test('includes logger name in messages', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger = createLogger('ComponentName');
       
       logger.info('test');
@@ -240,14 +240,14 @@ describe('logger', () => {
     });
 
     test('handles empty logger name', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger = createLogger('');
       
       expect(() => logger.info('test')).not.toThrow();
     });
 
     test('handles special characters in name', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger = createLogger('My.Component:Test');
       
       expect(() => logger.info('test')).not.toThrow();
@@ -258,7 +258,7 @@ describe('logger', () => {
     let logger;
 
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       logger = createLogger('TestLogger');
     });
 
@@ -287,7 +287,7 @@ describe('logger', () => {
 
   describe('Production safety', () => {
     test('does not expose sensitive info in production', () => {
-      process.env.NODE_ENV = 'production';
+      import.meta.env.MODE = 'production';
       const logger = createLogger('SecureLogger');
       
       // eslint-disable-next-line testing-library/no-debugging-utils -- exercises logger.debug, not Testing Library helpers.
@@ -298,7 +298,7 @@ describe('logger', () => {
     });
 
     test('critical errors still logged in production', () => {
-      process.env.NODE_ENV = 'production';
+      import.meta.env.MODE = 'production';
       const logger = createLogger('ProductionLogger');
       
       logger.error('Critical error', new Error('System failure'));
@@ -316,7 +316,7 @@ describe('logger', () => {
     });
 
     test('loggers do not interfere with each other', () => {
-      process.env.NODE_ENV = 'development';
+      import.meta.env.MODE = 'development';
       const logger1 = createLogger('Logger1');
       const logger2 = createLogger('Logger2');
       

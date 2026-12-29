@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { STORAGE_VERSION } from '../utils/constants';
 
 function dispatchDataToast(message, type = 'info', ttl = 3000) {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -43,7 +44,7 @@ export default function useAppDataManagement({
 }) {
   const exportData = useCallback(() => {
     const allData = {
-      version: '2.0',
+      version: STORAGE_VERSION,
       exportDate: new Date().toISOString(),
       saved,
       history,

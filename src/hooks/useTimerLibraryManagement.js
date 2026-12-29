@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { saveCustomTimer } from '../services/timerService';
+import { getTotalDurationSec } from '../utils/duration';
 
 const DEFAULT_TIMER_COLOR = '#3b82f6';
 const DEFAULT_TIMER_UNIT = 'min';
@@ -93,14 +94,8 @@ export default function useTimerLibraryManagement({
       return false;
     }
 
-    const totalMinutes = sequence.reduce((sum, timer) => {
-      const minutes = timer.unit === 'sec' ? timer.duration / 60 : timer.duration;
-      return sum + minutes;
-    }, 0);
-
-    const totalSeconds = sequence.reduce((sum, timer) => (
-      sum + (timer.unit === 'sec' ? timer.duration : timer.duration * 60)
-    ), 0);
+    const totalSeconds = getTotalDurationSec(sequence);
+    const totalMinutes = totalSeconds / 60;
 
     const roomMetadata = {
       isRoomCompatible: !!metadata.isRoomCompatible,

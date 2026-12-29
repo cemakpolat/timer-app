@@ -6,16 +6,16 @@ import {
   saveLocalMediaSourceHandle,
 } from '../services/localMediaLibraryService';
 
-jest.mock('../services/indexeddb', () => {
+vi.mock('../services/indexeddb', () => {
   const store = new Map();
 
   return {
-    saveFileBlob: jest.fn(async (id, value) => {
+    saveFileBlob: vi.fn(async (id, value) => {
       store.set(id, value);
       return value;
     }),
-    getFileBlob: jest.fn(async (id) => store.get(id) || null),
-    deleteFileBlob: jest.fn(async (id) => {
+    getFileBlob: vi.fn(async (id) => store.get(id) || null),
+    deleteFileBlob: vi.fn(async (id) => {
       store.delete(id);
       return undefined;
     }),
@@ -26,7 +26,7 @@ function createFileHandle(file) {
   return {
     kind: 'file',
     name: file.name,
-    getFile: jest.fn().mockResolvedValue(file),
+    getFile: vi.fn().mockResolvedValue(file),
   };
 }
 
@@ -36,15 +36,15 @@ function createDirectoryHandle(name, childEntries = {}) {
   return {
     kind: 'directory',
     name,
-    queryPermission: jest.fn().mockResolvedValue('granted'),
-    requestPermission: jest.fn().mockResolvedValue('granted'),
+    queryPermission: vi.fn().mockResolvedValue('granted'),
+    requestPermission: vi.fn().mockResolvedValue('granted'),
     async *entries() {
       for (const [entryName, entry] of Object.entries(entries)) {
         yield [entryName, entry];
       }
     },
-    getDirectoryHandle: jest.fn(async (entryName) => entries[entryName]),
-    getFileHandle: jest.fn(async (entryName) => entries[entryName]),
+    getDirectoryHandle: vi.fn(async (entryName) => entries[entryName]),
+    getFileHandle: vi.fn(async (entryName) => entries[entryName]),
   };
 }
 

@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Image as ImageIcon, Plus, Trash, ChevronLeft, Images, Film } from 'lucide-react';
+import { Database, Image as ImageIcon, ImageOff, Plus, Trash, Images, Film } from 'lucide-react';
 import SlideSetPanel from './SlideSetPanel';
 import BackgroundVideosPanel from './BackgroundVideosPanel';
 import MediaUploadsModal from '../shared/MediaUploadsModal';
 import { saveLocalMediaSourceHandle, supportsLocalMediaLibrary } from '../../services/localMediaLibraryService';
 import { createLocalFolderSource } from '../../services/remoteMediaSourcesService';
+import { handleTabListKeyDown, tabPanelProps, tabProps } from '../shared/tabs';
+import { SettingsBackButton } from '../header/headerShared';
+import { Button } from '../ui';
+import '../../styles/ff-views.css';
 
 function getOriginCopy(item = {}) {
   if (item.isBuiltIn || item.id === 'None') {
@@ -12,19 +16,11 @@ function getOriginCopy(item = {}) {
   }
 
   if (item.isLocal) {
-    return {
-      label: 'Folder',
-      background: 'rgba(250,204,21,0.88)',
-      color: '#111827',
-    };
+    return { label: 'Folder', tone: 'local' };
   }
 
   if (item.isRemote) {
-    return {
-      label: 'Cloud',
-      background: 'rgba(59,130,246,0.9)',
-      color: '#ffffff',
-    };
+    return { label: 'Cloud', tone: 'remote' };
   }
 
   return null;
@@ -453,25 +449,10 @@ export default function BackgroundImagesPanel({
     .filter((video) => video.id !== 'None' && !video.isRemote && !video.isLocal)
     .map((video) => ({ ...video, isStored: true }));
 
-  const tabStyle = (tab) => ({
-    flex: 1,
-    background: activeTab === tab ? theme.accent : 'transparent',
-    border: 'none',
-    borderRadius: theme.borderRadius,
-    padding: '7px 0',
-    color: activeTab === tab ? '#fff' : getTextOpacity(theme, 0.6),
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 600,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    transition: 'all 0.2s',
-  });
+  const tabClass = 'ff-view-tab';
 
   return (
-    <div style={{ width: '100%' }}>
+    <div className="ff-view">
       {uploadModalAssetType && (
         <MediaUploadsModal
           theme={theme}
@@ -490,54 +471,33 @@ export default function BackgroundImagesPanel({
         />
       )}
 
-      {/* Back Button */}
-      <button
-        onClick={onBack}
-        style={{
-          background: 'rgba(255,255,255,0.05)',
-          border: 'none',
-          borderRadius: theme.borderRadius,
-          padding: '10px 12px',
-          color: theme.text,
-          cursor: 'pointer',
-          fontSize: 13,
-          fontWeight: 500,
-          textAlign: 'left',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          transition: 'all 0.2s',
-          marginBottom: 12,
-          width: '100%'
-        }}
-        onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-        onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-      >
-        <ChevronLeft size={16} />
-        Back
-      </button>
+      <div className="ff-settings__header">
+        <SettingsBackButton theme={theme} onBack={onBack} />
+        <div className="ff-settings__title ff-settings__title--inline">Backgrounds</div>
+      </div>
 
       {/* Tabs: Images | Slide Sets | Videos */}
-      <div style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4, marginBottom: 14 }}>
-        <button style={tabStyle('images')} onClick={() => setActiveTab('images')}>
-          <ImageIcon size={13} /> Images
+      <div role="tablist" aria-label="Background type" onKeyDown={handleTabListKeyDown} className="ff-view-tabs">
+        <button {...tabProps('background', 'images', activeTab)} className={tabClass} onClick={() => setActiveTab('images')}>
+          <ImageIcon size={14} strokeWidth={1.75} aria-hidden="true" /> Images
         </button>
-        <button style={tabStyle('slidesets')} onClick={() => setActiveTab('slidesets')}>
-          <Images size={13} /> Slides
-          {activeSlideSetId && (
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Slideshow active" />
-          )}
+        <button {...tabProps('background', 'slidesets', activeTab)} className={tabClass} onClick={() => setActiveTab('slidesets')}>
+          <Images size={14} strokeWidth={1.75} aria-hidden="true" /> Slides
+          {activeSlideSetId && <span className="ff-view-tab__dot" title="Slideshow active" aria-hidden="true" />}
+          {activeSlideSetId && <span className="sr-only">(active)</span>}
         </button>
-        <button style={tabStyle('videos')} onClick={() => setActiveTab('videos')}>
-          <Film size={13} /> Video
+        <button {...tabProps('background', 'videos', activeTab)} className={tabClass} onClick={() => setActiveTab('videos')}>
+          <Film size={14} strokeWidth={1.75} aria-hidden="true" /> Video
           {selectedVideoId && selectedVideoId !== 'None' && (
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Video background active" />
+            <span className="ff-view-tab__dot" title="Video background active" aria-hidden="true" />
           )}
+          {selectedVideoId && selectedVideoId !== 'None' && <span className="sr-only">(active)</span>}
         </button>
       </div>
 
       {/* Videos tab */}
       {activeTab === 'videos' && (
+        <div {...tabPanelProps('background', 'videos')}>
         <BackgroundVideosPanel
           theme={theme}
           getTextOpacity={getTextOpacity}
@@ -582,10 +542,12 @@ export default function BackgroundImagesPanel({
           videoAudioEnabled={videoAudioEnabled}
           setVideoAudioEnabled={setVideoAudioEnabled}
         />
+        </div>
       )}
 
       {/* Slide Sets tab */}
       {activeTab === 'slidesets' && (
+        <div {...tabPanelProps('background', 'slidesets')}>
         <SlideSetPanel
           theme={theme}
           getTextOpacity={getTextOpacity}
@@ -608,283 +570,95 @@ export default function BackgroundImagesPanel({
           getBackgroundVideoUrl={getBackgroundVideoUrl}
           releaseBackgroundVideoUrl={releaseBackgroundVideoUrl}
         />
+        </div>
       )}
 
       {/* Images tab content below */}
-      {activeTab === 'images' && (<>
-
-      {/* Title and Add/Delete buttons */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: 12,
-        justifyContent: 'space-between'
-      }}>
-        <h3 style={{
-          fontSize: 14,
-          fontWeight: 600,
-          color: theme.text,
-          margin: 0,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8
-        }}>
-          <ImageIcon size={16} /> Background Images
-        </h3>
-
-        {/* Add and Delete buttons */}
-        <div style={{ display: 'flex', gap: 6 }}>
-          {/* Add Button */}
-          <button
-            type="button"
-            onClick={() => setUploadModalAssetType('image')}
-            style={{
-              background: theme.accent,
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '6px 10px',
-              color: '#fff',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              transition: 'all 0.2s'
-            }}
-            onMouseEnter={(e) => e.target.style.opacity = '0.8'}
-            onMouseLeave={(e) => e.target.style.opacity = '1'}
-            title="Open image uploads"
-            aria-label="Open image uploads"
-          >
-            <Plus size={14} />
-            Upload
-          </button>
-
-          {/* Delete Button */}
-          <button
-            onClick={handleDelete}
-            disabled={isDeleteDisabled}
-            style={{
-              background: isDeleteDisabled ? 'rgba(255,255,255,0.1)' : '#ef4444',
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '6px 10px',
-              color: '#fff',
-              cursor: isDeleteDisabled ? 'not-allowed' : 'pointer',
-              fontSize: 12,
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              transition: 'all 0.2s',
-              opacity: isDeleteDisabled ? 0.4 : 1
-            }}
-            onMouseEnter={(e) => !isDeleteDisabled && (e.target.style.opacity = '0.8')}
-            onMouseLeave={(e) => !isDeleteDisabled && (e.target.style.opacity = '1')}
-            title={isDeleteDisabled ? "Select a custom image to delete" : "Delete selected image"}
-          >
-            <Trash size={14} />
-            Delete
-          </button>
-        </div>
-      </div>
-
-      {/* Featured Image Preview */}
-      {featuredImage ? (
-        <div style={{
-          marginBottom: 12,
-          borderRadius: theme.borderRadius,
-          overflow: 'hidden',
-          border: `2px solid ${theme.accent}`,
-          background: 'rgba(0,0,0,0.2)'
-        }}>
-          <img
-            src={imageUrls[featuredImage.id]}
-            alt={`${featuredImage.name} preview`}
-            style={{
-              width: '100%',
-              height: '112px',
-              objectFit: 'cover'
-            }}
-          />
-          <div style={{
-            padding: '8px 10px',
-            background: 'rgba(0,0,0,0.3)',
-            color: theme.text,
-            fontSize: 11,
-            fontWeight: 500,
-            textAlign: 'center'
-          }}>
-            {featuredImage.name}
+      {activeTab === 'images' && (<div {...tabPanelProps('background', 'images')} className="ff-view">
+        <div className="ff-view__group-head">
+          <h3 className="ff-label">
+            <ImageIcon size={14} strokeWidth={1.75} aria-hidden="true" /> Background Images
+          </h3>
+          <div className="ff-view__actions">
+            <Button
+              size="sm"
+              icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+              onClick={() => setUploadModalAssetType('image')}
+              title="Open image uploads"
+              aria-label="Open image uploads"
+            >
+              Upload
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              icon={<Trash size={14} strokeWidth={1.75} aria-hidden="true" />}
+              onClick={handleDelete}
+              aria-label={isDeleteDisabled ? 'Delete image (select a custom image first)' : `Delete ${featuredImage?.name || 'selected image'}`}
+              disabled={isDeleteDisabled}
+              title={isDeleteDisabled ? 'Select a custom image to delete' : 'Delete selected image'}
+            >
+              Delete
+            </Button>
           </div>
         </div>
-      ) : (
-        <div style={{
-          marginBottom: 12,
-          borderRadius: theme.borderRadius,
-          border: `1px dashed ${getTextOpacity(theme, 0.2)}`,
-          background: 'rgba(0,0,0,0.12)',
-          padding: '22px 16px',
-          color: getTextOpacity(theme, 0.55),
-          textAlign: 'center',
-          fontSize: 12,
-          lineHeight: 1.5,
-        }}>
-          Select an image to feature it here.
-        </div>
-      )}
 
-      {/* Scrollable thumbnails */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(68px, 1fr))',
-        gap: 6,
-        maxHeight: '176px',
-        overflowY: 'auto',
-        paddingRight: 4,
-        alignContent: 'start'
-      }}>
-        {allImages.map(img => {
-          const originCopy = getOriginCopy(img);
-          const storageCopy = getStorageCopy(img);
+        {featuredImage ? (
+          <figure className="ff-view-preview">
+            <img src={imageUrls[featuredImage.id]} alt={`${featuredImage.name} preview`} />
+            <figcaption>{featuredImage.name}</figcaption>
+          </figure>
+        ) : (
+          <div className="ff-view-empty ff-view-empty--center">
+            <ImageIcon size={20} strokeWidth={1.75} aria-hidden="true" />
+            Select an image to feature it here.
+          </div>
+        )}
 
-          return (
-            <div
-              key={img.id}
-              onClick={() => handleSelectBackground(img.id)}
-              style={{
-                position: 'relative',
-                borderRadius: theme.borderRadius,
-                overflow: 'hidden',
-                cursor: 'pointer',
-                border: selectedBackgroundId === img.id ? `2px solid ${theme.accent}` : `1px solid ${getTextOpacity(theme, 0.1)}`,
-                background: img.id === 'None' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.2)',
-                transition: 'all 0.2s',
-                aspectRatio: '1'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = theme.accent;
-                e.currentTarget.style.boxShadow = `0 0 8px ${getTextOpacity(theme, 0.2)}`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = selectedBackgroundId === img.id ? theme.accent : getTextOpacity(theme, 0.1);
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-            >
-              {img.id === 'None' ? (
-                <div style={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexDirection: 'column',
-                  gap: 3
-                }}>
-                  <ImageIcon size={16} color={getTextOpacity(theme, 0.4)} />
-                  <div style={{
-                    fontSize: 9,
-                    color: getTextOpacity(theme, 0.4),
-                    fontWeight: 500,
-                    textAlign: 'center'
-                  }}>
+        <div role="group" aria-label="Background image choices" className="ff-option-grid ff-view__thumbs">
+          {allImages.map(img => {
+            const originCopy = getOriginCopy(img);
+            const storageCopy = getStorageCopy(img);
+
+            return (
+              <button
+                type="button"
+                key={img.id}
+                className="ff-option ff-view-thumb"
+                onClick={() => handleSelectBackground(img.id)}
+                aria-pressed={selectedBackgroundId === img.id}
+                aria-label={img.id === 'None' ? 'No background image' : [img.name, originCopy?.label, storageCopy?.title].filter(Boolean).join(', ')}
+              >
+                {img.id === 'None' ? (
+                  <span className="ff-view-thumb__center">
+                    <ImageOff size={18} strokeWidth={1.75} aria-hidden="true" />
                     None
-                  </div>
-                </div>
-              ) : imageUrls[img.id] ? (
-                <>
-                  {originCopy && (
-                    <div style={{
-                      position: 'absolute',
-                      top: 4,
-                      left: 4,
-                      zIndex: 1,
-                      padding: '1px 4px',
-                      borderRadius: 999,
-                      background: originCopy.background,
-                      color: originCopy.color,
-                      fontSize: 8,
-                      fontWeight: 700,
-                      textTransform: 'uppercase'
-                    }}>
-                      {originCopy.label}
-                    </div>
-                  )}
-                  {storageCopy && (
-                    <div style={{
-                      position: 'absolute',
-                      top: 4,
-                      right: 4,
-                      zIndex: 1,
-                      width: 18,
-                      height: 18,
-                      borderRadius: '50%',
-                      background: storageCopy.stored ? 'rgba(34,197,94,0.92)' : 'rgba(15,23,42,0.82)',
-                      color: storageCopy.stored ? '#052e16' : '#cbd5e1',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }} title={storageCopy.title}>
-                      <Database size={9} />
-                    </div>
-                  )}
-                  <img
-                    src={imageUrls[img.id]}
-                    alt={img.name}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover'
-                    }}
-                  />
-                  <div style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)',
-                    padding: '8px 5px 5px 5px',
-                    color: '#fff',
-                    fontSize: 9,
-                    fontWeight: 500,
-                    textAlign: 'center',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap'
-                  }}>
-                    {img.name}
-                  </div>
-                </>
-              ) : (
-                <div style={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 10,
-                  color: getTextOpacity(theme, 0.4)
-                }}>
-                  Loading...
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                  </span>
+                ) : imageUrls[img.id] ? (
+                  <>
+                    {originCopy && (
+                      <span className={`ff-view-thumb__origin ff-view-thumb__origin--${originCopy.tone}`}>{originCopy.label}</span>
+                    )}
+                    {storageCopy && (
+                      <span className={`ff-view-store${storageCopy.stored ? ' is-stored' : ''}`} title={storageCopy.title}>
+                        <Database size={10} strokeWidth={2} aria-hidden="true" />
+                      </span>
+                    )}
+                    <img src={imageUrls[img.id]} alt="" />
+                    <span className="ff-view-thumb__name">{img.name}</span>
+                  </>
+                ) : (
+                  <span className="ff-view-thumb__center">Loading...</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Help text */}
-      <div style={{
-        fontSize: 11,
-        color: getTextOpacity(theme, 0.4),
-        marginTop: 12,
-        lineHeight: 1.4
-      }}>
-        Click an image to select it as your background. Uploads stay on this device. Remote images are validated before they appear here.
-      </div>
-      </>)}
+        <p className="ff-hint">
+          Click an image to select it as your background. Uploads stay on this device. Remote images are validated before they appear here.
+        </p>
+      </div>)}
     </div>
   );
 }

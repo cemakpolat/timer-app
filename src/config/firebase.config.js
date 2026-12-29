@@ -1,31 +1,8 @@
 /**
  * Firebase Configuration
  *
- * SETUP INSTRUCTIONS:
- * 1. Go to https://console.firebase.google.com/
- * 2. Create a new project (or use existing)
- * 3. Add a Web app to your project
- * 4. Copy the firebaseConfig object here
- * 5. Enable Realtime Database in Firebase Console
- * 6. Set database rules to allow read/write (see below)
- *
- * SECURITY RULES (for Realtime Database):
- * {
- *   "rules": {
- *     "presence": {
- *       ".read": true,
- *       "$userId": {
- *         ".write": "auth != null"
- *       }
- *     },
- *     "focusRooms": {
- *       ".read": true,
- *       "$roomId": {
- *         ".write": "auth != null"
- *       }
- *     }
- *   }
- * }
+ * Setup and the Realtime Database security rules are described in docs/FIREBASE.md.
+ * The rules themselves live in infrastructure/database-rules.json.
  */
 
 /**
@@ -41,17 +18,25 @@
  * - REACT_APP_FIREBASE_APP_ID
  */
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
-  databaseURL: process.env.REACT_APP_FIREBASE_DATABASE_URL,
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.REACT_APP_FIREBASE_APP_ID
+  apiKey: import.meta.env.REACT_APP_FIREBASE_API_KEY,
+  authDomain: import.meta.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+  databaseURL: import.meta.env.REACT_APP_FIREBASE_DATABASE_URL,
+  projectId: import.meta.env.REACT_APP_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.REACT_APP_FIREBASE_APP_ID
 };
 
 // Room removal delay in seconds after timer end (can be overridden via env var)
-firebaseConfig.roomRemovalDelaySec = parseInt(process.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
+firebaseConfig.roomRemovalDelaySec = parseInt(import.meta.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
+
+// Local Firebase emulators (used by the end-to-end tests). Hosts are "host:port".
+firebaseConfig.emulators = import.meta.env.REACT_APP_USE_FIREBASE_EMULATOR === 'true'
+  ? {
+      database: import.meta.env.REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000',
+      auth: import.meta.env.REACT_APP_FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'
+    }
+  : null;
 
 // Enable/disable Firebase features
 export const FIREBASE_FEATURES = {

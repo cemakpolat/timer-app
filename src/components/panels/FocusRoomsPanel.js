@@ -1,33 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { Users, Plus, Clock, Calendar, Play, Send, Search, X, LogOut, Settings, Share2, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Users, Plus, Clock, Calendar, CalendarClock, CalendarPlus, Download, Link2, FileText, Lightbulb, Timer, Hand, Play, Send, Search, X, LogOut, Settings, Share2, Trash2 } from 'lucide-react';
 import { CompactTimerVisualization, MinimalTimerVisualization, CardStackTimerVisualization, TimelineTimerVisualization } from '../TimerVisualizations';
 import { useToast } from '../../context/ToastContext';
 import RoomSettingsModal from '../FocusRooms/RoomSettingsModal';
 import RoomExpirationModal from '../FocusRooms/RoomExpirationModal';
 import RealtimeServiceFactory from '../../services/RealtimeServiceFactory';
-
-// Utility function to get contrasting text color
-const getContrastColor = (bgColor) => {
-  const hex = bgColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16) / 255;
-  const g = parseInt(hex.substr(2, 2), 16) / 255;
-  const b = parseInt(hex.substr(4, 2), 16) / 255;
-  const [rs, gs, bs] = [r, g, b].map(c =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-  );
-  const luminance = 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-  return luminance > 0.5 ? '#000000' : '#ffffff';
-};
-
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import { announce } from '../LiveRegion';
+import { Button, Card, Chip, IconButton, Modal, SectionHeader } from '../ui';
+import '../../styles/ff-rooms.css';
+import { useDesign } from '../../design/DesignContext';
 
 /**
  * FocusRoomsPanel Component
@@ -97,7 +78,6 @@ function FocusRoomsPanel({
   formatTime,
   getParticipantCount,
   isRoomFull,
-  activeBackground,
   timerVisualization,
   sequence: externalSequence = [],
   mode,
@@ -114,7 +94,9 @@ function FocusRoomsPanel({
   React.useEffect(() => {
     // (Log removed for production cleanliness)
   }, [sequence]);
+  const { label } = useDesign();
   const { showToast } = useToast();
+  const isRoomOwner = !!currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [timeTrigger, setTimeTrigger] = useState(0); // Used to trigger re-renders when scheduled times arrive
@@ -124,6 +106,56 @@ function FocusRoomsPanel({
     // This condition is always true but uses the timeTrigger variable
   }
   const sortBy = 'participants'; // Default sort by participants
+
+  const closeCalendarExport = useCallback(() => setCalendarExportRoom(null), [setCalendarExportRoom]);
+
+  const handleStartRoomTimer = () => {
+    // Try all sources for composite steps
+    let compositeSteps = [];
+    if (sequence && sequence.length > 0) {
+      compositeSteps = sequence;
+    } else if (currentRoom.compositeTimer?.steps && currentRoom.compositeTimer.steps.length > 0) {
+      compositeSteps = currentRoom.compositeTimer.steps;
+    } else if (currentRoom.compositeTimer?.exercises && currentRoom.compositeTimer.exercises.length > 0) {
+      compositeSteps = currentRoom.compositeTimer.exercises;
+    }
+    if (compositeSteps.length > 0) {
+      const firstDuration = compositeSteps[0].unit === 'sec' || compositeSteps[0].unit === 'seconds'
+        ? compositeSteps[0].duration
+        : compositeSteps[0].duration * 60;
+      startRoomTimer(firstDuration, 'composite', { steps: compositeSteps, currentStep: currentStep || 0 });
+    } else {
+      startRoomTimer(currentRoom.duration);
+    }
+  };
+
+  // Move focus to the room/list heading when the view switches and the activating button disappeared
+  const roomHeadingRef = useRef(null);
+  const listHeadingRef = useRef(null);
+  const currentRoomId = currentRoom?.id || null;
+  const previousRoomIdRef = useRef(currentRoomId);
+  useEffect(() => {
+    if (previousRoomIdRef.current === currentRoomId) return;
+    previousRoomIdRef.current = currentRoomId;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const heading = currentRoomId ? roomHeadingRef.current : listHeadingRef.current;
+    heading?.focus();
+  }, [currentRoomId]);
+
+  // Announce people joining/leaving the current room (not the initial count)
+  const participantCount = currentRoom ? getParticipantCount(currentRoom) : null;
+  const previousCountRef = useRef({ roomId: currentRoomId, count: participantCount });
+  useEffect(() => {
+    const previous = previousCountRef.current;
+    previousCountRef.current = { roomId: currentRoomId, count: participantCount };
+    if (!currentRoomId || previous.roomId !== currentRoomId || previous.count == null || participantCount == null) return;
+    if (participantCount > previous.count) {
+      announce(`Someone joined the room. ${participantCount} participants.`);
+    } else if (participantCount < previous.count) {
+      announce(`Someone left the room. ${participantCount} participant${participantCount === 1 ? '' : 's'}.`);
+    }
+  }, [currentRoomId, participantCount]);
 
   // Check for scheduled rooms becoming available every minute
   useEffect(() => {
@@ -171,232 +203,123 @@ function FocusRoomsPanel({
       {!currentRoom ? (
         <>
           {/* Room List */}
-          <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{ fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Users size={18} /> Focus Rooms
-              </h2>
-              <button
-                onClick={() => setShowCreateRoomModal?.(true)}
-                style={{
-                  background: theme.accent,
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '8px 16px',
-                  color: getContrastColor(theme.accent),
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  display: 'flex',
-                  gap: 6,
-                  alignItems: 'center'
-                }}
-              >
-                <Plus size={16} /> Create Room
-              </button>
-            </div>
+          <Card style={{ marginBottom: 24 }}>
+            <SectionHeader
+              headingRef={listHeadingRef}
+              icon={<Users size={18} aria-hidden="true" />}
+              title={label('rooms.heading')}
+              actions={(
+                <Button size="sm" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setShowCreateRoomModal?.(true)}>
+                  {label('rooms.create')}
+                </Button>
+              )}
+            />
 
-            {/* Search and Filter Bar */}
-            <div style={{ marginBottom: 24 }}>
-              {/* Search Input */}
-              <div style={{ position: 'relative', marginBottom: 16 }}>
-                <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)' }} />
+            <div style={{ display: 'grid', gap: 12, marginBottom: 20 }}>
+              <div className="ff-input-icon">
+                <Search size={16} aria-hidden="true" />
                 <input
-                  type="text"
-                  placeholder="Search rooms by name or description..."
+                  type="search"
+                  className="ff-input"
+                  aria-label="Search rooms"
+                  placeholder={label('rooms.searchPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    width: '100%',
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: theme.borderRadius,
-                    padding: '12px 12px 12px 40px',
-                    color: theme.text,
-                    fontSize: 14,
-                    outline: 'none'
-                  }}
+                  style={searchTerm ? { paddingRight: 44 } : undefined}
                 />
                 {searchTerm && (
-                  <button
+                  <IconButton
+                    label="Clear search"
                     onClick={() => setSearchTerm('')}
-                    style={{
-                      position: 'absolute',
-                      right: 12,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      color: 'rgba(255,255,255,0.5)',
-                      cursor: 'pointer',
-                      padding: 4
-                    }}
+                    style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)' }}
                   >
-                    <X size={16} />
-                  </button>
+                    <X size={16} aria-hidden="true" />
+                  </IconButton>
                 )}
               </div>
 
-              {/* Tag Filters */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                  {ROOM_TAGS.map(tag => {
-                    const isSelected = selectedTags.includes(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedTags(selectedTags.filter(t => t !== tag.id));
-                          } else {
-                            setSelectedTags([...selectedTags, tag.id]);
-                          }
-                        }}
-                        style={{
-                          background: isSelected ? tag.color + '20' : 'transparent',
-                          border: `1px solid ${isSelected ? tag.color : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
-                          borderRadius: 9999,
-                          padding: '2px 8px',
-                          color: isSelected ? '#000' : theme.text,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          transition: 'all 0.15s'
-                        }}
-                      >
-                        {tag.label}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div role="group" aria-label="Filter rooms by category" className="ff-chip-row">
+                {ROOM_TAGS.map(tag => {
+                  const isSelected = selectedTags.includes(tag.id);
+                  return (
+                    <Chip
+                      key={tag.id}
+                      pressed={isSelected}
+                      onClick={() => setSelectedTags(isSelected ? selectedTags.filter(t => t !== tag.id) : [...selectedTags, tag.id])}
+                    >
+                      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: tag.color, flexShrink: 0 }} />
+                      {tag.label}
+                    </Chip>
+                  );
+                })}
               </div>
 
-              {/* Room Count */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
-                  {filteredRooms.length} room{filteredRooms.length !== 1 ? 's' : ''} found
-                </span>
-              </div>
+              <span role="status" className="ff-muted" style={{ fontSize: 'var(--ff-text-sm)' }}>
+                {filteredRooms.length} room{filteredRooms.length !== 1 ? 's' : ''} found
+              </span>
             </div>
 
             {roomsLoading && rooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>
+              <div className="ff-muted" style={{ textAlign: 'center', padding: 40 }}>
                 Loading rooms...
               </div>
             ) : roomsLoading && rooms.length > 0 ? (
-              <div style={{ textAlign: 'center', padding: 12, color: 'rgba(255,255,255,0.5)' }}>
+              <div className="ff-muted" style={{ textAlign: 'center', padding: 12 }}>
                 Updating rooms...
               </div>
             ) : filteredRooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>
+              <div className="ff-muted" style={{ textAlign: 'center', padding: 40 }}>
                 {rooms.length === 0 ? 'No active rooms. Create one to get started!' : 'No rooms match your search criteria.'}
               </div>
             ) : (
-              <div style={{ 
-                display: 'grid', 
-                gap: 12,
-                maxHeight: '500px',
-                overflowY: 'auto',
-                paddingRight: 4
-              }}>
-                {filteredRooms.map(room => (
-                  <div
-                    key={room.id}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      borderRadius: theme.borderRadius,
-                      padding: 20,
-                      border: `1px solid rgba(255,255,255,0.1)`,
-                      transition: 'all 0.3s'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 12 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ul aria-label="Available rooms" className="ff-list">
+                {filteredRooms.map(room => {
+                  const notReady = Boolean(room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor);
+                  const full = isRoomFull(room);
+                  const joinText = full ? 'Full' : notReady ? 'Not Ready' : label('rooms.join');
+                  return (
+                    <li key={room.id} className="ff-list-item ff-room-item room-card">
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <h3 style={{ fontSize: 'var(--ff-text-lg)', fontWeight: 650, margin: '0 0 6px', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
                           {room.name}
                           {room.status === 'scheduled' && (
-                            <span style={{ fontSize: 12, background: 'rgba(255,193,7,0.2)', color: '#ffc107', padding: '2px 8px', borderRadius: theme.borderRadius, fontWeight: 500 }}>
-                              📅 Scheduled
+                            <span style={{ fontSize: 11, background: 'rgba(255,193,7,0.18)', color: '#ffc107', padding: '2px 8px', borderRadius: 999, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <CalendarClock size={12} strokeWidth={1.75} aria-hidden="true" /> Scheduled
                             </span>
                           )}
-                        </div>
-                        <div style={{ display: 'flex', gap: 16, fontSize: 13, color: getTextOpacity(theme, 0.6), flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <Users size={14} />
+                        </h3>
+                        <div className="ff-meta">
+                          <span aria-label={`${getParticipantCount(room)} of ${room.maxParticipants} participants`} role="img">
+                            <Users size={14} aria-hidden="true" />
                             {getParticipantCount(room)}/{room.maxParticipants}
-                          </div>
+                          </span>
                           {room.status === 'scheduled' && room.scheduledFor ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <Clock size={14} />
+                            <span>
+                              <Clock size={14} aria-hidden="true" />
                               Available: {new Date(room.scheduledFor).toLocaleString()}
-                            </div>
+                            </span>
                           ) : room.timer ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <Clock size={14} />
+                            <span>
+                              <Clock size={14} aria-hidden="true" />
                               {formatTime(Math.max(0, Math.floor((room.timer.endsAt - Date.now()) / 1000)))} remaining
-                            </div>
+                            </span>
                           ) : null}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 8 }}>
+                      <div className="ff-room-item__actions">
                         {room.status === 'scheduled' && room.scheduledFor ? (
-                          <button
-                            onClick={() => setCalendarExportRoom(room)}
-                            style={{
-                              background: 'rgba(34,197,94,0.2)',
-                              border: '1px solid rgba(34,197,94,0.5)',
-                              borderRadius: theme.borderRadius,
-                              padding: '8px',
-                              color: '#22c55e',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              transition: 'all 0.2s'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.target.style.background = 'rgba(34,197,94,0.3)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.target.style.background = 'rgba(34,197,94,0.2)';
-                            }}
-                            title="Export room to calendar"
-                          >
-                            <Calendar size={16} />
-                          </button>
+                          <IconButton tone="success" label={`Export ${room.name} to calendar`} onClick={() => setCalendarExportRoom(room)}>
+                            <Calendar size={16} aria-hidden="true" />
+                          </IconButton>
                         ) : (
-                          <button
-                            onClick={() => handleShareRoomLink(room)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              borderRadius: theme.borderRadius,
-                              padding: 8,
-                              color: theme.accent,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              transition: 'all 0.2s'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = `${theme.accent}20`;
-                              e.currentTarget.style.transform = 'scale(1.05)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = 'transparent';
-                              e.currentTarget.style.transform = 'scale(1)';
-                            }}
-                            title="Share room link"
-                          >
-                            <Share2 size={16} />
-                          </button>
+                          <IconButton tone="accent" label={`Share link to ${room.name}`} onClick={() => handleShareRoomLink(room)}>
+                            <Share2 size={16} aria-hidden="true" />
+                          </IconButton>
                         )}
                         {RealtimeServiceFactory.getServiceSafe()?.currentUserId === room.createdBy && (
-                          <button
+                          <IconButton
+                            tone="danger"
+                            label={`Delete ${room.name}`}
                             onClick={async () => {
                               try {
                                 await deleteRoom(room.id);
@@ -406,85 +329,47 @@ function FocusRoomsPanel({
                                 showToast(msg, 'error', 5000);
                               }
                             }}
-                            style={{
-                              background: 'rgba(239,68,68,0.2)',
-                              border: '1px solid rgba(239,68,68,0.5)',
-                              borderRadius: theme.borderRadius,
-                              padding: '8px',
-                              color: '#ef4444',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              transition: 'all 0.2s'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.target.style.background = 'rgba(239,68,68,0.3)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.target.style.background = 'rgba(239,68,68,0.2)';
-                            }}
-                            title="Delete room (owner only)"
                           >
-                            <Trash2 size={16} />
-                          </button>
+                            <Trash2 size={16} aria-hidden="true" />
+                          </IconButton>
                         )}
-                        <button
+                        <Button
+                          size="sm"
+                          variant={full || notReady ? 'secondary' : 'primary'}
                           onClick={() => handleJoinRoom(room.id)}
-                          disabled={isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)}
-                          style={{
-                            background: (isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)) ? `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)` : theme.accent,
-                            border: 'none',
-                            borderRadius: theme.borderRadius,
-                            padding: '10px 20px',
-                            color: (isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)) ? theme.text : getContrastColor(theme.accent),
-                            cursor: (isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)) ? 'not-allowed' : 'pointer',
-                            fontSize: 14,
-                            fontWeight: 600,
-                            opacity: (isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)) ? 0.5 : 1
-                          }}
+                          aria-label={`${full ? 'Full' : notReady ? 'Not ready' : 'Join'}: ${room.name}`}
+                          disabled={full || notReady}
                         >
-                          {isRoomFull(room) ? 'Full' : (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor) ? 'Not Ready' : 'Join'}
-                        </button>
+                          {joinText}
+                        </Button>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </div>
+          </Card>
         </>
       ) : (
         <>
           {/* Active Room View */}
-          <div style={{ background: activeBackground || theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 18, margin: 0 }}>{currentRoom.name}</h2>
-                <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.6) }}>
+          <Card className="ff-room-view">
+            <div className="ff-room-view__header">
+              <div style={{ minWidth: 0 }}>
+                <h2 ref={roomHeadingRef} tabIndex={-1} className="ff-room-view__title ff-heading">{currentRoom.name}</h2>
+                <div className="ff-hint">
                   Host: {currentRoom.creatorName || currentRoom.createdBy}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <button
-                  onClick={leaveRoom}
-                  style={{
-                    background: `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '8px',
-                    color: theme.text,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                  title="Leave Room"
-                >
-                  <LogOut size={16} />
-                </button>
-                {currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy && (
-                  <button
+              <div className="ff-room-view__actions">
+                <IconButton label="Leave Room" className="ff-icon-btn--boxed" onClick={leaveRoom}>
+                  <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
+                {isRoomOwner && (
+                  <IconButton
+                    label="Delete Room"
+                    tone="danger"
+                    className="ff-icon-btn--boxed"
                     onClick={async () => {
                       try {
                         await deleteRoom(currentRoom.id);
@@ -495,215 +380,111 @@ function FocusRoomsPanel({
                         showToast(msg, 'error', 5000);
                       }
                     }}
-                    style={{
-                      background: '#ef4444',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px',
-                      color: 'white',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                    title="Delete Room"
                   >
-                    <Trash2 size={16} />
-                  </button>
+                    <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
                 )}
-                {currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy && (
-                  <button
-                    onClick={() => setShowRoomSettings(true)}
-                    style={{
-                      background: 'rgba(255,255,255,0.06)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                    title="Room Settings"
-                  >
-                    <Settings size={16} />
-                  </button>
+                {isRoomOwner && (
+                  <IconButton label="Room Settings" className="ff-icon-btn--boxed" aria-haspopup="dialog" onClick={() => setShowRoomSettings(true)}>
+                    <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
                 )}
-                <button
-                  onClick={() => handleShareRoomLink(currentRoom)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: 8,
-                    color: theme.accent,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = `${theme.accent}20`;
-                    e.currentTarget.style.transform = 'scale(1.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.transform = 'scale(1)';
-                  }}
-                  title="Share Room Link"
-                >
-                  <Share2 size={16} />
-                </button>
+                <IconButton label="Share Room Link" tone="accent" className="ff-icon-btn--boxed" onClick={() => handleShareRoomLink(currentRoom)}>
+                  <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
                 {currentRoom.scheduledFor && (
-                  <button
-                    onClick={() => setCalendarExportRoom(currentRoom)}
-                    style={{
-                      background: 'rgba(34,197,94,0.2)',
-                      border: '1px solid rgba(34,197,94,0.5)',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px',
-                      color: '#22c55e',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'all 0.2s'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.target.style.background = 'rgba(34,197,94,0.3)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.background = 'rgba(34,197,94,0.2)';
-                    }}
-                    title="Export to Calendar"
-                  >
-                    <Calendar size={16} />
-                  </button>
+                  <IconButton label="Export to Calendar" tone="success" className="ff-icon-btn--boxed" aria-haspopup="dialog" onClick={() => setCalendarExportRoom(currentRoom)}>
+                    <Calendar size={16} strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
                 )}
-                {!currentRoom.timer && (
-                  <button
-                    onClick={() => {
-                      // (Logs removed for production cleanliness)
-                      // Try all sources for composite steps
-                      let compositeSteps = [];
-                      if (sequence && sequence.length > 0) {
-                        compositeSteps = sequence;
-                      } else if (currentRoom.compositeTimer?.steps && currentRoom.compositeTimer.steps.length > 0) {
-                        compositeSteps = currentRoom.compositeTimer.steps;
-                      } else if (currentRoom.compositeTimer?.exercises && currentRoom.compositeTimer.exercises.length > 0) {
-                        compositeSteps = currentRoom.compositeTimer.exercises;
-                      }
-                      if (compositeSteps.length > 0) {
-                        const firstDuration = compositeSteps[0].unit === 'sec' || compositeSteps[0].unit === 'seconds'
-                          ? compositeSteps[0].duration
-                          : compositeSteps[0].duration * 60;
-                        // (Log removed for production cleanliness)
-                        startRoomTimer(firstDuration, 'composite', { steps: compositeSteps, currentStep: currentStep || 0 });
-                      } else {
-                        // (Log removed for production cleanliness)
-                        startRoomTimer(currentRoom.duration);
-                      }
-                    }}
-                    style={{
-                      background: theme.accent,
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '8px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      fontSize: 14,
-                      fontWeight: 600
-                    }}
+                {!currentRoom.timer && !isRoomOwner && (
+                  <span className="ff-hint">Waiting for the host to start</span>
+                )}
+                {!currentRoom.timer && isRoomOwner && (
+                  <Button
+                    size="sm"
+                    onClick={handleStartRoomTimer}
                     title={`Start ${currentRoom.timerType === 'composite' ? 'Sequence' : 'Timer'}`}
+                    aria-label={`Start ${currentRoom.timerType === 'composite' ? 'Sequence' : 'Timer'}`}
+                    icon={<Play size={16} strokeWidth={1.75} aria-hidden="true" />}
                   >
-                    <Play size={16} />
-                  </button>
+                    Start
+                  </Button>
                 )}
-
               </div>
             </div>
 
             {/* Participants */}
-            <div style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <section aria-labelledby="room-participants-heading" className="ff-room-view__section">
+              <h3 id="room-participants-heading" className="ff-section__title ff-room-view__section-title">
                 Participants ({getParticipantCount(currentRoom)}/{currentRoom.maxParticipants})
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              </h3>
+              <ul className="ff-room-people">
                 {Object.entries(currentRoom.participants || {}).map(([userId, participant]) => (
-                  <div
-                    key={userId}
-                    style={{
-                      background: `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
-                      borderRadius: theme.borderRadius,
-                      padding: '6px 12px',
-                      fontSize: 13,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                  >
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent }} />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <img 
-                        src={participant.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(userId)}`}
-                        alt={participant.displayName}
-                        style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }}
-                      />
-                      <div>{participant.displayName}</div>
-                    </div>
-                  </div>
+                  <li key={userId} className="ff-room-person">
+                    <img
+                      src={participant.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(userId)}`}
+                      alt=""
+                      className="ff-room-avatar"
+                    />
+                    <span>{participant.displayName}</span>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
 
             {/* Room Timer */}
             {currentRoom.timer && (
               <div
                 key={`timer-${currentRoom.currentStep}-${currentRoom.timerType}`}
-                style={{ background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 24, marginBottom: 24, textAlign: 'center', position: 'relative' }}
+                className="ff-room-timer"
               >
                 {(() => {
-                  // (Log removed for production cleanliness)
-                  const remainingTime = Math.max(0, Math.floor((currentRoom.timer.endsAt - Date.now()) / 1000));
-                  const totalTime = currentRoom.timerType === 'composite' ? 
-                    (currentRoom.compositeTimer?.steps?.[currentRoom.currentStep || 0]?.duration || 
-                     currentRoom.compositeTimer?.exercises?.[currentRoom.currentStep || 0]?.duration || 0) : 
+                  // stepEndsAt/stepDurationSec are derived per client for composite rooms (useFocusRoom)
+                  const remainingTime = Math.max(0, Math.floor(((currentRoom.timer.stepEndsAt || currentRoom.timer.endsAt) - Date.now()) / 1000));
+                  const totalTime = currentRoom.timerType === 'composite' ?
+                    (currentRoom.timer.stepDurationSec || currentRoom.compositeTimer?.steps?.[currentRoom.currentStep || 0]?.duration ||
+                     currentRoom.compositeTimer?.exercises?.[currentRoom.currentStep || 0]?.duration || 0) :
                     currentRoom.timer.duration;
                   const compositeItems = currentRoom.compositeTimer?.steps || currentRoom.compositeTimer?.exercises || [];
                   const itemType = currentRoom.compositeTimer?.steps ? 'steps' : 'exercises';
+                  const activeStep = currentRoom.currentStep || 0;
                   if (timerVisualization === 'default') {
                     return (
-                      <div style={{ display: 'flex', gap: 32, alignItems: 'stretch', flexDirection: 'row', minHeight: '200px' }}>
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                          {currentRoom.timerType === 'composite' && compositeItems.length > 0 && (
-                            <div style={{ position: 'absolute', left: 24, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 0 }}>
-                              {compositeItems.map((item, idx) => (
-                                <React.Fragment key={idx}>
-                                  <div style={{ width: idx === (currentRoom.currentStep || 0) ? 12 : 8, height: idx === (currentRoom.currentStep || 0) ? 12 : 8, borderRadius: theme.borderRadius, background: idx === (currentRoom.currentStep || 0) ? item.color : idx < (currentRoom.currentStep || 0) ? 'rgba(255,255,255,0.3)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`, border: idx === (currentRoom.currentStep || 0) ? `2px solid ${item.color}40` : 'none', transition: 'all 0.3s', boxShadow: idx === (currentRoom.currentStep || 0) ? `0 0 15px ${item.color}60` : 'none', margin: '0 auto' }} />
-                                  {idx < compositeItems.length - 1 && <div style={{ width: 2, height: 12, background: idx < (currentRoom.currentStep || 0) ? 'rgba(255,255,255,0.3)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`, margin: '0 auto' }} />}
-                                </React.Fragment>
-                              ))}
-                            </div>
-                          )}
-                          {currentRoom.timerType === 'composite' && compositeItems.length > 0 && (
-                            <div style={{ position: 'absolute', right: 24, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 100 }}>
-                              {compositeItems.map((item, idx) => (
-                                <div key={idx} style={{ fontSize: 10, color: idx === (currentRoom.currentStep || 0) ? item.color : idx < (currentRoom.currentStep || 0) ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.2)', fontWeight: idx === (currentRoom.currentStep || 0) ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
-                              ))}
-                            </div>
-                          )}
-                          <div style={{ fontSize: 72, fontWeight: 300, color: theme.accent, marginBottom: 8 }}>
-                            {formatTime(remainingTime)}
+                      <div className="ff-room-timer__default">
+                        {currentRoom.timerType === 'composite' && compositeItems.length > 0 && (
+                          <div className="ff-room-timer__dots" aria-hidden="true">
+                            {compositeItems.map((item, idx) => (
+                              <React.Fragment key={idx}>
+                                <span
+                                  className={`ff-room-timer__dot${idx === activeStep ? ' is-active' : idx < activeStep ? ' is-done' : ''}`}
+                                  style={idx === activeStep && item.color ? { background: item.color, boxShadow: `0 0 12px ${item.color}` } : undefined}
+                                />
+                                {idx < compositeItems.length - 1 && (
+                                  <span className={`ff-room-timer__line${idx < activeStep ? ' is-done' : ''}`} />
+                                )}
+                              </React.Fragment>
+                            ))}
                           </div>
-                          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>
-                            {currentRoom.timerType === 'composite' ? `${itemType === 'steps' ? 'Step' : 'Exercise'} ${(currentRoom.currentStep || 0) + 1} of ${compositeItems.length}` : 'Time Remaining'}
-                          </div>
+                        )}
+                        {currentRoom.timerType === 'composite' && compositeItems.length > 0 && (
+                          <ol className="ff-room-timer__steps" aria-label="Steps">
+                            {compositeItems.map((item, idx) => (
+                              <li
+                                key={idx}
+                                className={idx === activeStep ? 'is-active' : idx < activeStep ? 'is-done' : undefined}
+                                aria-current={idx === activeStep ? 'step' : undefined}
+                              >
+                                {item.name}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                        <div className="ff-room-timer__time">
+                          {formatTime(remainingTime)}
+                        </div>
+                        <div className="ff-room-timer__label">
+                          {currentRoom.timerType === 'composite' ? `${itemType === 'steps' ? 'Step' : 'Exercise'} ${activeStep + 1} of ${compositeItems.length}` : 'Time Remaining'}
                         </div>
                       </div>
                     );
@@ -718,7 +499,7 @@ function FocusRoomsPanel({
                         time={remainingTime}
                         totalTime={totalTime}
                         sequence={currentRoom.timerType === 'composite' ? compositeItems : null}
-                        currentStep={currentRoom.timerType === 'composite' ? currentRoom.currentStep || 0 : null}
+                        currentStep={currentRoom.timerType === 'composite' ? activeStep : null}
                         mode={currentRoom.timerType === 'composite' ? 'sequence' : 'timer'}
                         theme={theme}
                         isRunning={true}
@@ -734,16 +515,6 @@ function FocusRoomsPanel({
               </div>
             )}
 
-            {showRoomSettings && currentRoom && (
-              <RoomSettingsModal
-                theme={theme}
-                room={currentRoom}
-                onClose={() => setShowRoomSettings(false)}
-                onSave={handleSaveRoomSettings}
-                customMusicFiles={customMusicFiles}
-              />
-            )}
-
             <RoomExpirationModal
               isOpen={showRoomExpirationModal}
               roomId={currentRoom?.id}
@@ -756,65 +527,41 @@ function FocusRoomsPanel({
 
             {/* Timer Info */}
             {!currentRoom.timer && currentRoom.timerType === 'composite' && currentRoom.compositeTimer && (
-              <div style={{ marginBottom: 24, textAlign: 'center', fontSize: 13, color: getTextOpacity(theme, 0.6) }}>
+              <p className="ff-hint ff-room-view__section" style={{ textAlign: 'center' }}>
                 {currentRoom.compositeTimer.steps.length} steps • {Math.floor(currentRoom.duration / 60)} min total
-              </div>
+              </p>
             )}
 
             {/* Chat */}
-            <div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <section aria-labelledby="room-chat-heading">
+              <h3 id="room-chat-heading" className="ff-section__title ff-room-view__section-title">
                 Chat
-              </div>
+              </h3>
               <div
-                style={{
-                  background: 'rgba(255,255,255,0.03)',
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  marginBottom: 12,
-                  maxHeight: 300,
-                  overflowY: 'auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 12
-                }}
+                role="log"
+                aria-label="Chat messages"
+                tabIndex={0}
+                className="ff-room-chat-log"
               >
                 {messages.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.4)', fontSize: 13 }}>
-                    No messages yet. Say hi! 👋
+                  <div className="ff-muted" style={{ textAlign: 'center', padding: 20, fontSize: 'var(--ff-text-sm)' }}>
+                    No messages yet. Say hi! <Hand size={14} strokeWidth={1.75} aria-hidden="true" />
                   </div>
                 ) : (
                   messages.map((msg) => {
                     const participant = currentRoom.participants?.[msg.userId];
                     const isMe = msg.userId === RealtimeServiceFactory.getServiceSafe()?.currentUserId;
                     return (
-                      <div
-                        key={msg.id}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: isMe ? 'flex-end' : 'flex-start'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <img 
+                      <div key={msg.id} className={`ff-room-msg${isMe ? ' ff-room-msg--me' : ''}`}>
+                        <div className="ff-room-msg__author">
+                          <img
                             src={participant?.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(msg.userId)}`}
-                            alt={participant?.displayName || 'Unknown'}
-                            style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover' }}
+                            alt=""
+                            className="ff-room-avatar ff-room-avatar--sm"
                           />
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>
-                            {participant?.displayName || 'Unknown'}
-                          </div>
+                          {participant?.displayName || 'Unknown'}
                         </div>
-                        <div
-                          style={{
-                            background: isMe ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
-                            borderRadius: theme.borderRadius,
-                            padding: '8px 12px',
-                            maxWidth: '70%',
-                            wordBreak: 'break-word'
-                          }}
-                        >
+                        <div className="ff-room-msg__bubble">
                           {msg.text}
                         </div>
                       </div>
@@ -822,197 +569,105 @@ function FocusRoomsPanel({
                   })
                 )}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="ff-room-chat-form">
                 <input
                   ref={chatInputRef}
                   type="text"
+                  className="ff-input"
+                  maxLength={500}
                   placeholder="Type a message..."
+                  aria-label="Chat message"
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && e.target.value.trim()) {
                       sendMessage(e.target.value);
                       e.target.value = '';
                     }
                   }}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    color: theme.text,
-                    fontSize: 14
-                  }}
                 />
-                <button
+                <IconButton
+                  label="Send message"
+                  className="ff-icon-btn--filled ff-icon-btn--lg"
                   onClick={() => {
                     if (chatInputRef.current && chatInputRef.current.value.trim()) {
                       sendMessage(chatInputRef.current.value);
                       chatInputRef.current.value = '';
                     }
                   }}
-                  style={{
-                    background: theme.accent,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '12px 20px',
-                    color: theme.text,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
                 >
-                  <Send size={16} />
-                </button>
+                  <Send size={18} strokeWidth={1.75} aria-hidden="true" />
+                </IconButton>
               </div>
-            </div>
-          </div>
+            </section>
+          </Card>
         </>
       )}
 
       {/* Calendar Export Modal - At Root Level for Access from Room List */}
       {calendarExportRoom && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: 20
-          }}
-          onClick={() => setCalendarExportRoom(null)}
+        <Modal
+          onClose={closeCalendarExport}
+          titleId="calendar-export-title"
+          title={`Export "${calendarExportRoom.name}" to Calendar`}
+          subtitle="Choose how to export this room to your calendar:"
+          icon={<CalendarPlus size={22} strokeWidth={1.75} />}
+          size="sm"
+          footer={<Button variant="secondary" onClick={closeCalendarExport}>Cancel</Button>}
         >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: 32,
-              maxWidth: 500,
-              width: '100%'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ margin: 0, marginBottom: 24, fontSize: 20, fontWeight: 700 }}>
-              📅 Export "{calendarExportRoom.name}" to Calendar
-            </h2>
-            <div style={{ marginBottom: 24, padding: 16, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius }}>
-              {calendarExportRoom.scheduledFor ? (
-                <>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 8 }}>
-                    📆 Scheduled for: <strong>{new Date(calendarExportRoom.scheduledFor).toLocaleString()}</strong>
-                  </div>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
-                    ⏱️ Duration: <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 8 }}>
-                    📝 Room: <strong>{calendarExportRoom.name}</strong>
-                  </div>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
-                    ⏱️ Default Duration: <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
-                  </div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 8, fontStyle: 'italic' }}>
-                    💡 This room is not scheduled. You can still export it with a custom time in your calendar.
-                  </div>
-                </>
-              )}
-            </div>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, marginBottom: 24 }}>
-              Choose how to export this room to your calendar:
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <button
-                onClick={() => handleExportToICS(calendarExportRoom)}
-                style={{
-                  background: 'rgba(34,197,94,0.2)',
-                  border: '1px solid rgba(34,197,94,0.5)',
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  color: '#22c55e',
-                  cursor: 'pointer',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(34,197,94,0.3)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(34,197,94,0.2)'}
-              >
-                📥 Download .ics File
-              </button>
-              <button
-                onClick={() => handleExportToGoogleCalendar(calendarExportRoom)}
-                style={{
-                  background: 'rgba(59,130,246,0.2)',
-                  border: '1px solid rgba(59,130,246,0.5)',
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  color: '#3b82f6',
-                  cursor: 'pointer',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(59,130,246,0.3)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(59,130,246,0.2)'}
-              >
-                📅 Add to Google Calendar
-              </button>
-              <button
-                onClick={() => handleShareRoomLink(calendarExportRoom)}
-                style={{
-                  background: 'rgba(168,85,247,0.2)',
-                  border: '1px solid rgba(168,85,247,0.5)',
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  color: '#a855f7',
-                  cursor: 'pointer',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(168,85,247,0.3)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(168,85,247,0.2)'}
-              >
-                🔗 Share Link
-              </button>
-              <button
-                onClick={() => setCalendarExportRoom(null)}
-                style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: theme.borderRadius,
-                  padding: 16,
-                  color: getTextOpacity(theme, 0.6),
-                  cursor: 'pointer',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  transition: 'all 0.2s'
-                }}
-                onMouseEnter={(e) => e.target.style.background = `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-              >
-                Cancel
-              </button>
-            </div>
+          <div className="ff-rooms-summary">
+            {calendarExportRoom.scheduledFor ? (
+              <>
+                <div className="ff-kv">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><CalendarClock size={14} strokeWidth={1.75} aria-hidden="true" /> Scheduled for:</span>
+                  <strong>{new Date(calendarExportRoom.scheduledFor).toLocaleString()}</strong>
+                </div>
+                <div className="ff-kv">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Timer size={14} strokeWidth={1.75} aria-hidden="true" /> Duration:</span>
+                  <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="ff-kv">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><FileText size={14} strokeWidth={1.75} aria-hidden="true" /> Room:</span>
+                  <strong>{calendarExportRoom.name}</strong>
+                </div>
+                <div className="ff-kv">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Timer size={14} strokeWidth={1.75} aria-hidden="true" /> Default Duration:</span>
+                  <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
+                </div>
+              </>
+            )}
           </div>
-        </div>
+          {!calendarExportRoom.scheduledFor && (
+            <div className="ff-callout ff-callout--plain">
+              <Lightbulb size={18} strokeWidth={1.75} aria-hidden="true" style={{ color: 'var(--ff-accent)' }} />
+              <p style={{ margin: 0 }}>This room is not scheduled. You can still export it with a custom time in your calendar.</p>
+            </div>
+          )}
+          <div className="ff-stack" style={{ gap: 10 }}>
+            <button type="button" className="ff-option" onClick={() => handleExportToICS(calendarExportRoom)}>
+              <span className="ff-option__icon" aria-hidden="true"><Download size={18} strokeWidth={1.75} /></span>
+              <span className="ff-option__text">
+                <span className="ff-option__title">Download .ics File</span>
+                <span className="ff-option__desc">Apple Calendar, Outlook and most calendar apps</span>
+              </span>
+            </button>
+            <button type="button" className="ff-option" onClick={() => handleExportToGoogleCalendar(calendarExportRoom)}>
+              <span className="ff-option__icon" aria-hidden="true"><CalendarPlus size={18} strokeWidth={1.75} /></span>
+              <span className="ff-option__text">
+                <span className="ff-option__title">Add to Google Calendar</span>
+                <span className="ff-option__desc">Opens Google Calendar in a new tab</span>
+              </span>
+            </button>
+            <button type="button" className="ff-option" onClick={() => handleShareRoomLink(calendarExportRoom)}>
+              <span className="ff-option__icon" aria-hidden="true"><Link2 size={18} strokeWidth={1.75} /></span>
+              <span className="ff-option__text">
+                <span className="ff-option__title">Share Link</span>
+                <span className="ff-option__desc">Copy an invite link for this room</span>
+              </span>
+            </button>
+          </div>
+        </Modal>
       )}
 
       {/* Room Settings Modal */}

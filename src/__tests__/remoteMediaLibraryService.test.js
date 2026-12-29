@@ -7,7 +7,7 @@ describe('remoteMediaLibraryService', () => {
   });
 
   test('loads only approved assets for the requested asset type', async () => {
-    const listAssets = jest.fn().mockResolvedValue([
+    const listAssets = vi.fn().mockResolvedValue([
       {
         id: 'img-ok',
         assetType: 'image',
@@ -60,7 +60,7 @@ describe('remoteMediaLibraryService', () => {
   });
 
   test('previews approved and blocked assets before saving a source', async () => {
-    const listAssets = jest.fn().mockResolvedValue([
+    const listAssets = vi.fn().mockResolvedValue([
       {
         id: 'img-ok',
         assetType: 'image',
@@ -97,7 +97,7 @@ describe('remoteMediaLibraryService', () => {
   });
 
   test('loads approved remote audio assets without downloading the full library', async () => {
-    const listAssets = jest.fn().mockResolvedValue([
+    const listAssets = vi.fn().mockResolvedValue([
       {
         id: 'audio-ok',
         assetType: 'audio',
@@ -146,7 +146,7 @@ describe('remoteMediaLibraryService', () => {
   });
 
   test('marks local-folder assets as local instead of remote', async () => {
-    const listAssets = jest.fn().mockResolvedValue([
+    const listAssets = vi.fn().mockResolvedValue([
       {
         id: 'local-video',
         assetType: 'video',

@@ -9,11 +9,11 @@ describe('WeatherEffect', () => {
   let originalCancelAnimationFrame;
 
   beforeEach(() => {
-    getContextSpy = jest.spyOn(window.HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({}));
+    getContextSpy = vi.spyOn(window.HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({}));
     originalRequestAnimationFrame = window.requestAnimationFrame;
     originalCancelAnimationFrame = window.cancelAnimationFrame;
-    window.requestAnimationFrame = jest.fn(() => 1);
-    window.cancelAnimationFrame = jest.fn();
+    window.requestAnimationFrame = vi.fn(() => 1);
+    window.cancelAnimationFrame = vi.fn();
   });
 
   afterEach(() => {
@@ -23,7 +23,7 @@ describe('WeatherEffect', () => {
   });
 
   test('switching from matrix to a DOM effect does not trigger dependency-size warnings', () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const { rerender } = render(
       <WeatherEffect
@@ -77,6 +77,17 @@ describe('WeatherEffect', () => {
 
     expect(screen.queryByTestId('weather-effect-canvas')).not.toBeInTheDocument();
     expect(getContextSpy).not.toHaveBeenCalled();
+  });
+
+  test('applies the shared atmospheric finish to DOM scenes', () => {
+    render(
+      <WeatherEffect
+        type="cloudy"
+        config={{ color: '#FFFFFF', opacity: 0.8, velocity: 1 }}
+      />
+    );
+
+    expect(screen.getByTestId('weather-effect-atmosphere')).toBeInTheDocument();
   });
 
   test('renders new canvas scenes through the shared canvas runtime', () => {

@@ -10,6 +10,7 @@ import {
   getWeatherEffectsByCategory,
 } from '../utils/weatherEffects';
 import {
+  CANVAS_EFFECT_REGISTRY,
   getCanvasEffect,
   getCanvasQuality,
 } from '../components/weather-effects/canvasEffects';
@@ -105,6 +106,17 @@ describe('weatherEffects catalog', () => {
 });
 
 describe('canvas weather effect registry', () => {
+  test('gives every particle-based scene usable depth for natural layering', () => {
+    const canvas = { width: 1280, height: 720 };
+
+    Object.entries(CANVAS_EFFECT_REGISTRY).forEach(([effectId, effect]) => {
+      const particle = effect.createParticle({ canvas, index: 0, particleCount: 20 });
+
+      expect(particle.depth, `${effectId} particle depth`).toBeGreaterThanOrEqual(0.18);
+      expect(particle.depth, `${effectId} particle depth`).toBeLessThanOrEqual(1);
+    });
+  });
+
   test('contains modular definitions for matrix, starfield, and extended scenic effects', () => {
     const matrix = getCanvasEffect('matrix');
     const starfield = getCanvasEffect('starfield');

@@ -1,12 +1,24 @@
 import React from 'react';
 import { Play, Share } from 'lucide-react';
+import { Button, Card, Chip, SectionHeader } from '../ui';
+import { useDesign } from '../../design/DesignContext';
+
+const QUICK_PRESETS = [
+  { label: '10s', seconds: 10 },
+  { label: '30s', seconds: 30 },
+  { label: '1m', seconds: 60 },
+  { label: '5m', seconds: 300 },
+  { label: '10m', seconds: 600 },
+  { label: '15m', seconds: 900 },
+  { label: '25m', seconds: 1500 },
+  { label: '45m', seconds: 2700 },
+];
 
 /**
  * TimerPanel Component
  * Handles single timer mode with HH:MM:SS input and quick presets
  */
 const TimerPanel = ({
-  theme,
   inputHours,
   inputMinutes,
   inputSeconds,
@@ -16,7 +28,7 @@ const TimerPanel = ({
   startTimer,
   shareCurrentTimer
 }) => {
-  const timerBorderRadius = (theme && (theme.timerBorderRadius !== undefined)) ? theme.timerBorderRadius : (theme && theme.borderRadius !== undefined ? theme.borderRadius : 12);
+  const { label } = useDesign();
 
   const handleHoursChange = (e) => {
     const raw = e.target.value;
@@ -52,173 +64,59 @@ const TimerPanel = ({
     if (totalSeconds > 0) startTimer(totalSeconds);
   };
 
-  return (
-    <div style={{ background: theme.card, borderRadius: timerBorderRadius, padding: 15, marginBottom: 24 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', borderRadius: timerBorderRadius,alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 18, margin: 0 }}>Timer</h2>
-        {(inputHours || inputMinutes || inputSeconds) && (
-          <button 
-            onClick={shareCurrentTimer} 
-              style={{ 
-              background: 'rgba(255,255,255,0.1)', 
-              border: 'none', 
-              borderRadius: timerBorderRadius, 
-              padding: '8px 12px', 
-              color: theme.text, 
-              cursor: 'pointer', 
-              fontSize: 12, 
-              display: 'flex', 
-              gap: 6, 
-              alignItems: 'center' 
-            }}
-          >
-            <Share size={14} /> Share
-          </button>
-        )}
-      </div>
-      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 10 ,borderRadius: timerBorderRadius}}>
-        <span>
-          <b>Timer</b>: A simple countdown for focused work, exercise, or any single activity. For multi-step routines, use the <b>Routines</b> tab.
-        </span>
-      </div>
+  const hasInput = Boolean(inputHours || inputMinutes || inputSeconds);
 
-      {/* HH:MM:SS Input Fields and Run Button */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          marginBottom: 16,
-          justifyContent: 'center',
-          borderRadius: timerBorderRadius,  
-          flexWrap: 'wrap'
-        }}
-        className="flex-wrap-sm hh-mm-ss-input-group"
-      >
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input
-            type="number"
-            placeholder="HH"
-            value={inputHours}
-            onChange={handleHoursChange}
-            style={{
-              width: '60px',
-              textAlign: 'center',
-              background: 'rgba(255,255,255,0.05)',
-              border: `2px solid ${theme.accent}`,
-              borderRadius: timerBorderRadius,
-              padding: '12px 6px',
-              color: theme.text,
-              fontSize: 16,
-              fontWeight: 600
-            }}
-          />
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
-          <input
-            type="number"
-            placeholder="MM"
-            value={inputMinutes}
-            onChange={handleMinutesOrSecondsChange(setInputMinutes)}
-            style={{
-              width: '60px',
-              textAlign: 'center',
-              background: 'rgba(255,255,255,0.05)',
-              border: `2px solid ${theme.accent}`,
-              borderRadius: timerBorderRadius,
-              padding: '12px 6px',
-              color: theme.text,
-              fontSize: 16,
-              fontWeight: 600
-            }}
-          />
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
-          <input
-            type="number"
-            placeholder="SS"
-            value={inputSeconds}
-            onChange={handleMinutesOrSecondsChange(setInputSeconds)}
-            style={{
-              width: '60px',
-              textAlign: 'center',
-              background: 'rgba(255,255,255,0.05)',
-              border: `2px solid ${theme.accent}`,
-              borderRadius: timerBorderRadius,
-              padding: '12px 6px',
-              color: theme.text,
-              fontSize: 16,
-              fontWeight: 600
-            }}
-          />
+  return (
+    <Card className="ff-hero">
+      <SectionHeader
+        title={label('timer.heading')}
+        actions={hasInput && (
+          <Button variant="secondary" size="sm" icon={<Share size={14} aria-hidden="true" />} onClick={shareCurrentTimer}>
+            Share
+          </Button>
+        )}
+      />
+      <p className="ff-hint ff-hint--intro">{label('timer.description')}</p>
+
+      <div className="ff-duration">
+        <div role="group" aria-label="Timer duration" className="ff-duration__fields">
+          <div className="ff-duration__unit">
+            <input type="number" inputMode="numeric" placeholder="00" aria-label="Hours" min={0} value={inputHours} onChange={handleHoursChange} className="ff-input ff-duration__input ff-timer-digits" />
+            <span aria-hidden="true" className="ff-duration__unit-label">hr</span>
+          </div>
+          <span aria-hidden="true" className="ff-duration__sep">:</span>
+          <div className="ff-duration__unit">
+            <input type="number" inputMode="numeric" placeholder="00" aria-label="Minutes" min={0} max={59} value={inputMinutes} onChange={handleMinutesOrSecondsChange(setInputMinutes)} className="ff-input ff-duration__input ff-timer-digits" />
+            <span aria-hidden="true" className="ff-duration__unit-label">min</span>
+          </div>
+          <span aria-hidden="true" className="ff-duration__sep">:</span>
+          <div className="ff-duration__unit">
+            <input type="number" inputMode="numeric" placeholder="00" aria-label="Seconds" min={0} max={59} value={inputSeconds} onChange={handleMinutesOrSecondsChange(setInputSeconds)} className="ff-input ff-duration__input ff-timer-digits" />
+            <span aria-hidden="true" className="ff-duration__unit-label">sec</span>
+          </div>
         </div>
-        <button
+        <Button
+          size="lg"
+          className="ff-duration__start"
           onClick={handleStartTimer}
           data-testid="start-timer-button"
-          style={{
-            background: theme.accent,
-            border: 'none',
-            borderRadius: timerBorderRadius,
-            padding: '12px 20px',
-            color: 'white',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minWidth: '50px',
-            flexShrink: 0
-          }}
+          aria-label="Start timer"
+          title="Start timer"
+          icon={<Play size={20} aria-hidden="true" />}
         >
-          <Play size={18} />
-        </button>
+          {label('timer.start')}
+        </Button>
       </div>
 
-      {/* Quick Presets */}
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 8 , borderRadius: timerBorderRadius}}>
-        Quick presets:
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8, borderRadius: timerBorderRadius }}>
-        {[
-          { label: '10s', val: 10, unit: 'sec' }, 
-          { label: '30s', val: 30, unit: 'sec' }, 
-          { label: '1m', val: 1, unit: 'min' }, 
-          { label: '5m', val: 5, unit: 'min' }
-        ].map(p => (
-          <button 
-            key={p.label} 
-            onClick={() => startTimer(p.val * (p.unit === 'min' ? 60 : 1))} 
-            style={{ 
-              background: 'rgba(255,255,255,0.05)', 
-              border: 'none', 
-                borderRadius: timerBorderRadius, 
-              padding: 12, 
-              color: theme.text, 
-              cursor: 'pointer', 
-              fontSize: 14 
-            }}
-          >
-            {p.label}
-          </button>
+      <div id="timer-quick-presets-label" className="ff-label">Quick presets</div>
+      <div role="group" aria-labelledby="timer-quick-presets-label" className="ff-preset-grid">
+        {QUICK_PRESETS.map(preset => (
+          <Chip key={preset.label} className="ff-chip--block" onClick={() => startTimer(preset.seconds)}>
+            {preset.label}
+          </Chip>
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, borderRadius: timerBorderRadius,   }}>
-        {[10, 15, 25, 45].map(m => (
-          <button 
-            key={m} 
-            onClick={() => startTimer(m * 60)} 
-            style={{ 
-              background: 'rgba(255,255,255,0.05)', 
-              border: 'none', 
-                borderRadius: timerBorderRadius, 
-              padding: 12, 
-              color: theme.text, 
-              cursor: 'pointer', 
-              fontSize: 14 
-            }}
-          >
-            {m}m
-          </button>
-        ))}
-      </div>
-    </div>
+    </Card>
   );
 };
 

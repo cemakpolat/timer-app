@@ -1,249 +1,210 @@
+# Focus & Fit
 
-# 🎯 Timer App (v1.0.0+)
+Send a link, then focus or train together on the same timer. No signup.
 
-Timer App is a modern, collaborative, and highly customizable timer platform for productivity, workouts, study, and group focus. It features social focus rooms, flexible timer modes (single, interval, sequence), immersive scenes, achievements, and a unified architecture for both custom and template-based routines.
+Focus & Fit is a browser timer app. You can use it alone (countdown, interval, stopwatch,
+multi-step sequences) or open a **focus room** and share its link: everyone who joins sees the
+same timer. The app is a React single-page app backed by Firebase.
 
----
+Live: <https://timerapp-2997d.web.app>
 
-## 📋 Table of Contents
+## Features
 
-- [Quick Start](#quick-start)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [Documentation](#documentation)
-- [Development](#development)
-- [Deployment](#deployment)
+**Timers**
+- Countdown, interval (work/rest rounds), stopwatch and multi-step sequences
+- Built-in workout and routine templates, plus your own saved timers
+- Timers are calculated from the clock, so they stay correct in background tabs
+- Share a countdown or interval setup as a link
+- Browser notifications and optional break reminders
 
+**Focus rooms**
+- Create a room and share its `?joinRoom=` link; everyone in the room sees the same timer
+- Multi-step room timers: every member derives the current step from the start time
+- Member list with presence, and a text chat per room
+- Schedule a room for later (activated by a Cloud Function, checked every 15 minutes) and
+  export it to a calendar (`.ics` or Google Calendar)
+- Limits: one active room per user, 100 active rooms in total
 
-## 🚀 Quick Start
+**Personalisation**
+- Themes (built-in and custom), timer display styles
+- Background images, videos and image/video slide sets with transitions
+- Built-in ambient sounds and music, and your own uploaded audio, images and videos
+- Weather effects and world clocks
 
-### Prerequisites
-- Node.js 18+
-- npm or yarn
-- Firebase project (for deployment)
-- Google Cloud account (for infrastructure)
+**Progress (stored in your browser only)**
+- Completion history, streaks, achievements, a daily challenge and "time capsule" notes
+- Export and import of all locally stored settings as a JSON file
 
-### Local Development
+## Tech stack
+
+- **Frontend:** React 19, built with [Vite](https://vite.dev/); unit tests with Vitest and
+  React Testing Library
+- **Realtime backend:** Firebase Anonymous Authentication and Firebase Realtime Database
+- **Server jobs:** three scheduled Cloud Functions (2nd gen, Node.js 22) in [`functions/`](functions/)
+- **Hosting:** Firebase Hosting
+- **Infrastructure:** Terraform in [`infrastructure/`](infrastructure/), state in a GCS bucket
+- **CI/CD:** GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml))
+- **Local storage:** `localStorage` for settings and progress, IndexedDB for uploaded media
+
+## Local development
+
+Requires Node.js 22 (the version CI uses) and npm.
+
 ```bash
 git clone https://github.com/cemakpolat/timer-app.git
 cd timer-app
-npm install
-npm start
+npm ci
+cp .env.example .env.local   # fill in your Firebase web app config
+npm start                    # Vite dev server on http://localhost:3000
 ```
-The app will open at `http://localhost:3000`
 
-### Build & Test
+Without Firebase values the solo timers still work, but rooms are not shared with anyone.
+The variables are listed in [`.env.example`](.env.example): the `REACT_APP_FIREBASE_*` web
+app config, optional `REACT_APP_SUPPORT_*` payment links for the support menu, and
+`REACT_APP_ROOM_REMOVAL_DELAY_SEC`.
+
+Checks (CI runs the same ones before every deployment):
+
 ```bash
-npm run build      # Production build
-npm test           # Run tests
+npm run lint                        # ESLint on src/
+npm test                            # Vitest, single run (npm run test:watch for watch mode)
+npm ci --prefix functions
+npm test --prefix functions         # Cloud Functions tests (node --test)
+npm run test:rules                  # database rules tests (Firebase emulator, needs Java 21)
+npm run test:e2e                    # end-to-end test, two browsers (Firebase emulators, needs Java 21)
+npm run build                       # production build in build/ (npm run preview serves it)
 ```
 
+The end-to-end test (`e2e/`, Playwright) builds the app, serves it with `vite preview` and points
+it at the Realtime Database and Auth emulators (`firebase.e2e.json`, demo project
+`demo-timerapp`, the real `infrastructure/database-rules.json`), so no cloud project is used.
+Two browser contexts (two anonymous users) create a room, join it, start an 8-second timer, see
+it finish and leave. Run `npx playwright install chromium` once first. `E2E_DEV_SERVER=1` uses
+the Vite dev server instead of a build; the app reads `REACT_APP_USE_FIREBASE_EMULATOR=true`
+(plus optional `REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST` / `REACT_APP_FIREBASE_AUTH_EMULATOR_HOST`)
+to connect to emulators.
 
-## 🌟 Features
+## Accessibility
 
-### Social & Collaborative
-- **👥 Focus Rooms**: Real-time group focus, presence, and chat
-- **📅 Room Scheduling**: Plan sessions in advance, auto-activate rooms
-- **🔗 URL Sharing**: Share timer setups and routines via links
+The main flow (start, pause, resume and reset a timer; create, share, join, start, finish and
+leave a focus room) works with the keyboard and a screen reader:
 
-### Flexible Timer System
-- **⏱️ Single Timers**: Custom duration, presets, and sound options
-- **⚡ Interval Timers**: Pomodoro, HIIT, and custom work/rest cycles
-- **🔗 Sequences (Composite Timers)**: Multi-step routines for workouts, study, or creative flows
-- **🏃‍♂️ Templates & Custom Routines**: Use built-in templates or build your own
+- All controls are reachable with Tab/Shift+Tab and operable with Enter/Space. Focus is shown
+  with a high-contrast `:focus-visible` outline. Icon-only buttons have accessible names, and
+  form fields have labels.
+- Dialogs (create room, room settings, room expiration, edit timer, settings menu, celebration,
+  app features, feedback, world clocks, support, theme opacity/border radius/editor, scene
+  customization, music library and image/video uploads) use `role="dialog"`. Focus moves into them when they open and stays inside. Escape closes them,
+  except the room expiration dialog, which needs a choice. Focus returns to the opener when they
+  close. This is handled by `src/hooks/useDialogFocus.js`.
+- A polite live region (`src/components/LiveRegion.js`) announces timer start, pause, resume,
+  stop and finish, the remaining time once per minute, and room participant changes. Toasts use
+  `role="status"`.
+- Secondary screens follow the same patterns: section switchers in the music library, media
+  uploads and background images panel are ARIA tabs (arrow keys, Home/End;
+  `src/components/shared/tabs.js`), image and video pickers are toggle buttons with
+  `aria-pressed`, on/off controls are `role="switch"`, the music position bar is a keyboard
+  slider (`src/components/header/MusicSeekBar.js`), and track, queue, slide set and achievement
+  lists use list semantics. The achievements panel takes focus when opened from the header,
+  closes with Escape or its close button, and returns focus to the opener.
+- The page has one `h1`, a `main` landmark, labelled navigation, and `lang` on `<html>`.
+- With *reduce motion* turned on in the OS or browser, CSS animations, transitions and smooth
+  scrolling are off. The confetti is not rendered, and the weather canvas draws a still frame
+  (`src/hooks/usePrefersReducedMotion.js`).
+- Text meets WCAG AA contrast (4.5:1) in every built-in theme
+  (`src/__tests__/themeContrast.test.js`). Dimmed secondary text (`getTextOpacity`) is raised
+  just enough to stay readable on the theme's background and cards, text on accent and timer
+  colours is black or white (`getContrastColor`), and a custom theme whose text colour is too
+  faint falls back to black or white (`src/utils/colorContrast.js`). Background photos and videos
+  get a scrim, and scene backgrounds get one when the theme's text would be hard to read on them.
 
-### Personalization & Immersion
-- **🎨 Custom Themes**: Unlimited color schemes, Minimal/Clean modes
-- **🎬 Immersive Scenes**: Coffee shop, gym, forest, and more
-- **🖼️ Background Images + Videos**: Upload and use local media backgrounds (plus remote media sources)
-- **🧩 Mixed-Media Slide Sets**: Build ordered slide sets with both images and videos in one sequence
-- **🌊 Universal Crossfade Transitions**: Smooth transitions for image→image, video→video, and image↔video
-- **🎞️ Smart Slide Playback**: Image slides use the configured interval, video slides play full duration then auto-advance
-- **🔊 Ambient Music**: Built-in and custom audio for focus or relaxation
-- **📱 Mobile Optimized**: Fully responsive for all devices
+`npm run test:e2e` also runs the accessibility checks:
 
-### Input & Editing UX
-- **⌨️ Better Numeric Editing**: Timer, interval, and slide interval fields now allow temporary empty edits while typing
-- **✅ Safe Value Commit**: Numeric values are normalized on blur/confirm instead of forcing immediate 0 while editing
+- `e2e/a11y.spec.js` runs axe (WCAG 2 A/AA) on the home page, a running timer, the room list,
+  the create room dialog and a room, and repeats the home page, running timer and room checks
+  in several light and mid-tone themes. It also covers the header dialogs, achievements and
+  statistics (including the time capsule form), the settings menu and each sub-view (themes,
+  sound, scenes, timer visualization, data & backup, break reminders), the theme opacity,
+  border radius and theme editor dialogs, scene customization, the music library (both tabs),
+  background images, slide sets, background videos and the image/video uploads dialogs.
+- `e2e/keyboard.spec.js` completes the timer and room flows with the keyboard only, and opens,
+  navigates and closes the music library and the achievements panel, checking that focus returns
+  to the opener.
+- `e2e/reduced-motion.spec.js` checks that no animations run and no confetti appears.
 
-### Engagement & Tracking
-- **🏆 Achievements**: Badges for milestones, streaks, and challenges
-- **🔥 Streaks**: Daily, weekly, and monthly focus streaks
-- **📊 Analytics**: Progress, history, and session stats
-- **🎯 Daily Challenges**: Dynamic goals for extra motivation
+Known limitations:
 
-### Portability & Data
-- **💾 Export/Import**: Backup and restore all data
-- **🔗 URL-Based Sharing**: Share any timer or routine
+- Contrast over background photos and videos depends on the image; the scrim makes text
+  readable on typical photos but is not measured. Text drawn in an accent colour (rather than on
+  it) is not adjusted.
+- The axe checks run on the default (empty) state: uploaded tracks, images, videos and slide
+  sets were reviewed in the markup but are not checked by axe.
+- The interval, workout and composite timer builders have not been audited yet. The clear cache
+  and delete theme dialogs follow the dialog pattern but are not reachable from the UI, so they
+  are not covered by e2e checks.
 
-
-## 🏗️ System Architecture
-
-### Tech Stack
-- **Frontend**: React 18+, CSS Modules, Custom Hooks
-- **Backend**: Firebase Realtime Database, Cloud Functions
-- **Infrastructure**: Google Cloud Platform (Terraform)
-- **CI/CD**: GitHub Actions
-- **Hosting**: Firebase Hosting
-- **Storage**: Cloud Storage, IndexedDB (for music and uploaded background media)
-
-### Layered Architecture
-1. **Presentation**: React components (TimerPanel, IntervalPanel, StopwatchPanel, FocusRooms, etc.)
-2. **State Management**: React Context, custom hooks, localStorage
-3. **Service Layer**: Firebase SDK, timerService, storageService, shareService
-4. **Backend**: Firebase Realtime DB, Cloud Functions, Cloud Storage
-
-### Data Flow
-```
-User → React App → Context/Services → Firebase SDK →
-   → Realtime DB / Cloud Functions / Storage
-```
-
-### Unified Timer/Workout Model
-All routines (custom or template) use a unified data structure:
-```js
-{
-   id, name, description,
-   exercises: [ { name, duration, unit, type, color, scene } ],
-   metadata: { source, category, difficulty, emoji, tags, ... }
-}
-```
-
-### Storage
-- **Templates**: Hardcoded in code (read-only)
-- **Custom**: Saved in localStorage (editable)
-- **Combined**: Merged at runtime for unified experience
-
-
-## 📁 Project Structure
+## Project structure
 
 ```
-timer-app/
-├── src/
-│   ├── components/          # React UI components
-│   ├── hooks/               # Custom React hooks
-│   ├── services/            # Business logic (timerService, Firebase, etc.)
-│   ├── context/             # React context providers
-│   ├── utils/               # Utility functions/constants
-│   └── styles/              # Global styles
-├── infrastructure/          # Terraform & GCP config
-├── functions/               # Cloud Functions (Node.js)
-├── .github/workflows/       # GitHub Actions (CI/CD)
-└── docs/                    # Documentation (features, infra, CI/CD, etc.)
+src/
+  App.js               main component (timer modes, layout)
+  components/          UI: header, panels, room modals, effects
+  hooks/               timer clock, rooms, presence, media, settings
+  services/            Firebase service, media providers, templates, sharing
+  utils/               timer clock maths, room step helpers, constants
+functions/             scheduled Cloud Functions (logic in lib/roomCleanup.js)
+infrastructure/        Terraform and Realtime Database rules (database-rules.json)
+index.html             Vite entry page (loads src/index.js)
+public/                static files, built-in sounds, images and videos
+docs/                  architecture, Firebase, CI/CD, infrastructure, roadmap, media licences
 ```
 
+## Deployment
 
-## 📚 Documentation
+Pushes to `main` run lint and tests, then Terraform, the build and a Firebase deploy of the
+database rules, Cloud Functions and hosting. GitHub Actions signs in to Google Cloud with
+Workload Identity Federation, so no service account keys or Firebase tokens are stored.
+Pull requests to `main` or `develop` run the checks, a Terraform plan and the build, but don't
+deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastructure/README.md).
 
-See the `docs/` folder for full details:
-- **TIMER_APP.md**: Full feature/user guide
-- **WORKOUT_ARCHITECTURE.md**: Unified timer/workout model
-- **ARCHITECTURE.md**: System & component architecture
-- **FIREBASE.md**: Firebase setup, schema, and security
-- **CICD.md**: CI/CD pipeline and deployment
-- **INFRASTRUCTURE.md**: Terraform, GCP, and infra setup
-- **AUDIO_STORAGE.md**: Audio/music storage and migration
+## Privacy and security
 
+- **No accounts.** On first use the app signs you in to Firebase anonymously. Your anonymous
+  user ID is tied to this browser; clearing site data gives you a new one.
+- **Stored in Firebase Realtime Database** (only once you use online features):
+  - a profile with a display name (default `User` + part of your ID, or the name you enter),
+    creation time and, when you join a room, an avatar URL
+  - a presence entry with your last-seen time, updated about once a minute while the app is open
+  - rooms you create or join: name, settings, timer and member list with display names
+  - chat messages, readable only by the room's current members
+  - which room you are currently in
+- **Stored only in your browser:** saved timers, themes, settings, history, streaks,
+  achievements and notes (`localStorage`), and uploaded audio, images and videos (IndexedDB).
+  None of this is sent to a server.
+- **Cleanup** (scheduled Cloud Functions in [`functions/`](functions/)):
+  - every 15 minutes: members not seen for 5 minutes are removed from rooms, and rooms that
+    are empty, inactive, finished or incomplete are deleted together with their chat
+  - every 6 hours: profiles created more than 24 hours ago and presence entries not updated
+    for 24 hours are deleted
+- **Third parties:** room avatars are loaded from DiceBear (`api.dicebear.com`, using your
+  user ID as the seed), and remote media sources you add (for example GitHub) are fetched
+  directly by your browser. There is no analytics or tracking code.
+- **Access control** is enforced by Firebase Realtime Database rules; see
+  [`infrastructure/database-rules.json`](infrastructure/database-rules.json). Room links act as
+  invitations, so only share them with people you want in the room. The app adds no
+  encryption of its own, and chat messages are not end-to-end encrypted.
 
-## 💻 Development & Usage
+## Documentation
 
-### 1. Clone & Install
-```bash
-git clone https://github.com/cemakpolat/timer-app.git
-cd timer-app
-npm install
-```
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is put together
+- [docs/FIREBASE.md](docs/FIREBASE.md): authentication, data model, rules, Cloud Functions
+- [docs/CICD.md](docs/CICD.md): the GitHub Actions pipeline
+- [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) and [infrastructure/README.md](infrastructure/README.md): GCP and Terraform
+- [functions/README.md](functions/README.md) and [functions/CLOUD_FUNCTIONS_CONFIG.md](functions/CLOUD_FUNCTIONS_CONFIG.md): Cloud Functions
+- [docs/ROADMAP.md](docs/ROADMAP.md): project plan and open tasks
+- [docs/MEDIA_LICENSES.md](docs/MEDIA_LICENSES.md): sources and licences of built-in media
 
-### 2. Configure Firebase (optional for local dev)
-- Create `.env.local` with Firebase config (see `docs/FIREBASE.md`)
-- Or use mock Firebase for testing
+## Licence
 
-### 3. Start the App
-```bash
-npm start
-```
-App runs at [http://localhost:3000](http://localhost:3000)
-
-### 4. Build & Test
-```bash
-npm run build   # Build for production
-npm test        # Run tests
-```
-
-### 5. Key Components & Hooks
-- `TimerPanel`, `IntervalPanel`, `StopwatchPanel`, `FocusRooms`, `ThemeManager`, `CompositePanel`, etc.
-- Custom hooks: `useTimer`, `useFocusRoom`, `useGamification`, `useNotifications`, `usePresence`
-- Services: `timerService`, `FirebaseService`, `storageService`, `shareService`
-
-### 6. Code Style
-- ESLint & Prettier for formatting
-- Pre-commit hooks via husky (if configured)
-
-
-## 🚀 Deployment & CI/CD
-
-### Automated Pipeline
-- **CI/CD**: GitHub Actions (`.github/workflows/deploy.yml`)
-- **Stages**: Infrastructure (Terraform) → Build (React) → Deploy (Firebase Hosting)
-
-### Manual Deployment
-```bash
-npm run build
-firebase deploy --project timerapp-2997d
-```
-
-### Environment Variables
-- `CREDENTIALS_ENCRYPTION_KEY` (for secrets)
-- `FIREBASE_DEPLOY_TOKEN` (for deploy)
-- `REACT_APP_SUPPORT_STRIPE_URL` (optional Stripe hosted checkout/payment link)
-- `REACT_APP_SUPPORT_PAYPAL_URL` (optional PayPal payment link)
-- `REACT_APP_SUPPORT_KOFI_URL` (optional Ko-fi support link)
-- `REACT_APP_SUPPORT_BMC_URL` (optional Buy Me a Coffee link)
-- `REACT_APP_SUPPORT_CHECKOUT_URL` (optional fallback/custom payment link)
-
-Support links are used by the supporter modal in the app header (beer icon). Use hosted checkout providers (Stripe Payment Links, PayPal, Ko-fi, etc.) rather than collecting card data in-app. For thank-you handling after checkout, configure your provider return URLs with query params like `?support=success&amount=5` and cancel URLs with `?support=cancel`.
-
-Payment methods are modular and config-based in [src/config/supportPayments.config.js](src/config/supportPayments.config.js).
-To add a new provider later:
-1. Add a new entry to `PAYMENT_METHOD_DEFINITIONS` with `id`, `label`, and `envVar`.
-2. Add that env var to your deployment/local environment.
-3. The support dropdown will include it automatically when the link is configured.
-
-### Monitoring
-- Firebase Console (realtime, hosting)
-- Google Cloud Console (infra)
-- GitHub Actions (CI/CD logs)
-
-
-## 🔐 Security & Privacy
-
-- **Database Rules**: See `infrastructure/database-rules.json` (auth required, user data isolation, room validation)
-- **API Security**: Firebase Security Rules, no secrets in client code
-- **Data Privacy**: User data by UID, no sharing without consent, GDPR-compliant
-
-
-## 🤝 Contributing
-
-Contributions are welcome!
-1. Fork the repo
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-
-## 📄 License
-
-MIT License - free for personal or commercial use.
-
-
-## 🆘 Support & Issues
-- **Bugs**: GitHub Issues
-- **Features**: GitHub Discussions
-- **Docs**: See `docs/` folder
-
----
-
-**Made with ❤️ for productive people everywhere**
-
-⭐ Star this repo if you find it useful!
+No licence file has been added to the repository yet. Built-in media have their own licences;
+see [docs/MEDIA_LICENSES.md](docs/MEDIA_LICENSES.md).

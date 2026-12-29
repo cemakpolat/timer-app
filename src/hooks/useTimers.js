@@ -8,6 +8,7 @@ import {
   createRoomPayloadFromTemplate
 } from '../services/timerService';
 import { logger } from '../utils/logger';
+import { STORAGE_KEYS } from '../utils/constants';
 
 /**
  * useTimers Hook
@@ -55,7 +56,7 @@ export const useTimers = (filterType = null) => {
 
     // Listen for custom timer changes in localStorage
     const handleStorageChange = (e) => {
-      if (e.key === 'customTimers' || e.key === null) {
+      if (e.key === STORAGE_KEYS.CUSTOM_TIMERS || e.key === null) {
         // If key is null, page was reloaded; if it's customTimers, another tab changed it
         loadTimers();
       }
