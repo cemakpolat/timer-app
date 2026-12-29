@@ -3,16 +3,12 @@ import { useModal } from '../context/ModalContext';
 import { Info, Award, Lightbulb, Settings, Globe, Palette, Volume2, VolumeX, Trash, ChevronLeft, Edit, Trash2, Plus, Cloud, Download, Upload, Check, Pencil, Image as ImageIcon, Eye, EyeOff, Maximize, Minimize, Clock, Play, Pause, Search, Star, X, Repeat2, Shuffle, Bell, BellOff, BellRing, SkipBack, SkipForward, Square } from 'lucide-react';
 import BackgroundImagesPanel from './panels/BackgroundImagesPanel';
 import DataBackupPanel from './panels/DataBackupPanel';
-import MusicLibraryModal from './MusicLibraryModal';
+import MusicLibraryDialog from './header/MusicLibraryDialog';
+import SupportModal from './header/SupportModal';
+import OpacityModal from './header/OpacityModal';
+import BorderRadiusModal from './header/BorderRadiusModal';
 import TimerVisualizationSelector from './TimerVisualizationSelector';
 import { buildMusicPlaylist, CUSTOM_MUSIC_SOURCE, BUILTIN_MUSIC_SOURCE, getNextPlaylistEntry, getPlaylistEntry, getPreviousPlaylistEntry, LIBRARY_MUSIC_SOURCE } from '../utils/musicPlaylist';
-import {
-  buildSupportCheckoutUrl,
-  buildSupportPaymentOptions,
-  getPaymentProviderName,
-  SUPPORT_DEFAULT_AMOUNTS,
-  SUPPORT_PREFERENCES_KEY,
-} from '../config/supportPayments.config';
 import { WEATHER_ART_DIRECTIONS, getWeatherArtDirectionLabel, getWeatherEffectsByCategory } from '../utils/weatherEffects';
 
 const Header = ({
@@ -174,7 +170,6 @@ const Header = ({
   const [musicCurrentTime, setMusicCurrentTime] = useState(0);
   const [musicDuration, setMusicDuration] = useState(0);
   const [isFooterVolumeVisible, setIsFooterVolumeVisible] = useState(false);
-  const supportPaymentOptions = useMemo(() => buildSupportPaymentOptions(), []);
   const weatherEffectGroups = useMemo(() => getWeatherEffectsByCategory(), []);
   const weatherEffectArtDirectionCounts = useMemo(() => {
     const counts = {
@@ -254,19 +249,10 @@ const Header = ({
     };
   }, [activeWeatherArtDirection, favoriteWeatherEffectIds, weatherEffectGroups, weatherSceneSearch]);
   const [showSupportModal, setShowSupportModal] = useState(false);
-  const [selectedPaymentOptionId, setSelectedPaymentOptionId] = useState(
-    supportPaymentOptions.find((option) => option.checkoutUrl)?.id || supportPaymentOptions[0]?.id || ''
-  );
-  const [selectedAmount, setSelectedAmount] = useState(SUPPORT_DEFAULT_AMOUNTS[0]);
-  const [customAmount, setCustomAmount] = useState('');
   const audioRef = useRef(null);
   const currentPlayingIdRef = useRef(null); // Track currently playing ID for auto-advance
   const currentPlayingEntryRef = useRef(null);
   const musicUpdateIntervalRef = useRef(null); // Timer for updating music progress
-
-  const normalizedThemeOpacity = Number.isFinite(Number(themeOpacity))
-    ? Math.min(1, Math.max(0, Number(themeOpacity)))
-    : 1;
 
   useEffect(() => {
     if (settingsView !== 'weather') {
@@ -278,17 +264,6 @@ const Header = ({
       }
     }
   }, [activeWeatherArtDirection, settingsView, weatherSceneSearch]);
-
-  const handleThemeOpacityChange = useCallback((rawValue) => {
-    const parsed = Number(rawValue);
-    if (!Number.isFinite(parsed)) {
-      setThemeOpacity(1);
-      return;
-    }
-
-    const normalized = parsed > 1 ? parsed / 100 : parsed;
-    setThemeOpacity(Math.min(1, Math.max(0, normalized)));
-  }, [setThemeOpacity]);
 
   const resolveAudioDuration = useCallback((audioElement) => {
     if (!audioElement) {
@@ -493,129 +468,6 @@ const Header = ({
       syncMusicProgress();
     }
   }, [ambientAudioRef, syncMusicProgress]);
-
-  const customAmountValue = Number(customAmount);
-  const resolvedSupportAmount = Number.isFinite(customAmountValue) && customAmountValue > 0
-    ? customAmountValue
-    : selectedAmount;
-  const configuredPaymentOptions = useMemo(
-    () => supportPaymentOptions.filter((option) => option.checkoutUrl),
-    [supportPaymentOptions]
-  );
-  const selectedPaymentOption = supportPaymentOptions.find((option) => option.id === selectedPaymentOptionId)
-    || supportPaymentOptions[0];
-  const selectedPaymentProvider = getPaymentProviderName(selectedPaymentOption?.checkoutUrl);
-  const isPaymentOptionConfigured = !!selectedPaymentOption?.checkoutUrl;
-
-  useEffect(() => {
-    if (!configuredPaymentOptions.length) {
-      return;
-    }
-
-    if (!configuredPaymentOptions.some((option) => option.id === selectedPaymentOptionId)) {
-      setSelectedPaymentOptionId(configuredPaymentOptions[0].id);
-    }
-  }, [configuredPaymentOptions, selectedPaymentOptionId]);
-
-  useEffect(() => {
-    try {
-      const query = new URLSearchParams(window.location.search);
-      const supportStatus = query.get('support');
-      if (!supportStatus) {
-        return;
-      }
-
-      const amountValue = Number(query.get('amount'));
-      const normalizedAmount = Number.isFinite(amountValue) && amountValue > 0
-        ? ` $${amountValue.toFixed(2)}`
-        : '';
-
-      if (supportStatus === 'success') {
-        window.dispatchEvent(new CustomEvent('app-toast', {
-          detail: {
-            message: `Thank you for your support!${normalizedAmount}`,
-            type: 'success',
-            ttl: 3600,
-          }
-        }));
-      } else if (supportStatus === 'cancel') {
-        window.dispatchEvent(new CustomEvent('app-toast', {
-          detail: {
-            message: 'Payment was canceled. You can try again any time.',
-            type: 'warning',
-            ttl: 3000,
-          }
-        }));
-      }
-
-      query.delete('support');
-      query.delete('amount');
-      const nextQuery = query.toString();
-      const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
-      window.history.replaceState({}, '', nextUrl);
-    } catch (_error) {
-      // Ignore malformed query string errors.
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const rawPreferences = window.localStorage.getItem(SUPPORT_PREFERENCES_KEY);
-      if (!rawPreferences) {
-        return;
-      }
-
-      const parsedPreferences = JSON.parse(rawPreferences);
-      if (typeof parsedPreferences?.paymentOptionId === 'string' && supportPaymentOptions.some((option) => option.id === parsedPreferences.paymentOptionId)) {
-        setSelectedPaymentOptionId(parsedPreferences.paymentOptionId);
-      }
-      if (Number.isFinite(parsedPreferences?.amount) && parsedPreferences.amount > 0) {
-        setSelectedAmount(parsedPreferences.amount);
-      }
-      if (typeof parsedPreferences?.customAmount === 'string') {
-        setCustomAmount(parsedPreferences.customAmount);
-      }
-    } catch (_error) {
-      // Ignore storage parse errors and keep defaults.
-    }
-  }, [supportPaymentOptions]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(SUPPORT_PREFERENCES_KEY, JSON.stringify({
-        paymentOptionId: selectedPaymentOptionId,
-        amount: selectedAmount,
-        customAmount,
-      }));
-    } catch (_error) {
-      // Ignore storage quota/access errors.
-    }
-  }, [customAmount, selectedAmount, selectedPaymentOptionId]);
-
-  const openSupportCheckout = useCallback(() => {
-    if (!selectedPaymentOption?.checkoutUrl) {
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: {
-          message: `No payment link configured for ${selectedPaymentOption?.label || 'this method'} yet.`,
-          type: 'warning',
-          ttl: 2600,
-        }
-      }));
-      return;
-    }
-
-    try {
-      const checkoutUrl = buildSupportCheckoutUrl({
-        paymentOption: selectedPaymentOption,
-        amount: resolvedSupportAmount,
-      });
-      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
-    } catch (_error) {
-      window.open(selectedPaymentOption.checkoutUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    setShowSupportModal(false);
-  }, [resolvedSupportAmount, selectedPaymentOption]);
 
   const truncate = (s, n = 28) => {
     if (!s) return '';
@@ -1174,96 +1026,6 @@ const Header = ({
     }
   };
 
-  const handleRefreshMusicSources = useCallback(async () => {
-    try {
-      await refreshMusicLibrary();
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: 'Music sources refreshed.', type: 'success', ttl: 2500 }
-      }));
-    } catch (error) {
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to refresh music sources: ${error.message}`, type: 'error', ttl: 3500 }
-      }));
-    }
-  }, [refreshMusicLibrary]);
-
-  const handleConnectRemoteMusicSource = useCallback(async (sourceInput) => {
-    try {
-      const source = await addRemoteMusicSource(sourceInput);
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `Connected remote music source: ${source.name}`, type: 'success', ttl: 3000 }
-      }));
-      return source;
-    } catch (error) {
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to connect remote music source: ${error.message}`, type: 'error', ttl: 3500 }
-      }));
-      throw error;
-    }
-  }, [addRemoteMusicSource]);
-
-  const handleAddLocalMusicSource = useCallback(async () => {
-    if (!supportsLocalMusicFolders || typeof window.showDirectoryPicker !== 'function') {
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: 'Local folders need a compatible browser with File System Access support.', type: 'error', ttl: 3500 }
-      }));
-      return;
-    }
-
-    try {
-      const directoryHandle = await window.showDirectoryPicker();
-      const source = await addLocalMusicSource(directoryHandle, {
-        name: `${directoryHandle.name} music`,
-      });
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `Connected local music folder: ${source.name}`, type: 'success', ttl: 3000 }
-      }));
-    } catch (error) {
-      if (error?.name === 'AbortError') {
-        return;
-      }
-
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to connect local music folder: ${error.message}`, type: 'error', ttl: 3500 }
-      }));
-    }
-  }, [addLocalMusicSource, supportsLocalMusicFolders]);
-
-  const handleDeleteMusicSource = useCallback(async (sourceId) => {
-    try {
-      await deleteMusicSource(sourceId);
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: 'Music source removed.', type: 'success', ttl: 2500 }
-      }));
-    } catch (error) {
-      window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to remove music source: ${error.message}`, type: 'error', ttl: 3500 }
-      }));
-    }
-  }, [deleteMusicSource]);
-
-  const handleAddMusicLibrarySelection = useCallback((asset) => {
-    addMusicSelection(asset);
-    window.dispatchEvent(new CustomEvent('app-toast', {
-      detail: { message: `Added to music queue: ${asset.name}`, type: 'success', ttl: 2200 }
-    }));
-  }, [addMusicSelection]);
-
-  const handleRemoveMusicLibrarySelection = useCallback((selectionId) => {
-    const selection = musicSelections.find((item) => item.selectionId === selectionId);
-    removeMusicSelection(selectionId);
-    if (ambientSound === `library_${selectionId}`) {
-      clearCurrentPlaybackSelection();
-    }
-    window.dispatchEvent(new CustomEvent('app-toast', {
-      detail: { message: selection ? `Removed from queue: ${selection.name}` : 'Track removed from queue', type: 'success', ttl: 2200 }
-    }));
-  }, [ambientSound, clearCurrentPlaybackSelection, musicSelections, removeMusicSelection]);
-
-  const handleMoveMusicLibrarySelection = useCallback((fromIndex, toIndex) => {
-    reorderMusicSelection(fromIndex, toIndex);
-  }, [reorderMusicSelection]);
-
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onChange);
@@ -1286,184 +1048,35 @@ const Header = ({
   return (
     <>
     {showMusicLibraryModal && (
-      <MusicLibraryModal
+      <MusicLibraryDialog
         theme={theme}
         getTextOpacity={getTextOpacity}
         onClose={() => setShowMusicLibraryModal(false)}
+        ambientSound={ambientSound}
+        clearCurrentPlaybackSelection={clearCurrentPlaybackSelection}
         customMusicFiles={customMusicFiles}
-        sources={musicSources}
-        sourceStatuses={musicSourceStatuses}
-        availableAssets={availableMusicAssets}
-        selectedQueue={musicSelections}
-        onUploadCustomMusic={uploadCustomMusic}
-        onAddRemoteSource={handleConnectRemoteMusicSource}
-        onAddLocalSource={handleAddLocalMusicSource}
-        onRefreshSources={handleRefreshMusicSources}
-        onRemoveSource={handleDeleteMusicSource}
-        onAddSelection={handleAddMusicLibrarySelection}
-        onRemoveSelection={handleRemoveMusicLibrarySelection}
-        onMoveSelection={handleMoveMusicLibrarySelection}
-        getSelectionStatus={getMusicSelectionStatus}
-        supportsLocalFolders={supportsLocalMusicFolders}
+        musicSelections={musicSelections}
+        musicSources={musicSources}
+        musicSourceStatuses={musicSourceStatuses}
+        availableMusicAssets={availableMusicAssets}
+        uploadCustomMusic={uploadCustomMusic}
+        addRemoteMusicSource={addRemoteMusicSource}
+        addLocalMusicSource={addLocalMusicSource}
+        deleteMusicSource={deleteMusicSource}
+        refreshMusicLibrary={refreshMusicLibrary}
+        addMusicSelection={addMusicSelection}
+        removeMusicSelection={removeMusicSelection}
+        reorderMusicSelection={reorderMusicSelection}
+        getMusicSelectionStatus={getMusicSelectionStatus}
+        supportsLocalMusicFolders={supportsLocalMusicFolders}
       />
     )}
-    {showSupportModal && (
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.7)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 2500,
-          padding: 16,
-        }}
-        onClick={() => setShowSupportModal(false)}
-      >
-        <div
-          style={{
-            background: theme.card,
-            borderRadius: theme.borderRadius,
-            border: '1px solid rgba(255,255,255,0.1)',
-            maxWidth: 460,
-            width: '100%',
-            padding: 20,
-            boxShadow: '0 18px 40px rgba(0,0,0,0.4)'
-          }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
-            <div>
-              <h3 style={{ margin: 0, color: theme.text, fontSize: 18, fontWeight: 700 }}>Support This App</h3>
-              <p style={{ margin: '6px 0 0', color: getTextOpacity(theme, 0.65), fontSize: 13 }}>
-                Buy a beer and keep development moving.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowSupportModal(false)}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                color: getTextOpacity(theme, 0.7),
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 6,
-              }}
-              title="Close"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose payment method</div>
-            <select
-              value={configuredPaymentOptions.length ? selectedPaymentOptionId : ''}
-              onChange={(event) => setSelectedPaymentOptionId(event.target.value)}
-              disabled={!configuredPaymentOptions.length}
-              style={{
-                width: '100%',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: theme.borderRadius,
-                padding: '10px 12px',
-                background: 'rgba(255,255,255,0.04)',
-                color: theme.text,
-                fontSize: 14,
-                outline: 'none',
-                boxSizing: 'border-box',
-                opacity: configuredPaymentOptions.length ? 1 : 0.7,
-              }}
-            >
-              {configuredPaymentOptions.length > 0 ? (
-                configuredPaymentOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))
-              ) : (
-                <option value="">No payment method configured</option>
-              )}
-            </select>
-          </div>
-
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose amount</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-              {SUPPORT_DEFAULT_AMOUNTS.map((amount) => (
-                <button
-                  key={amount}
-                  onClick={() => {
-                    setSelectedAmount(amount);
-                    setCustomAmount('');
-                  }}
-                  style={{
-                    border: selectedAmount === amount && !customAmount ? `1px solid ${theme.accent}` : '1px solid rgba(255,255,255,0.12)',
-                    borderRadius: theme.borderRadius,
-                    padding: '8px 12px',
-                    background: selectedAmount === amount && !customAmount ? `${theme.accent}24` : 'rgba(255,255,255,0.03)',
-                    color: theme.text,
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: 13,
-                  }}
-                >
-                  ${amount}
-                </button>
-              ))}
-            </div>
-            <input
-              type="number"
-              min="1"
-              placeholder="Custom amount (USD)"
-              value={customAmount}
-              onChange={(event) => setCustomAmount(event.target.value)}
-              style={{
-                width: '100%',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: theme.borderRadius,
-                padding: '10px 12px',
-                background: 'rgba(255,255,255,0.04)',
-                color: theme.text,
-                fontSize: 14,
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-
-          <p style={{ margin: '0 0 12px', color: getTextOpacity(theme, 0.62), fontSize: 12 }}>
-            Selected provider: <strong style={{ color: theme.text }}>{selectedPaymentProvider}</strong>
-          </p>
-
-          <p style={{ margin: '0 0 12px', color: getTextOpacity(theme, 0.58), fontSize: 12, lineHeight: 1.4 }}>
-            To enable thank-you handling after payment, configure your provider success/cancel redirect URLs to include query params like ?support=success&amount=5 or ?support=cancel.
-          </p>
-
-          <button
-            onClick={openSupportCheckout}
-            disabled={!isPaymentOptionConfigured}
-            style={{
-              width: '100%',
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: '12px 14px',
-              background: isPaymentOptionConfigured ? theme.accent : 'rgba(255,255,255,0.16)',
-              color: '#ffffff',
-              cursor: isPaymentOptionConfigured ? 'pointer' : 'not-allowed',
-              fontSize: 14,
-              fontWeight: 700,
-              opacity: isPaymentOptionConfigured ? 1 : 0.7,
-            }}
-            title="Open payment page"
-          >
-            Continue with ${resolvedSupportAmount.toFixed(2)}
-          </button>
-        </div>
-      </div>
-    )}
+    <SupportModal
+      isOpen={showSupportModal}
+      onClose={() => setShowSupportModal(false)}
+      theme={theme}
+      getTextOpacity={getTextOpacity}
+    />
     <div style={{
       display: 'flex',
       justifyContent: 'space-between',
@@ -3116,246 +2729,24 @@ const Header = ({
 
       {/* Opacity Modal */}
       {showOpacityModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000
-          }}
-          onClick={() => setShowOpacityModal(false)}
-        >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: 24,
-              minWidth: 300,
-              boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-              border: `1px solid rgba(255,255,255,0.1)`
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ margin: '0 0 20px 0', fontSize: 18, fontWeight: 600, color: theme.text }}>
-              Theme Opacity
-            </h2>
-
-            <p style={{ fontSize: 13, color: getTextOpacity(theme, 0.6), marginBottom: 16 }}>
-              Adjust element visibility. 100% means fully visible. Current: {Math.round(normalizedThemeOpacity * 100)}%
-            </p>
-
-            {/* Opacity Slider */}
-            <div style={{ marginBottom: 24 }}>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value={Math.round(normalizedThemeOpacity * 100)}
-                onChange={(e) => handleThemeOpacityChange(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: 6,
-                  borderRadius: theme.borderRadius,
-                  background: getTextOpacity(theme, 0.2),
-                  outline: 'none',
-                  cursor: 'pointer',
-                  accentColor: theme.accent
-                }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
-                <span>Hidden</span>
-                <span>50%</span>
-                <span>Visible</span>
-              </div>
-            </div>
-
-            {/* Preset Buttons */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-              {[
-                { label: 'Low', value: 0.5 },
-                { label: 'Medium', value: 0.75 },
-                { label: 'Full', value: 1 }
-              ].map(preset => (
-                <button
-                  key={preset.label}
-                  onClick={() => setThemeOpacity(Math.min(1, Math.max(0, preset.value)))}
-                  style={{
-                    background: Math.abs(normalizedThemeOpacity - preset.value) < 0.01 ? theme.accent : 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '10px 12px',
-                    color: Math.abs(normalizedThemeOpacity - preset.value) < 0.01 ? getTextOpacity(theme, 1) : theme.text,
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (Math.abs(normalizedThemeOpacity - preset.value) >= 0.01) {
-                      e.target.style.background = 'rgba(255,255,255,0.1)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (Math.abs(normalizedThemeOpacity - preset.value) >= 0.01) {
-                      e.target.style.background = 'rgba(255,255,255,0.05)';
-                    }
-                  }}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Close Button */}
-            <button
-              onClick={() => setShowOpacityModal(false)}
-              style={{
-                width: '100%',
-                background: theme.accent,
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: '12px 16px',
-                color: getTextOpacity(theme, 1),
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: 600,
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={(e) => e.target.style.opacity = '0.8'}
-              onMouseLeave={(e) => e.target.style.opacity = '1'}
-            >
-              Close
-            </button>
-          </div>
-        </div>
+        <OpacityModal
+          theme={theme}
+          getTextOpacity={getTextOpacity}
+          themeOpacity={themeOpacity}
+          setThemeOpacity={setThemeOpacity}
+          onClose={() => setShowOpacityModal(false)}
+        />
       )}
 
       {/* Border Radius Modal */}
       {showBorderRadiusModal && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.7)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            backdropFilter: 'blur(4px)'
-          }}
-          onClick={() => setShowBorderRadiusModal(false)}
-        >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: 24,
-              minWidth: 300,
-              boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-              border: `1px solid rgba(255,255,255,0.1)`
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ margin: '0 0 20px 0', fontSize: 18, fontWeight: 600, color: theme.text }}>
-              Border Radius
-            </h2>
-
-            <p style={{ fontSize: 13, color: getTextOpacity(theme, 0.6), marginBottom: 16 }}>
-              Adjust the corner rounding of UI elements. Current: {customBorderRadius}px
-            </p>
-
-            {/* Border Radius Slider */}
-            <div style={{ marginBottom: 24 }}>
-              <input
-                type="range"
-                min="0"
-                max="32"
-                step="2"
-                value={customBorderRadius ?? 12}
-                onChange={(e) => setCustomBorderRadius(parseInt(e.target.value))}
-                style={{
-                  width: '100%',
-                  height: 6,
-                  borderRadius: theme.borderRadius,
-                  background: getTextOpacity(theme, 0.2),
-                  outline: 'none',
-                  cursor: 'pointer',
-                  accentColor: theme.accent
-                }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
-                <span>0px</span>
-                <span>16px</span>
-                <span>32px</span>
-              </div>
-            </div>
-
-            {/* Preset Buttons */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-              {[
-                { label: 'Sharp', value: 0 },
-                { label: 'Medium', value: 12 },
-                { label: 'Rounded', value: 24 }
-              ].map(preset => (
-                <button
-                  key={preset.label}
-                  onClick={() => setCustomBorderRadius(preset.value)}
-                  style={{
-                    background: customBorderRadius === preset.value ? theme.accent : 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '10px 12px',
-                    color: customBorderRadius === preset.value ? getTextOpacity(theme, 1) : theme.text,
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (customBorderRadius !== preset.value) {
-                      e.target.style.background = 'rgba(255,255,255,0.1)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (customBorderRadius !== preset.value) {
-                      e.target.style.background = 'rgba(255,255,255,0.05)';
-                    }
-                  }}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Close Button */}
-            <button
-              onClick={() => setShowBorderRadiusModal(false)}
-              style={{
-                width: '100%',
-                background: theme.accent,
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: '12px 16px',
-                color: getTextOpacity(theme, 1),
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: 600,
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={(e) => e.target.style.opacity = '0.8'}
-              onMouseLeave={(e) => e.target.style.opacity = '1'}
-            >
-              Close
-            </button>
-          </div>
-        </div>
+        <BorderRadiusModal
+          theme={theme}
+          getTextOpacity={getTextOpacity}
+          customBorderRadius={customBorderRadius}
+          setCustomBorderRadius={setCustomBorderRadius}
+          onClose={() => setShowBorderRadiusModal(false)}
+        />
       )}
     </div>
 
