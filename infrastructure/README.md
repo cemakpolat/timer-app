@@ -28,10 +28,27 @@ the CI service account with its IAM roles.
 | `firebase.tf` | Firebase web app, storage bucket, web config outputs |
 | `workload-identity.tf` | WIF pool/provider for GitHub Actions, `github-actions` service account |
 | `variables.tf`, `terraform.tfvars` | Inputs (non-secret project settings only) |
-| `outputs.tf` | Misc outputs |
+| `removed.tf` | `removed` blocks: resources Terraform should forget without destroying |
 | `.terraform.lock.hcl` | Provider lock file (tracked) |
 
 `.terraform/`, `*.tfstate*` and plan files are generated and ignored by git.
+
+### Removed leftovers (roadmap 2.5)
+
+The scheduled functions (`activateScheduledRooms`, `scheduledRoomCleanup`,
+`scheduledUserCleanup`) use `onSchedule` from `firebase-functions/v2`; the Firebase CLI creates
+their Cloud Scheduler jobs (`firebase-schedule-*`) itself. These Terraform resources were left over
+from the old Pub/Sub-triggered 1st gen function and were removed (the next apply deletes them):
+
+- Pub/Sub topic `cleanup-topic` and Cloud Scheduler job `cleanup-scheduler`
+- artifact bucket `timerapp-2997d-artifacts` and the uploaded `functions/cleanup.zip`
+- service account `ci-deployer@…` (unused; CI uses `github-actions@…`) and its role bindings
+- service account `timer-app-function@…` (unused; functions run as the default compute
+  service account) and its role bindings
+- `iam-and-sa-new.tf`, which granted the same roles to `github-actions@…` a second time
+
+The Pub/Sub API and the duplicate `iam_api` service resource are only dropped from state (see
+`removed.tf`), not disabled.
 
 ## Remote state
 
@@ -78,17 +95,13 @@ terraform apply -refresh-only -var-file=terraform.tfvars
 rm terraform.tfstate terraform.tfstate.backup
 ```
 
-> **Stale entries in the old state.** The committed state still tracks two resources that are
-> no longer in the configuration: `google_cloudfunctions_function.cleanup_function` (a 1st gen
+> **Stale entries in the old state.** The committed state still tracks resources that are no
+> longer in the configuration, e.g. `google_cloudfunctions_function.cleanup_function` (a 1st gen
 > function named `scheduledRoomCleanup` – the same name as the current 2nd gen function) and
 > `google_firebase_database_instance.default` (an extra RTDB instance
-> `timerapp-2997d-terraform-rtdb`). A normal `apply` would try to **delete** them. Unless you
-> really want that, drop them from state first and clean them up by hand if they still exist:
->
-> ```bash
-> terraform state rm google_cloudfunctions_function.cleanup_function \
->                    google_firebase_database_instance.default
-> ```
+> `timerapp-2997d-terraform-rtdb`). `removed.tf` makes Terraform *forget* these instead of
+> deleting them; check in the console whether they still exist and delete them by hand if
+> they are really unused.
 
 ## Local usage
 

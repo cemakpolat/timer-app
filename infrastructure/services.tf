@@ -9,11 +9,6 @@ resource "google_project_service" "cloudscheduler" {
   project = var.project_id
 }
 
-resource "google_project_service" "pubsub" {
-  service = "pubsub.googleapis.com"
-  project = var.project_id
-}
-
 resource "google_project_service" "storage" {
   service = "storage.googleapis.com"
   project = var.project_id

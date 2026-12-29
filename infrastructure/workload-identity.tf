@@ -1,11 +1,7 @@
 # Workload Identity Federation setup for GitHub Actions
 # This enables GitHub Actions to authenticate to GCP without long-lived service account keys
 
-# Enable required APIs
-resource "google_project_service" "iam_api" {
-  service = "iam.googleapis.com"
-}
-
+# Enable required APIs (iam.googleapis.com is enabled in services.tf)
 resource "google_project_service" "iap_api" {
   service = "iap.googleapis.com"
 }
@@ -121,12 +117,6 @@ resource "google_service_account_iam_binding" "workload_identity_user" {
   members = [
     "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
   ]
-}
-
-# Update the local to prefer Workload Identity credentials
-locals {
-  # Workload Identity is now the primary method, but keep backward compatibility
-  ci_sa_email = google_service_account.github_actions.email
 }
 
 # Output the configuration needed for GitHub Actions
