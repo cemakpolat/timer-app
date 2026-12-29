@@ -1,15 +1,20 @@
-import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
-import { useModal } from '../context/ModalContext';
-import { Info, Award, Lightbulb, Settings, Globe, Palette, Volume2, VolumeX, Trash, ChevronLeft, Edit, Trash2, Plus, Cloud, Download, Upload, Check, Pencil, Image as ImageIcon, Eye, EyeOff, Maximize, Minimize, Clock, Play, Pause, Search, Star, X, Repeat2, Shuffle, Bell, BellOff, BellRing, SkipBack, SkipForward, Square } from 'lucide-react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { Info, Award, Lightbulb, Settings, Globe, Volume2, VolumeX, Eye, EyeOff, Play, Pause, X, Repeat2, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react';
 import BackgroundImagesPanel from './panels/BackgroundImagesPanel';
-import DataBackupPanel from './panels/DataBackupPanel';
+import SettingsMenu from './header/SettingsMenu';
+import SettingsMainMenu from './header/SettingsMainMenu';
+import DataSettingsView from './header/DataSettingsView';
+import ThemesSettingsView from './header/ThemesSettingsView';
+import WeatherSettingsView from './header/WeatherSettingsView';
+import SoundSettingsView from './header/SoundSettingsView';
+import BreakRemindersSettingsView from './header/BreakRemindersSettingsView';
+import TimerVisualizationSettingsView from './header/TimerVisualizationSettingsView';
+import { HeaderIconButton } from './header/headerShared';
 import MusicLibraryDialog from './header/MusicLibraryDialog';
 import SupportModal from './header/SupportModal';
 import OpacityModal from './header/OpacityModal';
 import BorderRadiusModal from './header/BorderRadiusModal';
-import TimerVisualizationSelector from './TimerVisualizationSelector';
 import { buildMusicPlaylist, CUSTOM_MUSIC_SOURCE, BUILTIN_MUSIC_SOURCE, getNextPlaylistEntry, getPlaylistEntry, getPreviousPlaylistEntry, LIBRARY_MUSIC_SOURCE } from '../utils/musicPlaylist';
-import { WEATHER_ART_DIRECTIONS, getWeatherArtDirectionLabel, getWeatherEffectsByCategory } from '../utils/weatherEffects';
 
 const Header = ({
   theme,
@@ -129,141 +134,20 @@ const Header = ({
   setCustomBorderRadius
 
 }) => {
-  const settingsPanelRef = useRef(null);
-  const soundListRef = useRef(null);
-  const selectedSoundButtonRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (settingsPanelRef.current && !settingsPanelRef.current.contains(event.target)) {
-        setShowSettings(false);
-        setSettingsView('main');
-      }
-    };
-
-    if (showSettings) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showSettings, setShowSettings, setSettingsView]);
-
-  // Scroll selected sound into view
-  useEffect(() => {
-    if (selectedSoundButtonRef.current && soundListRef.current) {
-      selectedSoundButtonRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [ambientSound]);
-
-  const modal = useModal();
   const [selectedMusicId, setSelectedMusicId] = useState(null);
   const [showOpacityModal, setShowOpacityModal] = useState(false);
   const [showBorderRadiusModal, setShowBorderRadiusModal] = useState(false);
   const [showMusicLibraryModal, setShowMusicLibraryModal] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
-  const [weatherSceneSearch, setWeatherSceneSearch] = useState('');
-  const [activeWeatherArtDirection, setActiveWeatherArtDirection] = useState('all');
   const [isHeaderMusicPlaying, setIsHeaderMusicPlaying] = useState(false);
   const [headerMusicRepeatMode, setHeaderMusicRepeatMode] = useState('sequential'); // sequential, random, repeat-one
   const [musicCurrentTime, setMusicCurrentTime] = useState(0);
   const [musicDuration, setMusicDuration] = useState(0);
   const [isFooterVolumeVisible, setIsFooterVolumeVisible] = useState(false);
-  const weatherEffectGroups = useMemo(() => getWeatherEffectsByCategory(), []);
-  const weatherEffectArtDirectionCounts = useMemo(() => {
-    const counts = {
-      all: weatherEffectGroups.reduce((total, group) => total + group.effects.length, 0),
-    };
-
-    weatherEffectGroups.forEach((group) => {
-      group.effects.forEach((effect) => {
-        counts[effect.artDirection] = (counts[effect.artDirection] || 0) + 1;
-      });
-    });
-
-    return counts;
-  }, [weatherEffectGroups]);
-  const favoriteWeatherEffectIds = useMemo(
-    () => new Set(Array.isArray(weatherEffectFavorites) ? weatherEffectFavorites : []),
-    [weatherEffectFavorites]
-  );
-  const filteredWeatherSceneData = useMemo(() => {
-    const normalizedSearch = weatherSceneSearch.trim().toLowerCase();
-    const favoriteEffects = [];
-    const groupedEffects = [];
-
-    weatherEffectGroups.forEach((group) => {
-      const matchingEffects = group.effects.filter((effect) => {
-        if (activeWeatherArtDirection !== 'all' && effect.artDirection !== activeWeatherArtDirection) {
-          return false;
-        }
-
-        if (!normalizedSearch) {
-          return true;
-        }
-
-        return [
-          effect.id,
-          effect.name,
-          effect.description,
-          group.label,
-          effect.artDirection,
-          getWeatherArtDirectionLabel(effect.artDirection),
-        ]
-          .some((value) => value.toLowerCase().includes(normalizedSearch));
-      });
-
-      if (matchingEffects.length === 0) {
-        return;
-      }
-
-      const groupFavorites = [];
-      const groupRemainder = [];
-
-      matchingEffects.forEach((effect) => {
-        if (effect.id !== 'none' && favoriteWeatherEffectIds.has(effect.id)) {
-          groupFavorites.push(effect);
-        } else {
-          groupRemainder.push(effect);
-        }
-      });
-
-      favoriteEffects.push(...groupFavorites);
-
-      if (groupRemainder.length > 0) {
-        groupedEffects.push({
-          ...group,
-          effects: groupRemainder,
-        });
-      }
-    });
-
-    const resultCount = favoriteEffects.length + groupedEffects.reduce((total, group) => total + group.effects.length, 0);
-
-    return {
-      favoriteEffects,
-      groupedEffects,
-      hasResults: resultCount > 0,
-      resultCount,
-    };
-  }, [activeWeatherArtDirection, favoriteWeatherEffectIds, weatherEffectGroups, weatherSceneSearch]);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const audioRef = useRef(null);
   const currentPlayingIdRef = useRef(null); // Track currently playing ID for auto-advance
   const currentPlayingEntryRef = useRef(null);
   const musicUpdateIntervalRef = useRef(null); // Timer for updating music progress
-
-  useEffect(() => {
-    if (settingsView !== 'weather') {
-      if (weatherSceneSearch) {
-        setWeatherSceneSearch('');
-      }
-      if (activeWeatherArtDirection !== 'all') {
-        setActiveWeatherArtDirection('all');
-      }
-    }
-  }, [activeWeatherArtDirection, settingsView, weatherSceneSearch]);
 
   const resolveAudioDuration = useCallback((audioElement) => {
     if (!audioElement) {
@@ -295,124 +179,6 @@ const Header = ({
 
     return { icon: <Repeat2 size={16} />, label: 'Next track', title: 'Mode: Next track' };
   }, []);
-
-  const handleToggleWeatherEffectFavorite = useCallback((effectId) => {
-    if (!setWeatherEffectFavorites || effectId === 'none') {
-      return;
-    }
-
-    setWeatherEffectFavorites((currentFavorites) => {
-      const safeFavorites = Array.isArray(currentFavorites) ? currentFavorites : [];
-      if (safeFavorites.includes(effectId)) {
-        return safeFavorites.filter((favoriteId) => favoriteId !== effectId);
-      }
-
-      return [...safeFavorites, effectId];
-    });
-  }, [setWeatherEffectFavorites]);
-
-  const renderWeatherEffectCard = useCallback((effect) => {
-    const isFavorite = favoriteWeatherEffectIds.has(effect.id);
-    const artDirectionLabel = getWeatherArtDirectionLabel(effect.artDirection);
-
-    return (
-      <div key={effect.id} style={{ position: 'relative' }}>
-        <button
-          type="button"
-          onClick={() => setWeatherEffect(effect.id)}
-          style={{
-            background: weatherEffect === effect.id ? theme.accent : 'rgba(255,255,255,0.05)',
-            border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-            borderRadius: theme.borderRadius,
-            padding: '12px 8px',
-            color: weatherEffect === effect.id ? '#fff' : theme.text,
-            cursor: 'pointer',
-            fontSize: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            gap: 4,
-            transition: 'all 0.2s',
-            minHeight: '104px',
-            position: 'relative',
-            width: '100%'
-          }}
-          onMouseEnter={(e) => {
-            if (weatherEffect !== effect.id) {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (weatherEffect !== effect.id) {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-            }
-          }}
-        >
-          <span style={{ fontSize: 20 }}>{effect.icon}</span>
-          <span style={{ textAlign: 'center', lineHeight: 1.2, fontWeight: 600 }}>{effect.name}</span>
-          <span style={{
-            fontSize: 9,
-            lineHeight: 1,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            padding: '4px 6px',
-            borderRadius: 999,
-            background: weatherEffect === effect.id ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)',
-            color: weatherEffect === effect.id ? 'rgba(255,255,255,0.94)' : getTextOpacity(theme, 0.65)
-          }}>{artDirectionLabel}</span>
-          <span style={{
-            textAlign: 'center',
-            lineHeight: 1.25,
-            fontSize: 10,
-            opacity: weatherEffect === effect.id ? 0.82 : 0.6,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden'
-          }}>{effect.description}</span>
-          {weatherEffect === effect.id && (
-            <div style={{
-              position: 'absolute',
-              top: 4,
-              right: 4,
-              color: '#fff',
-              fontSize: 14
-            }}>✓</div>
-          )}
-        </button>
-        {effect.id !== 'none' && (
-          <button
-            type="button"
-            aria-label={`${isFavorite ? 'Remove' : 'Add'} ${effect.name} ${isFavorite ? 'from' : 'to'} favorite scenes`}
-            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            onClick={(event) => {
-              event.stopPropagation();
-              handleToggleWeatherEffectFavorite(effect.id);
-            }}
-            style={{
-              position: 'absolute',
-              top: 4,
-              left: 4,
-              border: 'none',
-              borderRadius: 999,
-              width: 24,
-              height: 24,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: weatherEffect === effect.id ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)',
-              color: isFavorite ? '#FFD166' : getTextOpacity(theme, 0.55),
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            <Star size={12} fill={isFavorite ? 'currentColor' : 'none'} />
-          </button>
-        )}
-      </div>
-    );
-  }, [favoriteWeatherEffectIds, getTextOpacity, handleToggleWeatherEffectFavorite, setWeatherEffect, theme, weatherEffect]);
 
   const syncMusicProgress = useCallback(() => {
     const currentEntry = currentPlayingEntryRef.current;
@@ -469,11 +235,6 @@ const Header = ({
     }
   }, [ambientAudioRef, syncMusicProgress]);
 
-  const truncate = (s, n = 28) => {
-    if (!s) return '';
-    return s.length > n ? `${s.slice(0, n - 1)}…` : s;
-  };
-
   const getLibrarySelectionByAmbientValue = useCallback((ambientValue) => {
     if (!ambientValue || !ambientValue.startsWith('library_')) {
       return null;
@@ -500,33 +261,6 @@ const Header = ({
   }, [customMusicFiles, getLibrarySelectionByAmbientValue]);
 
   const getMusicPlaylist = useCallback(() => buildMusicPlaylist(AMBIENT_SOUNDS, customMusicFiles, musicSelections), [AMBIENT_SOUNDS, customMusicFiles, musicSelections]);
-
-  const libraryMusicEntries = [
-    ...musicSelections.map((selection) => {
-      const selectionStatus = getMusicSelectionStatus(selection);
-      return {
-        key: selection.selectionId,
-        ambientValue: `library_${selection.selectionId}`,
-        name: selection.name,
-        type: LIBRARY_MUSIC_SOURCE,
-        status: selectionStatus,
-        isReady: selectionStatus === 'ready',
-        badgeLabel: selectionStatus === 'ready'
-          ? (selection.sourceType === 'local-folder' ? 'Local' : 'Cloud')
-          : 'Unavailable',
-      };
-    }),
-    ...customMusicFiles.map((file) => ({
-      key: `custom_${file.id}`,
-      ambientValue: `custom_${file.id}`,
-      name: file.name,
-      type: CUSTOM_MUSIC_SOURCE,
-      status: 'ready',
-      isReady: true,
-      badgeLabel: 'Stored',
-      fileId: file.id,
-    })),
-  ];
 
   const releaseCurrentLibraryEntry = useCallback(() => {
     const currentEntry = currentPlayingEntryRef.current;
@@ -888,12 +622,6 @@ const Header = ({
     releaseCurrentLibraryEntry();
   }, [releaseCurrentLibraryEntry]);
 
-  const stripExtension = (name) => {
-    if (!name) return '';
-    const idx = name.lastIndexOf('.');
-    return idx > 0 ? name.slice(0, idx) : name;
-  };
-
   // Skip to next song in the combined playlist
   const skipToNextSong = useCallback(async () => {
     const playlist = getMusicPlaylist();
@@ -963,86 +691,27 @@ const Header = ({
     stopCurrentPlayback,
   ]);
 
-  const onGlobalDelete = async (fileId) => {
-    const id = fileId || selectedMusicId;
-    if (!id) {
-      modal.alert('Please select a custom music file first.', 'No Selection');
-      return;
-    }
-    const file = customMusicFiles.find(f => f.id === id);
-    if (!file) {
-      modal.alert('Selected file not found.', 'Error');
-      return;
-    }
-    const ok = await modal.confirm(`Delete "${file.name}"? This will remove it from your browser.`, 'Delete File');
-    if (ok) {
-      deleteCustomMusic(id);
-      if (ambientSound === `custom_${id}`) setAmbientSound('None');
-      if (selectedMusicId === id) setSelectedMusicId(null);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: '✅ File deleted', type: 'success', ttl: 2000 } }));
-    }
-  };
-
-  const onGlobalRename = async () => {
-    if (!selectedMusicId) {
-      modal.alert('Please select a custom music file first.', 'No Selection');
-      return;
-    }
-    const file = customMusicFiles.find(f => f.id === selectedMusicId);
-    if (!file) return modal.alert('Selected file not found.', 'Error');
-    const newName = await modal.prompt('Enter new name (without extension):', stripExtension(file.name), 'Rename File');
-    if (!newName) return; // cancelled
-    const clean = newName.trim();
-    if (!clean) return modal.alert('Name cannot be empty.', 'Invalid Name');
-    if (customMusicFiles.some(f => f.name.toLowerCase() === clean.toLowerCase() && f.id !== selectedMusicId)) {
-      return modal.alert('A file with this name already exists.', 'Duplicate Name');
-    }
-    // preserve extension
-    const displayWithExt = clean + (file.ext || '');
-    renameCustomMusic(selectedMusicId, displayWithExt);
-    window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: '✅ File renamed', type: 'success', ttl: 2000 } }));
-  };
-
-  const onGlobalDownload = async () => {
-    if (!selectedMusicId) {
-      modal.alert('Please select a custom music file first.', 'No Selection');
-      return;
-    }
-    const file = customMusicFiles.find(f => f.id === selectedMusicId);
-    if (!file) return modal.alert('Selected file not found.', 'Error');
-    const url = (typeof getCustomMusicUrl === 'function') ? getCustomMusicUrl(selectedMusicId) : null;
-    if (!url) return modal.alert('File not available for download yet.', 'Unavailable');
-    try {
-      const a = document.createElement('a');
-      a.href = url;
-      const base = stripExtension(file.name);
-      a.download = `${base}${file.ext || ''}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      console.warn('Download failed', err);
-      modal.alert('Download failed.', 'Error');
-    }
-  };
-
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-      setIsFullscreen(!!document.fullscreenElement);
-    } catch (err) {
-      console.warn('Fullscreen toggle failed', err);
-    }
+  const player = {
+    selectedMusicId,
+    setSelectedMusicId,
+    selectAndPlayAmbientValue,
+    isHeaderMusicPlaying,
+    pauseCurrentPlayback,
+    resumeSelectedAmbient,
+    stopCurrentPlayback,
+    clearCurrentPlaybackSelection,
+    skipToNextSong,
+    skipToPreviousSong,
+    headerMusicRepeatMode,
+    setHeaderMusicRepeatMode,
+    repeatModeMeta,
+    musicCurrentTime,
+    musicDuration,
+    hasKnownMusicDuration,
+    musicProgressWidth,
+    showIndeterminateMusicProgress,
+    indeterminateProgressLeft,
+    seekMusicToPercent,
   };
 
   return (
@@ -1153,1327 +822,96 @@ const Header = ({
 
         {/* All other icons hidden in clean mode */}
         {!cleanMode && (<>
-        <button
-          onClick={onShowInfo}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            color: theme.accent,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = `${theme.accent}20`;
-            e.target.style.transform = 'scale(1.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = 'transparent';
-            e.target.style.transform = 'scale(1)';
-          }}
-          title="App Features"
-        >
+        <HeaderIconButton theme={theme} onClick={onShowInfo} title="App Features">
           <Info size={18} />
-        </button>
+        </HeaderIconButton>
 
-        <button
-          onClick={onShowAchievements}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            color: theme.accent,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = `${theme.accent}20`;
-            e.target.style.transform = 'scale(1.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = 'transparent';
-            e.target.style.transform = 'scale(1)';
-          }}
-          title="Achievements"
-        >
+        <HeaderIconButton theme={theme} onClick={onShowAchievements} title="Achievements">
           <Award size={18} />
-        </button>
+        </HeaderIconButton>
 
-        <button
-          onClick={onShowFeedback}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            color: theme.accent,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = `${theme.accent}20`;
-            e.target.style.transform = 'scale(1.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = 'transparent';
-            e.target.style.transform = 'scale(1)';
-          }}
-          title="Send Feedback"
-        >
+        <HeaderIconButton theme={theme} onClick={onShowFeedback} title="Send Feedback">
           <Lightbulb size={18} />
-        </button>
+        </HeaderIconButton>
 
-        <button
-          onClick={onShowWorldClocks}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            color: theme.accent,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = `${theme.accent}20`;
-            e.target.style.transform = 'scale(1.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = 'transparent';
-            e.target.style.transform = 'scale(1)';
-          }}
-          title="World Clocks"
-        >
+        <HeaderIconButton theme={theme} onClick={onShowWorldClocks} title="World Clocks">
           <Globe size={18} />
-        </button>
+        </HeaderIconButton>
 
         <div style={{ position: 'relative' }}>
-          <button
-            onClick={onShowSettings}
-            style={{
-              border: 'none',
-              borderRadius: theme.borderRadius,
-              padding: 10,
-              color: theme.accent,
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = `${theme.accent}20`;
-              e.target.style.transform = 'scale(1.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = 'transparent';
-              e.target.style.transform = 'scale(1)';
-            }}
-            title="Settings"
-          >
+          <HeaderIconButton theme={theme} onClick={onShowSettings} title="Settings">
             <Settings size={18} />
-          </button>
+          </HeaderIconButton>
 
           {/* Settings Dropdown */}
           {showSettings && (
-            <div 
-              ref={settingsPanelRef}
-              style={{
-                position: 'absolute',
-                top: 50,
-                right: 0,
-                background: theme.card,
-                border: `1px solid rgba(255,255,255,0.1)`,
-                borderRadius: theme.borderRadius,
-                padding: settingsView === 'main' ? 4 : 8,
-                minWidth: settingsView === 'main' ? 'auto' : 200,
-                width: settingsView === 'backgroundImages' ? '360px' : 'auto',
-                maxWidth: 'calc(100vw - 24px)',
-                maxHeight: settingsView === 'backgroundImages' ? 'calc(100vh - 84px)' : 'none',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-                zIndex: 1000,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: settingsView === 'main' ? 2 : 4,
-                overflowY: settingsView === 'backgroundImages' ? 'auto' : 'visible',
-                overflowX: 'hidden',
-                boxSizing: 'border-box',
-              }}
+            <SettingsMenu
+              theme={theme}
+              settingsView={settingsView}
+              setShowSettings={setShowSettings}
+              setSettingsView={setSettingsView}
             >
               {settingsView === 'main' && (
-                <>
-                  {/* Theme Option */}
-                  <button
-                    onClick={() => setSettingsView('themes')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Themes"
-                  >
-                    <Palette size={18} />
-                  </button>
-
-                  {/* Sound Option */}
-                  <button
-                    onClick={() => setSettingsView('sound')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Sound Settings"
-                  >
-                    {alarmVolume > 0 ? <Volume2 size={18} /> : <VolumeX size={18} />}
-                  </button>
-
-                  {/* Weather Option */}
-                  <button
-                    onClick={() => setSettingsView('weather')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Scenes"
-                  >
-                    <Cloud size={18} />
-                  </button>
-
-                  {/* Background Images Option */}
-                  <button
-                    onClick={() => setSettingsView('backgroundImages')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-              justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Background Images"
-                  >
-                    <ImageIcon size={18} />
-                  </button>
-
-                  {/* Timer Visualization Option */}
-                  <button
-                    onClick={() => setSettingsView('timerVisualization')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Timer Visualization"
-                  >
-                    <Clock size={18} />
-                  </button>
-
-                  {/* Fullscreen Option */}
-                  <button
-                    onClick={() => toggleFullscreen()}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-                  >
-                    {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-                  </button>
-
-                  {/* Data & Backup Option */}
-                  <button
-                    onClick={() => setSettingsView('data')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                    title="Data & Backup"
-                  >
-                    <Settings size={18} />
-                  </button>
-
-                  {/* Break Reminders Option */}
-                  <button
-                    onClick={() => setSettingsView('breakReminders')}
-                    style={{
-                      background: breakReminderSettings?.enabled ? `${theme.accent}20` : 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '12px 16px',
-                      color: breakReminderSettings?.enabled ? theme.accent : theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      minWidth: '50px',
-                      minHeight: '50px',
-                      position: 'relative',
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = breakReminderSettings?.enabled ? `${theme.accent}20` : 'rgba(255,255,255,0.05)'}
-                    title="Break Reminders"
-                  >
-                    {breakReminderSettings?.enabled ? <BellRing size={18} /> : <Bell size={18} />}
-                  </button>
-
-                  {/* (Import/Export/Clear moved to Data & Backup panel) */}
-                </>
+                <SettingsMainMenu
+                  theme={theme}
+                  setSettingsView={setSettingsView}
+                  alarmVolume={alarmVolume}
+                  breakReminderSettings={breakReminderSettings}
+                />
               )}
 
               {settingsView === 'data' && (
-                <>
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-                    <button
-                      onClick={() => setSettingsView('main')}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Back"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                  </div>
-
-                  <div style={{ padding: 4 }}>
-                    <DataBackupPanel modal={modal} theme={theme} getTextOpacity={getTextOpacity} />
-                  </div>
-                </>
+                <DataSettingsView theme={theme} getTextOpacity={getTextOpacity} setSettingsView={setSettingsView} />
               )}
 
               {settingsView === 'themes' && (
-                <>
-                  {/* Header with Back, Edit, Delete, Add icons */}
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-                    <button
-                      onClick={() => setSettingsView('main')}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Back"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-
-                    {/* Edit Icon */}
-                    <button
-                      onClick={() => {
-                        if (!theme.isDefault || theme.name !== 'Midnight') {
-                          setEditingTheme(theme);
-                          setShowColorPicker(true);
-                        }
-                      }}
-                      disabled={theme.isDefault && theme.name === 'Midnight'}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.isDefault && theme.name === 'Midnight' ? 'rgba(255,255,255,0.3)' : theme.text,
-                        cursor: theme.isDefault && theme.name === 'Midnight' ? 'not-allowed' : 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px',
-                        opacity: theme.isDefault && theme.name === 'Midnight' ? 0.5 : 1
-                      }}
-                      onMouseEnter={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255,255,255,0.1)' }}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title={theme.isDefault && theme.name === 'Midnight' ? 'Midnight theme cannot be edited' : 'Edit Current Theme'}
-                    >
-                      <Edit size={18} />
-                    </button>
-
-                    {/* Delete Icon */}
-                    <button
-                      onClick={() => {
-                        if (!(theme.isDefault && theme.name === 'Midnight')) {
-                          // Handle delete theme
-                        }
-                      }}
-                      disabled={theme.isDefault && theme.name === 'Midnight'}
-                      style={{
-                        background: (theme.isDefault && theme.name === 'Midnight') ? 'rgba(255,255,255,0.05)' : 'rgba(255, 0, 0, 0.1)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: (theme.isDefault && theme.name === 'Midnight') ? getTextOpacity(theme, 0.3) : '#ff4444',
-                        cursor: (theme.isDefault && theme.name === 'Midnight') ? 'not-allowed' : 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px',
-                        opacity: (theme.isDefault && theme.name === 'Midnight') ? 0.5 : 1
-                      }}
-                      onMouseEnter={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255, 0, 0, 0.2)' }}
-                      onMouseLeave={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255, 0, 0, 0.1)' }}
-                      title={(theme.isDefault && theme.name === 'Midnight') ? 'Midnight theme cannot be deleted' : 'Delete Current Theme'}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-
-                    {/* Opacity Control Button */}
-                    <button
-                      onClick={() => setShowOpacityModal(true)}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Adjust Theme Opacity"
-                    >
-                      <Eye size={18} />
-                    </button>
-
-                    {/* Border Radius Control Button */}
-                    <button
-                      onClick={() => setShowBorderRadiusModal(true)}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Adjust Border Radius"
-                    >
-                      <div style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: customBorderRadius !== null ? `${customBorderRadius}px` : `${theme.borderRadius || 10}px`,
-                        background: theme.accent,
-                        border: '1px solid rgba(255,255,255,0.3)'
-                      }} />
-                    </button>
-
-                    <div style={{ flex: 1 }} />
-
-                    {/* Add New Theme Icon */}
-                    <button
-                      onClick={() => {
-                        setEditingTheme(null);
-                        setShowColorPicker(true);
-                      }}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Create New Theme"
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </div>
-
-                  {/* Theme Grid */}
-                  <div style={{ 
-                    display: 'grid', 
-                    gridTemplateColumns: 'repeat(2, 1fr)', 
-                    gap: 6,
-                    maxHeight: 300,
-                    overflowY: 'auto',
-                    padding: 4
-                  }}>
-                    {themes.map(t => (
-                      <button
-                        key={t.name}
-                        onClick={() => {
-                          setTheme(t);
-                          onShowSettings(); // Close settings
-                          setSettingsView('main');
-                        }}
-                        style={{
-                          background: t.bg,
-                          border: theme.name === t.name ? `2px solid ${t.accent}` : '2px solid transparent',
-                          borderRadius: theme.borderRadius,
-                          padding: 12,
-                          cursor: 'pointer',
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: t.text,
-                          textAlign: 'center',
-                          transition: 'all 0.2s',
-                          position: 'relative',
-                          minHeight: 48
-                        }}
-                      >
-                        {t.name}
-                        {theme.name === t.name && (
-                          <div style={{
-                            position: 'absolute',
-                            top: 4,
-                            right: 4,
-                            color: t.accent,
-                            fontSize: 14
-                          }}>✓</div>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </>
+                <ThemesSettingsView
+                  theme={theme}
+                  themes={themes}
+                  setTheme={setTheme}
+                  getTextOpacity={getTextOpacity}
+                  onShowSettings={onShowSettings}
+                  setSettingsView={setSettingsView}
+                  setEditingTheme={setEditingTheme}
+                  setShowColorPicker={setShowColorPicker}
+                  customBorderRadius={customBorderRadius}
+                  onOpenOpacityModal={() => setShowOpacityModal(true)}
+                  onOpenBorderRadiusModal={() => setShowBorderRadiusModal(true)}
+                />
               )}
 
-              {/* Weather Settings */}
               {settingsView === 'weather' && (
-                <>
-                  {/* Header with Back and Edit icons */}
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-                    <button
-                      onClick={() => setSettingsView('main')}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Back"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-
-                    {/* Edit Icon */}
-                    <button
-                      onClick={() => {
-                        if (weatherEffect !== 'none') {
-                          setEditingWeather && setEditingWeather(weatherEffect);
-                        }
-                      }}
-                      disabled={weatherEffect === 'none'}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: weatherEffect === 'none' ? 'rgba(255,255,255,0.3)' : theme.text,
-                        cursor: weatherEffect === 'none' ? 'not-allowed' : 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px',
-                        opacity: weatherEffect === 'none' ? 0.5 : 1
-                      }}
-                      onMouseEnter={(e) => { if (weatherEffect !== 'none') e.target.style.background = 'rgba(255,255,255,0.1)' }}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title={weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect'}
-                    >
-                      <Edit size={18} />
-                    </button>
-
-                    <div style={{ flex: 1 }} />
-                  </div>
-
-                  <div style={{ marginBottom: 12 }}>
-                    <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Scenes</label>
-                    <div style={{ position: 'relative', marginBottom: 8 }}>
-                      <Search
-                        size={14}
-                        style={{
-                          position: 'absolute',
-                          left: 12,
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          color: getTextOpacity(theme, 0.45)
-                        }}
-                      />
-                      <input
-                        aria-label="Search scenes"
-                        value={weatherSceneSearch}
-                        onChange={(event) => setWeatherSceneSearch(event.target.value)}
-                        placeholder="Search scenes"
-                        style={{
-                          width: '100%',
-                          background: 'rgba(255,255,255,0.05)',
-                          border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                          borderRadius: theme.borderRadius,
-                          padding: '10px 36px 10px 36px',
-                          color: theme.text,
-                          fontSize: 13,
-                          outline: 'none'
-                        }}
-                      />
-                      {weatherSceneSearch && (
-                        <button
-                          type="button"
-                          aria-label="Clear scene search"
-                          onClick={() => setWeatherSceneSearch('')}
-                          style={{
-                            position: 'absolute',
-                            right: 8,
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            border: 'none',
-                            background: 'transparent',
-                            color: getTextOpacity(theme, 0.55),
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 4
-                          }}
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
-                    <div
-                      role="group"
-                      aria-label="Scene art directions"
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 6,
-                        marginBottom: 8,
-                      }}
-                    >
-                      {[{ id: 'all', label: 'All' }, ...WEATHER_ART_DIRECTIONS].map((artDirection) => {
-                        const isActive = activeWeatherArtDirection === artDirection.id;
-                        const count = weatherEffectArtDirectionCounts[artDirection.id] || 0;
-
-                        return (
-                          <button
-                            key={artDirection.id}
-                            type="button"
-                            aria-label={`Filter scenes by ${artDirection.label}`}
-                            onClick={() => setActiveWeatherArtDirection(artDirection.id)}
-                            style={{
-                              border: 'none',
-                              borderRadius: 999,
-                              padding: '6px 10px',
-                              background: isActive ? theme.accent : 'rgba(255,255,255,0.06)',
-                              color: isActive ? '#fff' : theme.text,
-                              cursor: 'pointer',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              transition: 'all 0.2s'
-                            }}
-                          >
-                            <span>{artDirection.label}</span>
-                            <span style={{ opacity: isActive ? 0.86 : 0.6 }}>{count}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      fontSize: 10,
-                      color: getTextOpacity(theme, 0.42),
-                      marginBottom: 8,
-                      paddingLeft: 2,
-                      paddingRight: 2
-                    }}>
-                      <span>{filteredWeatherSceneData.resultCount} scene{filteredWeatherSceneData.resultCount === 1 ? '' : 's'}</span>
-                      <span>{activeWeatherArtDirection === 'all' ? 'All directions' : getWeatherArtDirectionLabel(activeWeatherArtDirection)}</span>
-                    </div>
-                    <div style={{ 
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 12,
-                      maxHeight: 340,
-                      overflowY: 'auto',
-                      padding: 4
-                    }}>
-                      {filteredWeatherSceneData.favoriteEffects.length > 0 && (
-                        <div>
-                          <div style={{
-                            fontSize: 10,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                            color: getTextOpacity(theme, 0.42),
-                            marginBottom: 6,
-                            paddingLeft: 2,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}>
-                            <Star size={11} fill="currentColor" />
-                            Favorites
-                          </div>
-                          <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(2, 1fr)',
-                            gap: 6
-                          }}>
-                            {filteredWeatherSceneData.favoriteEffects.map(renderWeatherEffectCard)}
-                          </div>
-                        </div>
-                      )}
-                      {filteredWeatherSceneData.groupedEffects.map((group) => (
-                        <div key={group.id}>
-                          <div style={{
-                            fontSize: 10,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                            color: getTextOpacity(theme, 0.42),
-                            marginBottom: 6,
-                            paddingLeft: 2
-                          }}>
-                            {group.label}
-                          </div>
-                          <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(2, 1fr)',
-                            gap: 6
-                          }}>
-                            {group.effects.map(renderWeatherEffectCard)}
-                          </div>
-                        </div>
-                      ))}
-                      {!filteredWeatherSceneData.hasResults && (
-                        <div style={{
-                          border: `1px dashed ${getTextOpacity(theme, 0.16)}`,
-                          borderRadius: theme.borderRadius,
-                          padding: '16px 14px',
-                          color: getTextOpacity(theme, 0.6),
-                          background: 'rgba(255,255,255,0.03)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                          alignItems: 'flex-start'
-                        }}>
-                          <span>No scenes match this search.</span>
-                          <button
-                            type="button"
-                            onClick={() => setWeatherSceneSearch('')}
-                            style={{
-                              border: 'none',
-                              borderRadius: theme.borderRadius,
-                              padding: '8px 10px',
-                              background: 'rgba(255,255,255,0.08)',
-                              color: theme.text,
-                              cursor: 'pointer',
-                              fontSize: 12,
-                              fontWeight: 500
-                            }}
-                          >
-                            Clear search
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
-                      Choose a motion language for your timer sessions
-                    </p>
-                  </div>
-                </>
+                <WeatherSettingsView
+                  theme={theme}
+                  getTextOpacity={getTextOpacity}
+                  setSettingsView={setSettingsView}
+                  weatherEffect={weatherEffect}
+                  setWeatherEffect={setWeatherEffect}
+                  weatherEffectFavorites={weatherEffectFavorites}
+                  setWeatherEffectFavorites={setWeatherEffectFavorites}
+                  setEditingWeather={setEditingWeather}
+                />
               )}
 
-              {/* Sound Settings */}
               {settingsView === 'sound' && (
-                <>
-                  {/* Back Button */}
-                  <button
-                    onClick={() => setSettingsView('main')}
-                    style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      padding: '10px 12px',
-                      color: theme.text,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      textAlign: 'left',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      transition: 'all 0.2s',
-                      marginBottom: 4
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                  >
-                    <ChevronLeft size={16} />
-                    <span>Back</span>
-                  </button>
-
-                  <div style={{ marginBottom: 12 }}>
-                    <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Alarm Volume</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <VolumeX size={16} color={getTextOpacity(theme, 0.5)} />
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.1"
-                        value={alarmVolume ?? 0.5}
-                        onChange={(e) => setAlarmVolume(parseFloat(e.target.value))}
-                        style={{
-                          flex: 1,
-                          accentColor: theme.accent
-                        }}
-                      />
-                      <Volume2 size={16} color={getTextOpacity(theme, 0.5)} />
-                    </div>
-                    <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
-                      Adjust the volume of timer completion sounds
-                    </p>
-                  </div>
-
-                  <div style={{ marginBottom: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>Music & Ambient Sources</label>
-                      </div>
-                      {/* Global Action Buttons for Custom Music */}
-                      <div style={{ display: 'flex', gap: 0, alignItems: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => setShowMusicLibraryModal(true)}
-                          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: theme.borderRadius, background: 'rgba(255,255,255,0.05)', color: theme.text, cursor: 'pointer', border: `1px solid ${getTextOpacity(theme, 0.2)}` }}
-                          title="Open music uploads"
-                          aria-label="Open music uploads"
-                        >
-                          <Upload size={14} />
-                        </button>
-
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onGlobalDownload(); }}
-                          title="Download selected"
-                          style={{ background: 'none', border: 'none', color: getTextOpacity(theme, 0.7), cursor: selectedMusicId ? 'pointer' : 'not-allowed', padding: 6, borderRadius: theme.borderRadius, opacity: selectedMusicId ? 1 : 0.4 }}
-                          disabled={!selectedMusicId}
-                        >
-                          <Download size={14} />
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onGlobalRename(); }}
-                          title="Rename selected"
-                          style={{ background: 'none', border: 'none', color: getTextOpacity(theme, 0.7), cursor: selectedMusicId ? 'pointer' : 'not-allowed', padding: 6, borderRadius: theme.borderRadius, opacity: selectedMusicId ? 1 : 0.4 }}
-                          disabled={!selectedMusicId}
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onGlobalDelete(); }}
-                          title="Delete selected"
-                          style={{ background: 'none', border: 'none', color: getTextOpacity(theme, 0.7), cursor: selectedMusicId ? 'pointer' : 'not-allowed', padding: 6, borderRadius: theme.borderRadius, opacity: selectedMusicId ? 1 : 0.4 }}
-                          disabled={!selectedMusicId}
-                        >
-                          <Trash size={14} />
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <div style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(1, 1fr)', 
-                      gap: 6,
-                      maxHeight: 260,
-                      overflowY: 'auto'
-                    }} ref={soundListRef}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: getTextOpacity(theme, 0.45), textTransform: 'uppercase', letterSpacing: '0.04em', padding: '2px 2px 0' }}>
-                        Built-in ambience
-                      </div>
-                      {/* Built-in ambient sounds */}
-                      {AMBIENT_SOUNDS.map(sound => (
-                        <button
-                          ref={ambientSound === sound.name ? selectedSoundButtonRef : null}
-                          key={sound.name}
-                          onClick={async () => {
-                            setSelectedMusicId(null);
-                            await selectAndPlayAmbientValue(sound.name);
-                          }}
-                          style={{
-                            background: ambientSound === sound.name ? theme.accent : 'rgba(255,255,255,0.05)',
-                            border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                            borderRadius: theme.borderRadius,
-                            padding: '8px 12px',
-                            color: ambientSound === sound.name ? '#fff' : theme.text,
-                            cursor: 'pointer',
-                            fontSize: 12,
-                            textAlign: 'left',
-                            transition: 'all 0.2s'
-                          }}
-                        >
-                          {sound.name}
-                        </button>
-                      ))}
-                      <div style={{ fontSize: 10, fontWeight: 700, color: getTextOpacity(theme, 0.45), textTransform: 'uppercase', letterSpacing: '0.04em', padding: '8px 2px 0 2px' }}>
-                        Library music
-                      </div>
-                      {libraryMusicEntries.length === 0 && (
-                        <div style={{
-                          borderRadius: theme.borderRadius,
-                          padding: '10px 12px',
-                          fontSize: 11,
-                          color: getTextOpacity(theme, 0.45),
-                          background: 'rgba(255,255,255,0.04)',
-                        }}>
-                          No library tracks yet. Use Manage Library to upload music or build the library queue.
-                        </div>
-                      )}
-                      {libraryMusicEntries.map((entry) => {
-                        const isSelected = ambientSound === entry.ambientValue;
-                        const badgeBackground = isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)';
-                        const badgeColor = isSelected
-                          ? '#fff'
-                          : entry.isReady
-                            ? getTextOpacity(theme, 0.58)
-                            : '#fca5a5';
-
-                        return (
-                          <button
-                            ref={isSelected ? selectedSoundButtonRef : null}
-                            key={entry.key}
-                            onClick={async () => {
-                              if (!entry.isReady) {
-                                return;
-                              }
-
-                              setSelectedMusicId(entry.type === CUSTOM_MUSIC_SOURCE ? entry.fileId : null);
-                              await selectAndPlayAmbientValue(entry.ambientValue);
-                            }}
-                            disabled={!entry.isReady}
-                            style={{
-                              background: isSelected ? theme.accent : 'rgba(255,255,255,0.05)',
-                              border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                              borderRadius: theme.borderRadius,
-                              padding: '8px 12px',
-                              color: isSelected ? '#fff' : entry.isReady ? theme.text : getTextOpacity(theme, 0.4),
-                              cursor: entry.isReady ? 'pointer' : 'not-allowed',
-                              fontSize: 12,
-                              textAlign: 'left',
-                              transition: 'all 0.2s',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                              opacity: entry.isReady ? 1 : 0.65,
-                            }}
-                          >
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                              {isSelected && <Check size={12} color="#fff" />}
-                              <span>🎵 {truncate(entry.name, 24)}</span>
-                            </span>
-                            <span style={{
-                              flexShrink: 0,
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: '3px 6px',
-                              borderRadius: 999,
-                              background: badgeBackground,
-                              color: badgeColor,
-                              textTransform: 'uppercase',
-                            }}>
-                              {entry.badgeLabel}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Music Playback Controls */}
-                  {(customMusicFiles.length > 0 || musicSelections.length > 0 || AMBIENT_SOUNDS.filter(s => s.name !== 'None').length > 0) && (
-                    <div style={{ marginTop: 16, borderTop: `1px solid rgba(255,255,255,0.1)`, paddingTop: 12 }}>
-                      <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8, color: theme.text }}>🎵 Music Playback</label>
-                      
-                      {/* Progress Bar */}
-                      <div style={{ marginBottom: 12 }}>
-                        <div style={{
-                          position: 'relative',
-                          width: '100%',
-                          height: 4,
-                          background: 'rgba(255,255,255,0.1)',
-                          borderRadius: 2,
-                          overflow: 'hidden',
-                          cursor: 'pointer'
-                        }} onClick={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const percent = (e.clientX - rect.left) / rect.width;
-                          seekMusicToPercent(percent);
-                        }}>
-                          {hasKnownMusicDuration ? (
-                            <div style={{
-                              height: '100%',
-                              width: musicProgressWidth,
-                              background: theme.accent,
-                              transition: 'width 0.2s ease-out'
-                            }} />
-                          ) : showIndeterminateMusicProgress ? (
-                            <div style={{
-                              position: 'absolute',
-                              top: 0,
-                              left: indeterminateProgressLeft,
-                              height: '100%',
-                              width: '22%',
-                              background: `${theme.accent}cc`,
-                              transition: 'left 0.35s linear'
-                            }} />
-                          ) : null}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 10, color: getTextOpacity(theme, 0.6) }}>
-                          <span>{formatMusicTime(musicCurrentTime)}</span>
-                          <span>{formatMusicTime(musicDuration, { allowUnknown: true })}</span>
-                        </div>
-                      </div>
-                      
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 8 }}>
-                        <button
-                          type="button"
-                          onClick={skipToPreviousSong}
-                          disabled={false}
-                          title="Previous song"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: getTextOpacity(theme, 0.7),
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            opacity: 1,
-                            transition: 'all 0.2s'
-                          }}
-                          onMouseEnter={(e) => { e.target.style.background = 'rgba(255,255,255,0.1)'; }}
-                          onMouseLeave={(e) => { e.target.style.background = 'rgba(255,255,255,0.05)'; }}
-                        >
-                          <SkipBack size={16} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (isHeaderMusicPlaying) {
-                              pauseCurrentPlayback();
-                              return;
-                            }
-
-                            await resumeSelectedAmbient(ambientSound);
-                          }}
-                          disabled={false}
-                          title={isHeaderMusicPlaying ? 'Pause music' : 'Play music'}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            border: 'none',
-                            background: isHeaderMusicPlaying ? theme.accent : 'rgba(255,255,255,0.08)',
-                            color: isHeaderMusicPlaying ? '#ffffff' : theme.text,
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            opacity: 1,
-                            transition: 'all 0.2s'
-                          }}
-                        >
-                          {isHeaderMusicPlaying ? <Pause size={16} /> : <Play size={16} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={stopCurrentPlayback}
-                          title="Stop music"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            border: 'none',
-                            background: !isHeaderMusicPlaying ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255,255,255,0.05)',
-                            color: !isHeaderMusicPlaying ? '#ef4444' : getTextOpacity(theme, 0.7),
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            transition: 'all 0.2s'
-                          }}
-                        >
-                          <X size={16} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const modes = ['sequential', 'random', 'repeat-one'];
-                            const currentIndex = modes.indexOf(headerMusicRepeatMode);
-                            const nextMode = modes[(currentIndex + 1) % modes.length];
-                            setHeaderMusicRepeatMode(nextMode);
-                          }}
-                          disabled={false}
-                          title={repeatModeMeta.title}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            border: 'none',
-                            background: headerMusicRepeatMode !== 'sequential' ? `${theme.accent}30` : 'rgba(255,255,255,0.05)',
-                            color: headerMusicRepeatMode !== 'sequential' ? theme.accent : getTextOpacity(theme, 0.7),
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            opacity: 1,
-                            transition: 'all 0.2s'
-                          }}
-                          onMouseEnter={(e) => { e.target.style.background = headerMusicRepeatMode !== 'sequential' ? `${theme.accent}30` : 'rgba(255,255,255,0.1)'; }}
-                          onMouseLeave={(e) => { e.target.style.background = headerMusicRepeatMode !== 'sequential' ? `${theme.accent}30` : 'rgba(255,255,255,0.05)'; }}
-                        >
-                          {repeatModeMeta.icon}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={skipToNextSong}
-                          disabled={false}
-                          title="Next song"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            border: 'none',
-                            background: 'rgba(255,255,255,0.05)',
-                            color: getTextOpacity(theme, 0.7),
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            opacity: 1,
-                            transition: 'all 0.2s'
-                          }}
-                          onMouseEnter={(e) => { e.target.style.background = 'rgba(255,255,255,0.1)'; }}
-                          onMouseLeave={(e) => { e.target.style.background = 'rgba(255,255,255,0.05)'; }}
-                        >
-                          <SkipForward size={16} />
-                        </button>
-                      </div>
-
-                      <div style={{
-                        textAlign: 'center',
-                        marginTop: 6,
-                        fontSize: 10,
-                        fontWeight: 600,
-                        letterSpacing: '0.02em',
-                        color: headerMusicRepeatMode === 'sequential' ? getTextOpacity(theme, 0.55) : theme.accent,
-                      }}>
-                        Mode: {repeatModeMeta.label}
-                      </div>
-                    </div>
-                  )}
-                </>
+                <SoundSettingsView
+                  theme={theme}
+                  getTextOpacity={getTextOpacity}
+                  setSettingsView={setSettingsView}
+                  alarmVolume={alarmVolume}
+                  setAlarmVolume={setAlarmVolume}
+                  AMBIENT_SOUNDS={AMBIENT_SOUNDS}
+                  ambientSound={ambientSound}
+                  setAmbientSound={setAmbientSound}
+                  customMusicFiles={customMusicFiles}
+                  musicSelections={musicSelections}
+                  getMusicSelectionStatus={getMusicSelectionStatus}
+                  deleteCustomMusic={deleteCustomMusic}
+                  renameCustomMusic={renameCustomMusic}
+                  getCustomMusicUrl={getCustomMusicUrl}
+                  onOpenMusicLibrary={() => setShowMusicLibraryModal(true)}
+                  player={player}
+                />
               )}
 
               {/* Background Images Settings */}
@@ -2525,203 +963,32 @@ const Header = ({
                 />
               )}
 
-              {/* Break Reminders Settings */}
               {settingsView === 'breakReminders' && (
-                <div style={{ minWidth: 260 }}>
-                  {/* Back */}
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 10, alignItems: 'center' }}>
-                    <button
-                      onClick={() => setSettingsView('main')}
-                      style={{ background: 'rgba(255,255,255,0.05)', border: 'none', borderRadius: theme.borderRadius, padding: '8px 10px', color: theme.text, cursor: 'pointer', fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <ChevronLeft size={15} />
-                    </button>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: theme.text, flex: 1 }}>Break Reminders</span>
-                    {/* Master toggle */}
-                    <button
-                      onClick={toggleBreakReminders}
-                      style={{
-                        background: breakReminderSettings?.enabled ? theme.accent : 'rgba(255,255,255,0.08)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 12px',
-                        color: breakReminderSettings?.enabled ? '#fff' : getTextOpacity(theme, 0.7),
-                        cursor: 'pointer',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        transition: 'all 0.2s',
-                      }}
-                    >
-                      {breakReminderSettings?.enabled ? <BellRing size={13} /> : <BellOff size={13} />}
-                      {breakReminderSettings?.enabled ? 'ON' : 'OFF'}
-                    </button>
-                  </div>
-
-                  {/* Notification permission prompt */}
-                  {!notificationsGranted && breakReminderSettings?.enabled && (
-                    <div style={{ background: `${theme.accent}18`, border: `1px solid ${theme.accent}40`, borderRadius: theme.borderRadius, padding: '8px 10px', marginBottom: 10, fontSize: 11, color: theme.text, lineHeight: 1.45 }}>
-                      <div style={{ fontWeight: 600, marginBottom: 3 }}>Enable browser notifications for reminders</div>
-                      <div style={{ color: getTextOpacity(theme, 0.65), marginBottom: 6 }}>Without permission, reminders appear as in-app banners only.</div>
-                      <button
-                        onClick={requestNotificationPermission}
-                        style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '5px 10px', color: '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
-                      >
-                        Allow notifications
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Suppress during timer toggle */}
-                  {breakReminderSettings?.enabled && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '6px 2px' }}>
-                      <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.65) }}>Pause during active timer</span>
-                      <button
-                        onClick={() => updateBreakReminderSettings({ suppressDuringTimer: !breakReminderSettings.suppressDuringTimer })}
-                        style={{
-                          background: breakReminderSettings.suppressDuringTimer ? theme.accent : 'rgba(255,255,255,0.1)',
-                          border: 'none',
-                          borderRadius: 20,
-                          width: 40,
-                          height: 22,
-                          cursor: 'pointer',
-                          position: 'relative',
-                          transition: 'all 0.2s',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <span style={{
-                          position: 'absolute',
-                          top: 3, left: breakReminderSettings.suppressDuringTimer ? 20 : 3,
-                          width: 16, height: 16,
-                          borderRadius: '50%',
-                          background: '#fff',
-                          transition: 'left 0.2s',
-                        }} />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Reminder list */}
-                  {breakReminderSettings?.enabled && (BREAK_REMINDERS || []).map(def => {
-                    const cfg = breakReminderSettings.reminders?.find(r => r.id === def.id);
-                    if (!cfg) return null;
-                    const categories = { eyes: '#06b6d4', posture: '#8b5cf6', health: '#10b981', movement: '#f59e0b', mental: '#ec4899' };
-                    const catColor = categories[def.category] || theme.accent;
-                    return (
-                      <div key={def.id} style={{
-                        background: cfg.active ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)',
-                        border: `1px solid ${cfg.active ? catColor + '40' : 'transparent'}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '9px 10px',
-                        marginBottom: 6,
-                        opacity: cfg.active ? 1 : 0.5,
-                        transition: 'all 0.2s',
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: cfg.active ? 7 : 0 }}>
-                          <span style={{ fontSize: 16, flexShrink: 0 }}>{def.icon}</span>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, lineHeight: 1.2 }}>{def.label}</div>
-                            <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.5), lineHeight: 1.3, marginTop: 1 }}>{def.description}</div>
-                          </div>
-                          <button
-                            onClick={() => toggleBreakReminder(def.id)}
-                            style={{
-                              background: cfg.active ? catColor : 'rgba(255,255,255,0.1)',
-                              border: 'none',
-                              borderRadius: 12,
-                              width: 36,
-                              height: 20,
-                              cursor: 'pointer',
-                              position: 'relative',
-                              transition: 'all 0.2s',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <span style={{
-                              position: 'absolute',
-                              top: 2, left: cfg.active ? 18 : 2,
-                              width: 16, height: 16,
-                              borderRadius: '50%',
-                              background: '#fff',
-                              transition: 'left 0.2s',
-                            }} />
-                          </button>
-                        </div>
-                        {cfg.active && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Clock size={11} style={{ color: getTextOpacity(theme, 0.45), flexShrink: 0 }} />
-                            <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.5), flexShrink: 0 }}>Every</span>
-                            <input
-                              type="range"
-                              min={5}
-                              max={120}
-                              step={5}
-                              value={cfg.intervalMin ?? 30}
-                              onChange={(e) => setBreakReminderInterval(def.id, parseInt(e.target.value, 10))}
-                              style={{ flex: 1, accentColor: catColor, cursor: 'pointer' }}
-                            />
-                            <span style={{ fontSize: 11, fontWeight: 600, color: catColor, minWidth: 34, textAlign: 'right' }}>
-                              {cfg.intervalMin ?? 30}m
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {!breakReminderSettings?.enabled && (
-                    <div style={{ textAlign: 'center', padding: '18px 0', color: getTextOpacity(theme, 0.35), fontSize: 12, lineHeight: 1.5 }}>
-                      Enable reminders to protect your<br />eyes, posture, and focus.
-                    </div>
-                  )}
-                </div>
+                <BreakRemindersSettingsView
+                  theme={theme}
+                  getTextOpacity={getTextOpacity}
+                  setSettingsView={setSettingsView}
+                  breakReminderSettings={breakReminderSettings}
+                  updateBreakReminderSettings={updateBreakReminderSettings}
+                  toggleBreakReminders={toggleBreakReminders}
+                  toggleBreakReminder={toggleBreakReminder}
+                  setBreakReminderInterval={setBreakReminderInterval}
+                  notificationsGranted={notificationsGranted}
+                  requestNotificationPermission={requestNotificationPermission}
+                  BREAK_REMINDERS={BREAK_REMINDERS}
+                />
               )}
 
-              {/* Timer Visualization Settings */}
               {settingsView === 'timerVisualization' && (
-                <>
-                  {/* Back Button and Title */}
-                  <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-                    <button
-                      onClick={() => setSettingsView('main')}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '8px 10px',
-                        color: theme.text,
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        minWidth: '40px',
-                        minHeight: '40px'
-                      }}
-                      onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                      onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                      title="Back"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: theme.text }}>
-                      Timer Visualization
-                    </div>
-                  </div>
-                  <TimerVisualizationSelector
-                    currentVisualization={timerVisualization}
-                    onVisualizationChange={setTimerVisualization}
-                    theme={theme}
-                    getTextOpacity={getTextOpacity}
-                  />
-                </>
+                <TimerVisualizationSettingsView
+                  theme={theme}
+                  getTextOpacity={getTextOpacity}
+                  setSettingsView={setSettingsView}
+                  timerVisualization={timerVisualization}
+                  setTimerVisualization={setTimerVisualization}
+                />
               )}
-            </div>
+            </SettingsMenu>
           )}
         </div>
         </>)}
