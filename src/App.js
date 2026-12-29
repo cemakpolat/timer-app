@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
-import { Play, Pause, RotateCcw, Clock, Zap, Plus, X, Save, ChevronRight, Trash2, Share, Repeat, ChevronUp, ChevronDown, Users, ListChecks } from 'lucide-react';
+import { RotateCcw, Clock, Zap, X, ChevronRight, Users, ListChecks } from 'lucide-react';
 import './styles/global.css';
 import { ModalProvider } from './context/ModalContext';
 import { ToastProvider } from './context/ToastContext';
@@ -17,10 +17,6 @@ import useThemeManager from './hooks/useThemeManager';
 import useBackgroundTransitionLayers from './hooks/useBackgroundTransitionLayers';
 import useCompletionTracking from './hooks/useCompletionTracking';
 import useAppDataManagement from './hooks/useAppDataManagement';
-import useTimerLogic from './hooks/useTimerLogic';
-import useTimerLibraryManagement from './hooks/useTimerLibraryManagement';
-import useTimerCompletionFlow, { COMPLETION_DELAY_MS } from './hooks/useTimerCompletionFlow';
-import useCountdownClock from './hooks/useCountdownClock';
 import usePersistentAppState from './hooks/usePersistentAppState';
 import { useNotifications } from './hooks/useNotifications';
 import { performMigration, migrateLegacySavedTimers } from './services/migrationService';
@@ -42,13 +38,18 @@ import { useSound } from './hooks/useSound';
 import shareService from './services/shareService';
 import useSettings from './hooks/useSettings';
 import WeatherEffect from './components/WeatherEffect';
-import {
-  CompactTimerVisualization,
-  MinimalTimerVisualization,
-  CardStackTimerVisualization,
-  TimelineTimerVisualization
-} from './components/TimerVisualizations';
 import { DEFAULT_SLIDE_TRANSITION, normalizeSlideTransition } from './utils/slideTransitions';
+import { getContrastColor, getTextOpacity, inputStyle } from './utils/colorContrast';
+import { SCENES } from './features/timer/scenes';
+import { formatTime } from './features/timer/formatTime';
+import useTimerController from './features/timer/useTimerController';
+import useTimerLibrary from './features/timer/useTimerLibrary';
+import ActiveTimerCard from './features/timer/ActiveTimerCard';
+import CelebrationOverlay from './features/timer/CelebrationOverlay';
+import CreateSceneModal from './features/timer/CreateSceneModal';
+import StopwatchPanel from './features/timer/StopwatchPanel';
+import TimerLibrarySection from './features/timer/TimerLibrarySection';
+import { DeleteTimerModal, ShareLinkModal } from './features/timer/TimerModals';
 
 const REDUCED_MOTION_PROFILE = {
   key: 'reduced-fade',
@@ -253,110 +254,12 @@ const AchievementsPanel = lazy(() => import('./components/panels/AchievementsPan
 const RoomTemplateSelector = lazy(() => import('./components/panels/RoomTemplateSelector'));
 const RoutinesPanel = lazy(() => import('./components/panels/RoutinesPanel'));
 
-// Utility function to calculate relative luminance of a color
-const getLuminance = (hexColor) => {
-  const hex = hexColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16) / 255;
-  const g = parseInt(hex.substr(2, 2), 16) / 255;
-  const b = parseInt(hex.substr(4, 2), 16) / 255;
-
-  const [rs, gs, bs] = [r, g, b].map((color) => (
-    color <= 0.03928 ? color / 12.92 : Math.pow((color + 0.055) / 1.055, 2.4)
-  ));
-
-  return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-};
-
-const isLightColor = (hexColor) => getLuminance(hexColor) > 0.5;
-
-const getContrastColor = (bgColor) => {
-  return isLightColor(bgColor) ? '#000000' : '#ffffff';
-};
-
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text || (isLightColor(theme.bg) ? '#000000' : '#ffffff');
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
-
 // Use themes from constants with isDefault flag
 const DEFAULT_THEMES = IMPORTED_THEMES.map((theme) => ({
   ...theme,
   text: theme.text || '#ffffff',
   isDefault: true
 }));
-
-// Immersive scenes for different timer types
-const SCENES = {
-  none: { name: 'None', bg: null, card: null, emoji: '🚫' },
-  coffee: {
-    name: 'Coffee Break',
-    bg: 'linear-gradient(135deg, #6F4E37 0%, #4A342B 50%, #2D1F1A 100%)',
-    card: 'rgba(111, 78, 55, 0.3)',
-    accent: '#D2691E',
-    emoji: '☕',
-    description: 'Warm brown tones for your coffee break'
-  },
-  deepWork: {
-    name: 'Deep Work',
-    bg: 'linear-gradient(135deg, #1a0033 0%, #0a001a 50%, #000000 100%)',
-    card: 'rgba(74, 0, 128, 0.3)',
-    accent: '#9333ea',
-    emoji: '🧠',
-    description: 'Deep purple focus environment'
-  },
-  exercise: {
-    name: 'Exercise',
-    bg: 'linear-gradient(135deg, #DC143C 0%, #8B0000 50%, #4B0000 100%)',
-    card: 'rgba(220, 20, 60, 0.3)',
-    accent: '#FF6B6B',
-    emoji: '💪',
-    description: 'Energizing red for physical activity'
-  },
-  reading: {
-    name: 'Reading',
-    bg: 'linear-gradient(135deg, #2C5F2D 0%, #1B4332 50%, #081C15 100%)',
-    card: 'rgba(44, 95, 45, 0.3)',
-    accent: '#52B788',
-    emoji: '📚',
-    description: 'Calm green for focused reading'
-  },
-  meditation: {
-    name: 'Meditation',
-    bg: 'linear-gradient(135deg, #4A5568 0%, #2D3748 50%, #1A202C 100%)',
-    card: 'rgba(74, 85, 104, 0.3)',
-    accent: '#90CDF4',
-    emoji: '🧘',
-    description: 'Peaceful grey for mindfulness'
-  },
-  creative: {
-    name: 'Creative Work',
-    bg: 'linear-gradient(135deg, #FF6B35 0%, #F7931E 50%, #FDC830 100%)',
-    card: 'rgba(255, 107, 53, 0.3)',
-    accent: '#F7931E',
-    emoji: '🎨',
-    description: 'Vibrant orange for creativity'
-  },
-  study: {
-    name: 'Study Session',
-    bg: 'linear-gradient(135deg, #1E3A8A 0%, #1E40AF 50%, #3B82F6 100%)',
-    card: 'rgba(30, 58, 138, 0.3)',
-    accent: '#60A5FA',
-    emoji: '📖',
-    description: 'Blue tones for concentration'
-  },
-  meeting: {
-    name: 'Meeting',
-    bg: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 50%, #5B21B6 100%)',
-    card: 'rgba(124, 58, 237, 0.3)',
-    accent: '#A78BFA',
-    emoji: '👥',
-    description: 'Professional purple for meetings'
-  }
-};
 
 // Initial default timers for local storage
 const defaultSavedTimers = [
@@ -365,18 +268,6 @@ const defaultSavedTimers = [
   { name: 'Deep Work', duration: 50, unit: 'min', min: 50, color: '#8b5cf6', group: 'Work', scene: 'deepWork' },
   { name: 'Routine', duration: 30, unit: 'min', min: 30, color: '#f59e0b', group: 'Fitness', scene: 'exercise' }
 ];
-
-// Centralized styles for inputs for consistency and easier modification
-const inputStyle = (accentColor, textColor = '#ffffff', borderColor = 'rgba(255,255,255,0.1)', borderRadius = 0) => ({
-  width: '100%',
-  background: 'rgba(255,255,255,0.05)',
-  border: `1px solid ${borderColor}`,
-  borderRadius: borderRadius,
-  padding: 12,
-  color: textColor,
-  fontSize: 14,
-  boxSizing: 'border-box',
-});
 
 // accentInputStyle removed (unused) to satisfy lint rules
 
@@ -458,34 +349,12 @@ export default function TimerApp() {
   // Ref for settings panel to handle click outside
   const settingsPanelRef = useRef(null);
 
-  // Accordion state for timer groups
-  const [collapsedGroups, setCollapsedGroups] = useState({});
-
   // Navigation states - RESTRUCTURED: Focus Rooms is now primary
   const [activeMainTab, setActiveMainTab] = useState('rooms'); // rooms, timer, stats (elevated focus rooms to primary)
   const [activeFeatureTab, setActiveFeatureTab] = useState(null); // timer, interval, stopwatch, composite, achievements, scenes
   const [showTemplateSelector, setShowTemplateSelector] = useState(false); // Show room template selector
   const [selectedTemplate, setSelectedTemplate] = useState(null); // Selected template for room creation
 
-  const [mode, setMode] = useState('timer');
-  const [isRunning, setIsRunning] = useState(false);
-  const [time, setTime] = useState(0);
-
-  // HH:MM:SS input states
-  const [inputHours, setInputHours] = useState('');
-  const [inputMinutes, setInputMinutes] = useState('');
-  const [inputSeconds, setInputSeconds] = useState('');
-
-  const [initialTime, setInitialTime] = useState(0);
-  const [work, setWork] = useState(40);
-  const [rest, setRest] = useState(20);
-  const [rounds, setRounds] = useState(8);
-  const [currentRound, setCurrentRound] = useState(1);
-  const [isWork, setIsWork] = useState(true);
-  const [sequence, setSequence] = useState([]);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [showBuilder, setShowBuilder] = useState(false);
-  const [seqName, setSeqName] = useState('');
 
   const {
     saved,
@@ -517,54 +386,10 @@ export default function TimerApp() {
     resetPersistentState,
   } = usePersistentAppState(defaultSavedTimers);
 
-  const {
-    showCreateTimer,
-    setShowCreateTimer,
-    editingTimer,
-    showEditTimerModal,
-    newTimerName,
-    setNewTimerName,
-    newTimerMin,
-    setNewTimerMin,
-    newTimerUnit,
-    setNewTimerUnit,
-    newTimerColor,
-    setNewTimerColor,
-    newTimerGroup,
-    setNewTimerGroup,
-    newTimerScene,
-    setNewTimerScene,
-    showGroupDropdown,
-    setShowGroupDropdown,
-    createTimer,
-    cancelCreateTimer,
-    saveSequence,
-    openEditTimer,
-    closeEditTimer,
-    saveEditedTimer,
-    cloneTemplateForEditing,
-    resetTimerLibraryState,
-  } = useTimerLibraryManagement({
-    seqName,
-    sequence,
-    setSaved,
-    setSequence,
-    setSeqName,
-    setShowBuilder,
-  });
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareLink, setShareLink] = useState('');
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [timerToDelete, setTimerToDelete] = useState(null);
   const [calendarExportRoom, setCalendarExportRoom] = useState(null); // Task 5: Calendar export modal state
   const [editingWeather, setEditingWeather] = useState(null);
-  const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
-  const [newSceneName, setNewSceneName] = useState('');
-  const [newSceneEmoji, setNewSceneEmoji] = useState('');
-  const [newSceneBg, setNewSceneBg] = useState('');
-  const [newSceneCard, setNewSceneCard] = useState('');
-  const [newSceneAccent, setNewSceneAccent] = useState('#3b82f6');
-  const [newSceneDescription, setNewSceneDescription] = useState('');
 
   // Perform migration of legacy savedSequences to new customTimers format on app load
   const savedRef = useRef(saved);
@@ -594,42 +419,6 @@ export default function TimerApp() {
       console.error('Error during migration:', err);
     }
   }, []); // Only run once on mount
-  const {
-    showRoomSettings,
-    setShowRoomSettings,
-    showRoomExpirationModal,
-    setShowRoomExpirationModal,
-    timerExpired,
-    setTimerExpired,
-    showCreateRoomModal,
-    setShowCreateRoomModal,
-    prefillTemplateId,
-    setPrefillTemplateId,
-    handleSaveRoomSettings,
-    handleExtendTimer,
-    handleCloseRoom,
-    handleJoinRoom,
-    handleCreateRoom,
-    handleSelectTemplate,
-    handleCreateRoomFromTemplate,
-  } = useRoomFlow({
-    currentRoom,
-    updateRoomSettings,
-    fetchRooms,
-    extendRoomTimer,
-    leaveRoom,
-    joinRoom,
-    createRoom,
-    rooms,
-    mode,
-    isRunning,
-    sequence,
-    currentStep,
-    startRoomTimer,
-    selectedTemplate,
-    setSelectedTemplate,
-    setShowTemplateSelector,
-  });
 
   // NOTE: handleComplete is defined later; we'll update the ref after it's created
 
@@ -926,18 +715,6 @@ export default function TimerApp() {
   // Notifications (used by break reminders for browser notifications)
   const { isGranted: notificationsGranted, sendNotification, requestPermission: requestNotificationPermission } = useNotifications();
 
-  // Break reminders
-  const {
-    settings: breakReminderSettings,
-    updateSettings: updateBreakReminderSettings,
-    toggleEnabled: toggleBreakReminders,
-    toggleReminder: toggleBreakReminder,
-    setReminderInterval: setBreakReminderInterval,
-    pendingReminder,
-    resetReminder,
-    dismissReminder,
-    BREAK_REMINDERS,
-  } = useBreakReminders(isRunning, notificationsGranted ? sendNotification : null);
 
   // Track the current slide index and URL for the active slide set
   const currentSlideIndexRef = useRef(0);
@@ -1191,21 +968,6 @@ export default function TimerApp() {
     prefersReducedMotion,
   ]);
 
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [showCelebration, setShowCelebration] = useState(false);
-  const [completedSession, setCompletedSession] = useState(null);
-
-  // Sync mode with activeMainTab when not running (but NOT during transitions)
-  useEffect(() => {
-    if (!isRunning && time === 0 && !isTransitioning) {
-      if (activeMainTab === 'composite') {
-        setMode('sequence');
-      } else if (activeMainTab !== 'stopwatch') {
-        setMode(activeMainTab);
-      }
-    }
-  }, [activeMainTab, isRunning, time, isTransitioning]);
-
   // Use sound hook
   const {
     playAlarm,
@@ -1234,6 +996,164 @@ export default function TimerApp() {
     console.log('[getSoundFile] Looking for:', soundType, '-> Found:', soundConfig ? soundConfig.file : null, 'in list:', AMBIENT_SOUNDS.map(s => s.name));
     return soundConfig ? soundConfig.file : null;
   }, [getCustomMusicUrl]);
+
+  // Use real active users from presence hook
+  const activeUsers = realActiveUsers;
+
+  const [showCapsuleInput, setShowCapsuleInput] = useState(false);
+  const [capsuleMessage, setCapsuleMessage] = useState('');
+  const {
+    achievementDefinitions,
+    showAchievement,
+    showCapsuleNotification,
+    dismissCapsuleNotification,
+    addToHistory,
+    createTimeCapsule: saveTimeCapsule,
+  } = useCompletionTracking({
+    history,
+    setHistory,
+    currentStreak,
+    setCurrentStreak,
+    lastCompletionDate,
+    setLastCompletionDate,
+    totalCompletions,
+    setTotalCompletions,
+    achievements,
+    setAchievements,
+    firstTimerDate,
+    setFirstTimerDate,
+    setMonthlyStats,
+    dailyChallenge,
+    setDailyChallenge,
+    timeCapsules,
+    setTimeCapsules,
+  });
+
+
+  const chatInputRef = useRef(null);
+
+  const timer = useTimerController({
+    activeMainTab,
+    setActiveMainTab,
+    setActiveFeatureTab,
+    currentRoom,
+    startRoomTimer,
+    ambientSoundType,
+    getSoundFile,
+    playAlarm,
+    startAmbient,
+    stopAmbient,
+    addToHistory,
+    repeatEnabled,
+    saved,
+    theme,
+    setTheme,
+  });
+  const {
+    mode,
+    setMode,
+    isRunning,
+    time,
+    inputHours,
+    setInputHours,
+    inputMinutes,
+    setInputMinutes,
+    inputSeconds,
+    setInputSeconds,
+    initialTime,
+    setInitialTime,
+    work,
+    setWork,
+    rest,
+    setRest,
+    rounds,
+    setRounds,
+    sequence,
+    setSequence,
+    currentStep,
+    showBuilder,
+    setShowBuilder,
+    seqName,
+    setSeqName,
+    isTransitioning,
+    activeScene,
+    setActiveScene,
+    startTimer,
+    startInterval,
+    startSequence,
+    pauseTimer,
+    resetTimer,
+    moveSequenceStep,
+    applySharedTimer,
+    resetTimerState,
+  } = timer;
+
+  // Break reminders
+  const {
+    settings: breakReminderSettings,
+    updateSettings: updateBreakReminderSettings,
+    toggleEnabled: toggleBreakReminders,
+    toggleReminder: toggleBreakReminder,
+    setReminderInterval: setBreakReminderInterval,
+    pendingReminder,
+    resetReminder,
+    dismissReminder,
+    BREAK_REMINDERS,
+  } = useBreakReminders(isRunning, notificationsGranted ? sendNotification : null);
+
+
+  const library = useTimerLibrary({ timer, saved, setSaved });
+  const {
+    editingTimer,
+    showEditTimerModal,
+    saveSequence,
+    openEditTimer,
+    closeEditTimer,
+    saveEditedTimer,
+    cloneTemplateForEditing,
+    resetTimerLibraryState,
+    collapsedGroups,
+    setCollapsedGroups,
+    confirmDelete,
+  } = library;
+
+  const {
+    showRoomSettings,
+    setShowRoomSettings,
+    showRoomExpirationModal,
+    setShowRoomExpirationModal,
+    timerExpired,
+    setTimerExpired,
+    showCreateRoomModal,
+    setShowCreateRoomModal,
+    prefillTemplateId,
+    setPrefillTemplateId,
+    handleSaveRoomSettings,
+    handleExtendTimer,
+    handleCloseRoom,
+    handleJoinRoom,
+    handleCreateRoom,
+    handleSelectTemplate,
+    handleCreateRoomFromTemplate,
+  } = useRoomFlow({
+    currentRoom,
+    updateRoomSettings,
+    fetchRooms,
+    extendRoomTimer,
+    leaveRoom,
+    joinRoom,
+    createRoom,
+    rooms,
+    mode,
+    isRunning,
+    sequence,
+    currentStep,
+    startRoomTimer,
+    selectedTemplate,
+    setSelectedTemplate,
+    setShowTemplateSelector,
+  });
+
 
   // Track which rooms have had their ambient music started to avoid re-triggering
   const ambientStartedRoomsRef = useRef(new Set());
@@ -1288,55 +1208,6 @@ export default function TimerApp() {
     setShowRoomExpirationModal
   ]);
 
-  const [confettiActiveDuration, setConfettiActiveDuration] = useState(0); // in seconds, controls how long confetti animation plays
-
-  // Use real active users from presence hook
-  const activeUsers = realActiveUsers;
-
-  const [showCapsuleInput, setShowCapsuleInput] = useState(false);
-  const [capsuleMessage, setCapsuleMessage] = useState('');
-  const {
-    achievementDefinitions,
-    showAchievement,
-    showCapsuleNotification,
-    dismissCapsuleNotification,
-    addToHistory,
-    createTimeCapsule: saveTimeCapsule,
-  } = useCompletionTracking({
-    history,
-    setHistory,
-    currentStreak,
-    setCurrentStreak,
-    lastCompletionDate,
-    setLastCompletionDate,
-    totalCompletions,
-    setTotalCompletions,
-    achievements,
-    setAchievements,
-    firstTimerDate,
-    setFirstTimerDate,
-    setMonthlyStats,
-    dailyChallenge,
-    setDailyChallenge,
-    timeCapsules,
-    setTimeCapsules,
-  });
-
-  // Active scene state
-  const [activeScene, setActiveScene] = useState('none');
-  // We only use the setter for currentTimerScene in several places; omit the unused value to satisfy lint
-  const [, setCurrentTimerScene] = useState('none');
-
-  const colorOptions = ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f43f5e'];
-  const groups = [...new Set(saved.map(t => t.group).filter(Boolean))];
-  // When creating new timers, exclude "Sequences" from the dropdown since sequences are special
-  const filteredGroups = groups
-    .filter(g => g !== 'Sequences')
-    .filter(g => g.toLowerCase().includes(newTimerGroup.toLowerCase()));
-  const handleCompleteRef = useRef(null);
-  const chatInputRef = useRef(null);
-  const currentStepRef = useRef(0);
-  const sequenceRef = useRef([]);
 
   // Handle clicks outside settings panel to close it
   useEffect(() => {
@@ -1367,23 +1238,7 @@ export default function TimerApp() {
     if (sharedTimer) {
       try {
         const decoded = JSON.parse(atob(sharedTimer));
-        if (decoded.type === 'quick') {
-          // Quick timer from URL
-          setMode('timer');
-          const totalSeconds = (decoded.h || 0) * 3600 + (decoded.m || 0) * 60 + (decoded.s || 0);
-            if (totalSeconds > 0) {
-            setTime(totalSeconds);
-            setInitialTime(totalSeconds);
-            window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: `Timer loaded: ${formatTime(totalSeconds)}`, type: 'info', ttl: 3000 } }));
-          }
-        } else if (decoded.type === 'interval') {
-          // Interval timer from URL
-          setMode('interval');
-          setWork(decoded.work || 40);
-          setRest(decoded.rest || 20);
-          setRounds(decoded.rounds || 8);
-          window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: `Interval loaded: ${decoded.work}s / ${decoded.rest}s × ${decoded.rounds}`, type: 'info', ttl: 3000 } }));
-        }
+        applySharedTimer(decoded);
         // Clean URL
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch (error) {
@@ -1403,137 +1258,7 @@ export default function TimerApp() {
         console.error('Failed to join room from URL:', error);
       }
     }
-  }, [handleJoinRoom]);
-
-  // Countdown, interval, sequence and stopwatch all derive their displayed time
-  // from the wall clock, so hidden tabs and pause/resume stay accurate.
-  useCountdownClock({
-    time,
-    setTime,
-    isRunning,
-    mode,
-    onComplete: () => handleCompleteRef.current?.(),
-    phaseGapMs: COMPLETION_DELAY_MS,
-  });
-
-  // useEffect to manage confetti visibility based on duration
-  useEffect(() => {
-    if (showCelebration && confettiActiveDuration > 0) {
-        const timer = setTimeout(() => {
-            setConfettiActiveDuration(0); // Stop confetti after its duration
-        }, confettiActiveDuration * 1000);
-        return () => clearTimeout(timer);
-    }
-  }, [showCelebration, confettiActiveDuration]);
-
-  // Handle scene changes for Focus Room composite timers
-  useEffect(() => {
-    if (currentRoom && currentRoom.timerType === 'composite' && currentRoom.compositeTimer?.steps) {
-      const currentStepData = currentRoom.compositeTimer.steps[currentRoom.currentStep || 0];
-      if (currentStepData && currentStepData.scene && currentStepData.scene !== 'none') {
-        setActiveScene(currentStepData.scene);
-        setCurrentTimerScene(currentStepData.scene);
-      } else {
-        setActiveScene('none');
-        setCurrentTimerScene('none');
-      }
-    }
-  }, [currentRoom, currentRoom?.currentStep, currentRoom?.timerType]);
-
-  const handleComplete = useTimerCompletionFlow({
-    addToHistory,
-    ambientSoundType,
-    currentRound,
-    currentStepRef,
-    formatTime,
-    getSoundFile,
-    initialTime,
-    isWork,
-    mode,
-    playAlarm,
-    repeatEnabled,
-    rest,
-    rounds,
-    saved,
-    seqName,
-    sequenceRef,
-    setActiveFeatureTab,
-    setActiveMainTab,
-    setActiveScene,
-    setCompletedSession,
-    setConfettiActiveDuration,
-    setCurrentRound,
-    setCurrentStep,
-    setCurrentTimerScene,
-    setIsRunning,
-    setIsTransitioning,
-    setIsWork,
-    setShowCelebration,
-    setTheme,
-    setTime,
-    startAmbient,
-    stopAmbient,
-    theme,
-    work,
-  });
-
-  useEffect(() => {
-    handleCompleteRef.current = handleComplete;
-  }, [handleComplete]);
-
-  // Keep refs in sync with state
-  useEffect(() => {
-    currentStepRef.current = currentStep;
-  }, [currentStep]);
-
-  useEffect(() => {
-    sequenceRef.current = sequence;
-  }, [sequence]);
-
-  const {
-    startTimer,
-    startStopwatch,
-    startInterval,
-    pauseTimer,
-    resetTimer,
-    pauseStopwatch,
-    resetStopwatch,
-    startSequence,
-  } = useTimerLogic({
-    ambientSoundType,
-    currentRoom,
-    getSoundFile,
-    initialTime,
-    inputHours,
-    inputMinutes,
-    inputSeconds,
-    sequence,
-    setActiveScene,
-    setCurrentRound,
-    setCurrentStep,
-    setCurrentTimerScene,
-    setInitialTime,
-    setInputHours,
-    setInputMinutes,
-    setInputSeconds,
-    setIsRunning,
-    setIsWork,
-    setMode,
-    setTime,
-    startAmbient,
-    startRoomTimer,
-    stopAmbient,
-    work,
-  });
-
-    const moveSequenceStep = (index, direction) => {
-        const newSequence = [...sequence];
-        const targetIndex = index + direction;
-        if (targetIndex < 0 || targetIndex >= newSequence.length) return;
-        
-        [newSequence[index], newSequence[targetIndex]] = [newSequence[targetIndex], newSequence[index]];
-        setSequence(newSequence);
-    };
+  }, [applySharedTimer, handleJoinRoom]);
 
   // Clear all cache and reset to default state
   const clearAllCache = () => {
@@ -1546,30 +1271,14 @@ export default function TimerApp() {
       setTheme(DEFAULT_THEMES[0]);
       setThemes([...DEFAULT_THEMES]);
       setCollapsedGroups({});
+      resetTimerState();
       
-      // Reset timer states
-      setMode('timer');
-      setIsRunning(false);
-      setTime(0);
-      setInputHours('');
-      setInputMinutes('');
-      setInputSeconds('');
-      setInitialTime(0);
-      setWork(40);
-      setRest(20);
-      setRounds(8);
-      setCurrentRound(1);
-      setIsWork(true);
-      setSequence([]);
-      setCurrentStep(0);
-      setSeqName('');
       
       // Reset UI states
       setActiveMainTab('rooms');
       setActiveFeatureTab(null);
       resetTimerLibraryState();
       setShowThemes(false);
-      setShowBuilder(false);
       setShowSettings(false);
       
       window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: '✅ Cache cleared! App reset to initial state.', type: 'success', ttl: 3000 } }));
@@ -1625,9 +1334,6 @@ export default function TimerApp() {
     setShowCapsuleInput(false);
   };
 
-  const confirmDelete = (timer) => { setTimerToDelete(timer); setShowDeleteModal(true); };
-  const executeDelete = () => { if (timerToDelete) { setSaved(prev => prev.filter(t => t !== timerToDelete)); setTimerToDelete(null); setShowDeleteModal(false); } };
-  function formatTime(sec) { const m = Math.floor(sec / 60); const s = sec % 60; const h = Math.floor(m / 60); const remM = m % 60; return `${h > 0 ? h.toString().padStart(2, '0') + ':' : ''}${remM.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; }
 
     // Smart suggestions based on history
     const getSmartSuggestions = useCallback(() => {
@@ -1687,8 +1393,6 @@ export default function TimerApp() {
 
     // Timer management effect - removed unused calculateTotalRemaining function
 
-  const showWarning = time <= 10 && time >= 0 && (isRunning || isTransitioning) && mode !== 'stopwatch';
-  const showCritical = time <= 5 && time >= 0 && (isRunning || isTransitioning) && mode !== 'stopwatch';
 
   // Determine which background to use (scene takes priority when timer is running)
   // Determine if we should show a scene background
@@ -2057,439 +1761,17 @@ export default function TimerApp() {
       )}
 
       {/* Celebration Screen */}
-      {showCelebration && confettiActiveDuration > 0 && (
-        <>
-          {[...Array(50)].map((_, i) => (
-            <div
-              key={i}
-              className="confetti"
-              style={{
-                left: `${Math.random() * 100}%`,
-                background: ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'][Math.floor(Math.random() * 7)],
-                animationDelay: `${Math.random() * 0.5}s`,
-                '--confetti-animation-duration': `${confettiActiveDuration + Math.random() * 2}s`
-              }}
-            />
-          ))}
+      <CelebrationOverlay theme={theme} timer={timer} timerVisualization={timerVisualization} />
 
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }}>
-            <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 48, maxWidth: 500, width: '90%', textAlign: 'center' }}>
-              <div style={{ fontSize: 64, marginBottom: 16 }}>🎉</div>
-              <h2 style={{ fontSize: 32, fontWeight: 700, marginBottom: 16, margin: 0 }}>
-                Well Done!
-              </h2>
-              <p style={{ fontSize: 18, color: getTextOpacity(theme, 0.7), marginBottom: 32 }}>
-                You completed your {completedSession?.type}!
-              </p>
-              <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 24, marginBottom: 32 }}>
-                <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.5), marginBottom: 8 }}>Total Time</div>
-                <div style={{ fontSize: 48, fontWeight: 700, color: theme.accent }}>
-                  {formatTime(completedSession?.totalSeconds || 0)}
-                </div>
-                {completedSession?.details && (
-                  <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.5), marginTop: 8 }}>
-                    {completedSession.details}
-                  </div>
-                )}
-                {/* Render visualization preview for completed sequences */}
-                {completedSession?.type === 'Sequence' && completedSession.sequence && (
-                  <div style={{ marginTop: 24, borderTop: '1px solid rgba(255,255,255,0.1)', borderRadius: theme.borderRadius,  paddingTop: 24 }}>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: theme.text, marginBottom: 16,  borderRadius: theme.borderRadius, textAlign: 'center' }}>
-                      Sequence: {completedSession.name}
-                    </div>
-                    {/* Debug: Show sequence data */}
-                    <div style={{ background: 'rgba(255,0,0,0.1)', padding: 10, marginBottom: 16, borderRadius: theme.borderRadius, fontSize: 12, color: 'red', border: '1px solid red' }}>
-                      Debug: Sequence data - {JSON.stringify(completedSession.sequence, null, 2)}
-                    </div>
-                    {/* Always show step names list */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',  borderRadius: theme.borderRadius, gap: 16, maxWidth: 400, margin: '0 auto', marginBottom: 24 }}>
-                      {/* Left: Progress Dots */}
-                      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column',  borderRadius: theme.borderRadius, gap: 4 }}>
-                        {completedSession.sequence.map((step, idx) => (
-                          <div key={idx} style={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: '50%',
-                            background: step.color,
-                            opacity: 0.8,
-                            transition: 'all 0.3s ease'
-                          }} />
-                        ))}
-                      </div>
-                      {/* Right: All Step Names */}
-                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, borderRadius: theme.borderRadius,  }}>
-                        {completedSession.sequence.map((step, idx) => (
-                          <div key={idx} style={{
-                            fontSize: 13,
-                            fontWeight: 500,
-                            color: step.color,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            justifyContent: 'space-between'
-                          }}>
-                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{step.name || 'Unnamed Step'}</span>
-                            <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), flexShrink: 0 }}>{formatTime(step.duration)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    {/* Show visualization based on type */}
-                    {timerVisualization !== 'default' && (
-                      (() => {
-                        const Viz = timerVisualization === 'compact' ? CompactTimerVisualization :
-                          timerVisualization === 'minimal' ? MinimalTimerVisualization :
-                          timerVisualization === 'cardStack' ? CardStackTimerVisualization :
-                          timerVisualization === 'timeline' ? TimelineTimerVisualization :
-                          CompactTimerVisualization;
-                        
-                        // For compact/minimal, show visualization for each step
-                        if (timerVisualization === 'compact' || timerVisualization === 'minimal') {
-                          return (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                              {completedSession.sequence.map((step, idx) => (
-                                <div key={idx} style={{ opacity: 1 }}>
-                                  <Viz
-                                    time={step.duration}
-                                    totalTime={step.duration}
-                                    sequence={completedSession.sequence}
-                                    currentStep={idx}
-                                    mode={'sequence'}
-                                    theme={theme}
-                                    isRunning={false}
-                                    currentRound={null}
-                                    rounds={null}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          );
-                        }
-                        
-                        // For cardStack/timeline, show full visualization
-                        return (
-                          <div style={{ maxWidth: 420, margin: '0 auto' }}>
-                            <Viz
-                              time={completedSession.sequence[completedSession.sequence.length - 1].duration}
-                              totalTime={completedSession.sequence[completedSession.sequence.length - 1].duration}
-                              sequence={completedSession.sequence}
-                              currentStep={completedSession.sequence.length - 1}
-                              mode={'sequence'}
-                              theme={theme}
-                              isRunning={false}
-                              currentRound={null}
-                              rounds={null}
-                            />
-                          </div>
-                        );
-                      })()
-                    )}
-                  </div>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 12 }}>
-                <button
-                  onClick={() => {
-                    setShowCelebration(false);
-                    setCompletedSession(null);
-                    setTime(0);
-                    setCurrentStep(0);
-                    setCurrentRound(1);
-                    setMode('timer');
-                  }}
-                  style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: '20px', color: theme.text, cursor: 'pointer', fontSize: 16, fontWeight: 600 }}
-                >
-                  Done
-                </button>
-                <button
-                  onClick={() => {
-                    setShowCelebration(false);
-                    if (completedSession?.type === 'Sequence' && sequence.length > 0) {
-                      startSequence();
-                    } else if (completedSession?.type === 'Interval') {
-                      startInterval();
-                    } else if (completedSession?.type === 'Timer') {
-                      startTimer(initialTime);
-                    }
-                  }}
-                  style={{ flex: 1, background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '20px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 16, fontWeight: 600 }}
-                >
-                  Start Again
-                </button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {showShareModal && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={() => setShowShareModal(false)}><div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, maxWidth: 500, width: '90%' }} onClick={(e) => e.stopPropagation()}><h3 style={{ margin: 0, marginBottom: 16 }}>Link Copied! 🎉</h3><div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 12, marginBottom: 24, wordBreak: 'break-all', fontSize: 13 }}>{shareLink}</div><button onClick={() => setShowShareModal(false)} style={{ width: '100%', background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 16, color: getContrastColor(theme.accent), cursor: 'pointer' }}>Close</button></div></div>}
-      {showDeleteModal && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={() => setShowDeleteModal(false)}><div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, maxWidth: 400, width: '90%' }} onClick={(e) => e.stopPropagation()}><h3 style={{ margin: 0, marginBottom: 16 }}>Delete "{timerToDelete?.name}"?</h3><div style={{ display: 'flex', gap: 12 }}><button onClick={() => setShowDeleteModal(false)} style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: 16, color: theme.text, cursor: 'pointer' }}>Cancel</button><button onClick={executeDelete} style={{ flex: 1, background: '#ef4444', border: 'none', borderRadius: theme.borderRadius, padding: 16, color: 'white', cursor: 'pointer' }}>Delete</button></div></div></div>}
+      {showShareModal && <ShareLinkModal theme={theme} shareLink={shareLink} onClose={() => setShowShareModal(false)} />}
+      {library.showDeleteModal && <DeleteTimerModal theme={theme} timerName={library.timerToDelete?.name} onClose={() => library.setShowDeleteModal(false)} onConfirm={library.executeDelete} />}
       {showCreateRoomModal && <CreateRoomModal theme={theme} onClose={() => { setShowCreateRoomModal(false); setPrefillTemplateId(null); }} onCreateRoom={handleCreateRoom} savedTimers={saved} prefillTemplateId={prefillTemplateId} />}
       {showFeedbackModal && <FeedbackModal theme={theme} onClose={() => setShowFeedbackModal(false)} />}
       {showInfoModal && <InfoModal theme={theme} onClose={() => setShowInfoModal(false)} />}
       {showWorldClocks && <WorldClocks theme={theme} onClose={() => setShowWorldClocks(false)} weatherEffect={weatherEffect} weatherConfig={weatherConfig} />}
 
       {/* Create Scene Modal */}
-      {showCreateSceneModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={() => setShowCreateSceneModal(false)}>
-          <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 24, maxWidth: 500, width: '90%', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: 0, marginBottom: 20, color: theme.text }}>Create New Scene</h3>
-            
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Scene Name</label>
-              <input
-                type="text"
-                value={newSceneName}
-                onChange={(e) => setNewSceneName(e.target.value)}
-                placeholder="e.g., Meditation, Study, Gaming..."
-                style={{
-                  width: '100%',
-                  background: 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                  borderRadius: theme.borderRadius,
-                  padding: 12,
-                  color: theme.text,
-                  fontSize: 14
-                }}
-              />
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Emoji Icon</label>
-              <input
-                type="text"
-                value={newSceneEmoji}
-                onChange={(e) => setNewSceneEmoji(e.target.value)}
-                placeholder="e.g., 🧘, 📖, 🎮..."
-                style={{
-                  width: '100%',
-                  background: 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                  borderRadius: theme.borderRadius,
-                  padding: 12,
-                  color: theme.text,
-                  fontSize: 14
-                }}
-              />
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Background Gradient (CSS)</label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  type="color"
-                  value="#3b82f6"
-                  onChange={(e) => {
-                    const color = e.target.value;
-                    if (!newSceneBg) {
-                      setNewSceneBg(`linear-gradient(135deg, ${color} 0%, ${color} 100%)`);
-                    } else {
-                      // Replace the first color in the gradient
-                      const gradientMatch = newSceneBg.match(/linear-gradient\(([^,]+),\s*([^,]+)\s+(\d+)%,\s*([^,]+)\s+(\d+)%\)/);
-                      if (gradientMatch) {
-                        setNewSceneBg(`linear-gradient(${gradientMatch[1]}, ${color} ${gradientMatch[3]}%, ${gradientMatch[4]} ${gradientMatch[5]}%)`);
-                      } else {
-                        setNewSceneBg(`linear-gradient(135deg, ${color} 0%, ${color} 100%)`);
-                      }
-                    }
-                  }}
-                  style={{
-                    width: 50,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                  title="Pick gradient start color"
-                />
-                <input
-                  type="text"
-                  value={newSceneBg}
-                  onChange={(e) => setNewSceneBg(e.target.value)}
-                  placeholder="e.g., linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 100%)"
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    color: theme.text,
-                    fontSize: 14,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Card Background Color</label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  type="color"
-                  value="#ffffff"
-                  onChange={(e) => {
-                    const color = e.target.value;
-                    if (!newSceneCard) {
-                      setNewSceneCard(`rgba(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)}, 0.3)`);
-                    } else {
-                      // Replace the rgb values while keeping alpha
-                      const rgbaMatch = newSceneCard.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
-                      if (rgbaMatch) {
-                        setNewSceneCard(`rgba(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)}, ${rgbaMatch[4]})`);
-                      } else {
-                        setNewSceneCard(`rgba(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)}, 0.3)`);
-                      }
-                    }
-                  }}
-                  style={{
-                    width: 50,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                  title="Pick card background color"
-                />
-                <input
-                  type="text"
-                  value={newSceneCard}
-                  onChange={(e) => setNewSceneCard(e.target.value)}
-                  placeholder="e.g., rgba(255, 107, 107, 0.3)"
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    color: theme.text,
-                    fontSize: 14,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Accent Color</label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  type="color"
-                  value={newSceneAccent}
-                  onChange={(e) => setNewSceneAccent(e.target.value)}
-                  style={{
-                    width: 50,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                />
-                <input
-                  type="text"
-                  value={newSceneAccent}
-                  onChange={(e) => setNewSceneAccent(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    color: theme.text,
-                    fontSize: 14,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 24 }}>
-              <label style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6 }}>Description</label>
-              <textarea
-                value={newSceneDescription}
-                onChange={(e) => setNewSceneDescription(e.target.value)}
-                placeholder="Describe the mood and purpose of this scene..."
-                rows={3}
-                style={{
-                  width: '100%',
-                  background: 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                  borderRadius: theme.borderRadius,
-                  padding: 12,
-                  color: theme.text,
-                  fontSize: 14,
-                  resize: 'vertical'
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                onClick={() => {
-                  if (newSceneName && newSceneEmoji && newSceneBg && newSceneCard) {
-                    // Add new scene to SCENES object
-                    const sceneKey = newSceneName.toLowerCase().replace(/\s+/g, '');
-                    SCENES[sceneKey] = {
-                      name: newSceneName,
-                      emoji: newSceneEmoji,
-                      bg: newSceneBg,
-                      card: newSceneCard,
-                      accent: newSceneAccent,
-                      description: newSceneDescription || `${newSceneName} environment`
-                    };
-                    
-                    // Reset form
-                    setNewSceneName('');
-                    setNewSceneEmoji('');
-                    setNewSceneBg('');
-                    setNewSceneCard('');
-                    setNewSceneAccent('#3b82f6');
-                    setNewSceneDescription('');
-                    
-                    // Close modal
-                    setShowCreateSceneModal(false);
-                    
-                    // Show success message
-                    window.dispatchEvent(new CustomEvent('app-toast', {
-                      detail: { message: `✅ Scene "${newSceneName}" created!`, type: 'success', ttl: 3000 }
-                    }));
-                  }
-                }}
-                disabled={!newSceneName || !newSceneEmoji || !newSceneBg || !newSceneCard}
-                style={{
-                  flex: 1,
-                  background: (newSceneName && newSceneEmoji && newSceneBg && newSceneCard) ? theme.accent : 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: 12,
-                  color: theme.text,
-                  cursor: (newSceneName && newSceneEmoji && newSceneBg && newSceneCard) ? 'pointer' : 'not-allowed',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  opacity: (newSceneName && newSceneEmoji && newSceneBg && newSceneCard) ? 1 : 0.5
-                }}
-              >
-                Create Scene
-              </button>
-              <button
-                onClick={() => setShowCreateSceneModal(false)}
-                style={{
-                  flex: 1,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                  borderRadius: theme.borderRadius,
-                  padding: 12,
-                  color: getTextOpacity(theme, 0.6),
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CreateSceneModal theme={theme} open={library.showCreateSceneModal} onClose={() => library.setShowCreateSceneModal(false)} />
 
       {/* Color Picker Modal */}
       {showColorPicker && (
@@ -3187,207 +2469,7 @@ export default function TimerApp() {
           </div>
         )}
 
-        {(isRunning || time > 0 || isTransitioning) && activeScene !== 'none' && SCENES[activeScene] && (
-              <div style={{
-                background: 'rgba(0,0,0,0.3)',
-                backdropFilter: 'blur(10px)',
-                borderRadius: theme.borderRadius,
-                padding: '12px 20px',
-                marginBottom: 16,
-                textAlign: 'center',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 10,
-                margin: '0 auto 16px',
-                border: `1px solid ${SCENES[activeScene].accent}40`,
-                transition: 'all 0.5s ease-in-out',
-                opacity: isTransitioning ? 0.5 : 1
-              }}>
-                <span style={{ fontSize: 24 }}>{SCENES[activeScene].emoji}</span>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: SCENES[activeScene].accent }}>
-                    {SCENES[activeScene].name}
-                  </div>
-                  <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
-                    Immersive scene active
-                  </div>
-                </div>
-              </div>
-            )}
-            {(isRunning || time > 0 || isTransitioning) && (
-              <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: timerVisualization === 'compact' || mode === 'stopwatch' ? '12px' : '15px', marginBottom: 32, textAlign: 'center', position: 'relative', display: 'flex', gap: timerVisualization === 'default' ? 32 : 12, alignItems: 'stretch', flexDirection: 'row', minHeight: (timerVisualization === 'compact' || mode === 'stopwatch') ? 'auto' : '200px' }}>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minWidth: 0 }}>
-                  {/* Timer Visualization */}
-                  {timerVisualization === 'default' && (
-                    <>
-                      {mode === 'stopwatch' && (
-                        <div style={{ fontSize: 64, fontWeight: 700, color: theme.text, fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
-                      )}
-                      {mode === 'sequence' && (
-                        <>
-                          {/* Show current step info for sequences */}
-                          {sequence.length > 0 && (
-                            <div style={{ fontSize: 16, color: getTextOpacity(theme, 0.7), marginTop: 8 }}>
-                              Step {currentStep + 1} of {sequence.length}: {sequence[currentStep]?.name || 'Unknown'}
-                            </div>
-                          )}
-                        </>
-                      )}
-                      {mode !== 'stopwatch' && mode !== 'sequence' && (
-                        <>
-                          <div style={{ fontSize: 64, fontWeight: 700, color: showWarning ? '#ef4444' : theme.text, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px #ef4444)' : 'none', fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
-                        </>
-                      )}
-                    </>
-                  )}
-
-                  {timerVisualization === 'compact' && (
-                      <CompactTimerVisualization
-                      time={time}
-                      totalTime={mode === 'sequence' ? (sequence[currentStep]?.unit === 'sec' || sequence[currentStep]?.unit === 'seconds' ? sequence[currentStep]?.duration || 0 : (sequence[currentStep]?.duration || 0) * 60) : initialTime}
-                      sequence={sequence}
-                      currentStep={currentStep}
-                      mode={mode}
-                      theme={theme}
-                      isRunning={isRunning}
-                      currentRound={currentRound}
-                      rounds={rounds}
-                    />
-                  )}
-
-                  {timerVisualization === 'minimal' && (
-                    <MinimalTimerVisualization
-                      time={time}
-                      totalTime={mode === 'sequence' ? (sequence[currentStep]?.unit === 'sec' || sequence[currentStep]?.unit === 'seconds' ? sequence[currentStep]?.duration || 0 : (sequence[currentStep]?.duration || 0) * 60) : initialTime}
-                      sequence={sequence}
-                      currentStep={currentStep}
-                      mode={mode}
-                      theme={theme}
-                      isRunning={isRunning}
-                      currentRound={currentRound}
-                      rounds={rounds}
-                    />
-                  )}
-
-                  {timerVisualization === 'cardStack' && (
-                    <CardStackTimerVisualization
-                      time={time}
-                      totalTime={mode === 'sequence' ? (sequence[currentStep]?.unit === 'sec' || sequence[currentStep]?.unit === 'seconds' ? sequence[currentStep]?.duration || 0 : (sequence[currentStep]?.duration || 0) * 60) : initialTime}
-                      sequence={sequence}
-                      currentStep={currentStep}
-                      mode={mode}
-                      theme={theme}
-                      isRunning={isRunning}
-                      currentRound={currentRound}
-                      rounds={rounds}
-                    />
-                  )}
-
-                  {timerVisualization === 'timeline' && (
-                    <TimelineTimerVisualization
-                      time={time}
-                      totalTime={mode === 'sequence' ? (sequence[currentStep]?.unit === 'sec' || sequence[currentStep]?.unit === 'seconds' ? sequence[currentStep]?.duration || 0 : (sequence[currentStep]?.duration || 0) * 60) : initialTime}
-                      sequence={sequence}
-                      currentStep={currentStep}
-                      mode={mode}
-                      theme={theme}
-                      isRunning={isRunning}
-                      currentRound={currentRound}
-                      rounds={rounds}
-                    />
-                  )}
-
-                  {/* Compact Default Layout: Dots | Current Info | Steps */}
-                  {timerVisualization === 'default' && mode === 'sequence' && sequence.length > 0 && (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 12, marginTop: 12 }}>
-                      {/* Left: Progress Dots */}
-                      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center', minWidth: 30 }}>
-                        {sequence.map((step, idx) => (
-                          <div key={idx} style={{
-                            width: idx === currentStep ? 8 : 4,
-                            height: idx === currentStep ? 8 : 4,
-                            borderRadius: '50%',
-                            background: idx === currentStep ? theme.accent : idx < currentStep ? getTextOpacity(theme, 0.4) : getTextOpacity(theme, 0.2),
-                            border: idx === currentStep ? `1px solid ${theme.accent}80` : 'none',
-                            boxShadow: idx === currentStep ? `0 0 6px ${theme.accent}60` : 'none',
-                            transition: 'all 0.3s ease'
-                          }} />
-                        ))}
-                      </div>
-
-                      {/* Center: Timer */}
-                      <div style={{ flex: 1, textAlign: 'center' }}>
-                        <div style={{ fontSize: 64, fontWeight: 700, color: showWarning ? '#ef4444' : theme.text, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px #ef4444)' : 'none', fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
-                      </div>
-
-                      {/* Right: Step Names */}
-                      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start', minWidth: 100, maxWidth: 120 }}>
-                        {sequence.map((step, idx) => (
-                          <div key={idx} style={{
-                            fontSize: idx === currentStep ? 13 : 11,
-                            fontWeight: idx === currentStep ? 600 : 400,
-                            color: idx === currentStep ? theme.text : idx < currentStep ? getTextOpacity(theme, 0.4) : getTextOpacity(theme, 0.2),
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            transition: 'all 0.3s ease',
-                            lineHeight: 1.2
-                          }}>
-                            {step.name}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                    <button onClick={() => { 
-                      const newRunningState = !isRunning;
-                      setIsRunning(newRunningState); 
-                      if (newRunningState && ambientSoundType !== 'None') {
-                        // Start ambient sound when timer starts
-                        const soundFile = getSoundFile(ambientSoundType);
-                        if (soundFile) startAmbient(soundFile);
-                      } else if (!newRunningState) {
-                        // Stop ambient sound when timer pauses
-                        stopAmbient();
-                      }
-                    }} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}>{isRunning ? <Pause size={18} /> : <Play size={18} />}</span></button>
-                    <button onClick={() => {
-                      // Restart timer instead of resetting to 0
-                      setIsRunning(false);
-                      setTimeout(() => {
-                        setIsRunning(true);
-                        if (ambientSoundType !== 'None') {
-                      const soundFile = getSoundFile(ambientSoundType);
-                      if (soundFile) startAmbient(soundFile);
-                    }
-                  }, 100);
-                  // If we came from routines, return to routines tab
-                  if (seqName && window.localStorage.getItem('lastRoutineSource') === 'routines') {
-                    setActiveMainTab('routines');
-                    setActiveFeatureTab(null);
-                  }
-                }} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><RotateCcw size={18} /></span></button>
-                <button onClick={() => {
-                  setIsRunning(false);
-                  setTime(0);
-                  setCurrentStep(0);
-                  // Stop ambient sound when timer is canceled
-                  stopAmbient();
-                  // If we came from routines, return to routines tab
-                  if (seqName && window.localStorage.getItem('lastRoutineSource') === 'routines') {
-                    setActiveMainTab('routines');
-                    setActiveFeatureTab(null);
-                  }
-                }} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: '#ffffff', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><X size={18} /></span></button>
-                {mode !== 'stopwatch' && (
-                  <button onClick={() => setRepeatEnabled(!repeatEnabled)} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: repeatEnabled ? getContrastColor(theme.accent) : theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><Repeat size={16} /></span></button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        <ActiveTimerCard theme={theme} timer={timer} timerVisualization={timerVisualization} repeatEnabled={repeatEnabled} setRepeatEnabled={setRepeatEnabled} />
 
         {!isRunning && time === 0 && !isTransitioning && (
           <>
@@ -3442,218 +2524,7 @@ export default function TimerApp() {
 
             {/* Your Timers Section - Shows only on TimerBlocks and Composite tabs */}
             {activeMainTab === 'timer' && (activeFeatureTab === 'timerblocks' || activeFeatureTab === 'composite') && !(isRunning || time > 0 || isTransitioning) && (
-              <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: theme.borderRadius,  marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-                  <h2 style={{ fontSize: 18, margin: 0 }}>Your Timers</h2>
-                  <div style={{ display: 'flex', gap: 8, borderRadius: theme.borderRadius }}>
-                    <button
-                      onClick={() => setCollapsedGroups({})}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 12px',
-                        color: getTextOpacity(theme, 0.6),
-                        cursor: 'pointer',
-                        fontSize: 12,
-                        fontWeight: 600
-                      }}
-                      title="Expand All"
-                    >
-                      <ChevronDown size={14} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        const allGroups = {};
-                        groups.forEach(g => { allGroups[g] = true; });
-                        setCollapsedGroups(allGroups);
-                      }}
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 12px',
-                        color: getTextOpacity(theme, 0.6),
-                        cursor: 'pointer',
-                        fontSize: 12,
-                        fontWeight: 600
-                      }}
-                      title="Collapse All"
-                    >
-                      <ChevronUp size={14} />
-                    </button>
-                    {activeMainTab === 'timer' && (
-                      <button onClick={() => setShowCreateTimer(!showCreateTimer)} style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '8px 16px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6 }}><Plus size={16} />Create</button>
-                    )}
-                  </div>
-                </div>
-
-              {showCreateTimer && (
-                <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: theme.borderRadius, padding: 24, marginBottom: 24 }}>
-                  <input type="text" placeholder="Timer name" value={newTimerName} onChange={(e) => setNewTimerName(e.target.value)} style={{ ...inputStyle(theme.accent, theme.text, getTextOpacity(theme, 0.1), theme.borderRadius), marginBottom: 12 }} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr',  borderRadius: theme.borderRadius, gap: 12, marginBottom: 12 }} className="grid-col-sm-3-to-1">
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <input
-                        type="number"
-                        placeholder={newTimerUnit === 'min' ? 'Minutes' : 'Seconds'}
-                        value={newTimerMin}
-                        onChange={(e) => setNewTimerMin(Math.max(0, parseInt(e.target.value) || 0))}
-                        style={inputStyle(theme.accent, theme.text, getTextOpacity(theme, 0.1), theme.borderRadius)}
-                      />
-                      <select
-                        value={newTimerUnit}
-                        onChange={(e) => setNewTimerUnit(e.target.value)}
-                        style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${getTextOpacity(theme, 0.1)}`, borderRadius: theme.borderRadius, padding: 12, color: theme.text, fontSize: 14, cursor: 'pointer' }}
-                      >
-                        <option value="min" style={{ background: theme.card }}>Min</option>
-                        <option value="sec" style={{ background: theme.card }}>Sec</option>
-                      </select>
-                    </div>
-                    <div style={{ position: 'relative' }}>
-                      <input type="text" placeholder="Group" value={newTimerGroup} onChange={(e) => setNewTimerGroup(e.target.value)} onFocus={() => setShowGroupDropdown(true)} onBlur={() => setTimeout(() => setShowGroupDropdown(false), 200)} style={inputStyle(theme.accent, theme.text, getTextOpacity(theme, 0.1), theme.borderRadius)} />
-                      {showGroupDropdown && groups.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: theme.card, border: `1px solid ${getTextOpacity(theme, 0.1)}`, borderRadius: theme.borderRadius, maxHeight: 150, overflowY: 'auto', zIndex: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
-                          {filteredGroups.map(g => (
-                            <button key={g} onClick={() => { setNewTimerGroup(g); setShowGroupDropdown(false); }} style={{ width: '100%', background: 'transparent', border: 'none', padding: '10px 12px', color: theme.text, textAlign: 'left', cursor: 'pointer', fontSize: 14 }} onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'} onMouseLeave={(e) => e.target.style.background = 'transparent'}>{g}</button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflowX: 'auto', paddingBottom: 8 }}>
-                    {colorOptions.map(color => <button key={color} onClick={() => setNewTimerColor(color)} style={{ minWidth: 40, height: 40, borderRadius: theme.borderRadius, background: color, border: newTimerColor === color ? '3px solid white' : 'none', cursor: 'pointer', flexShrink: 0 }} />)}
-                  </div>
-                  <div style={{ marginBottom: 12 }}>
-                    <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 8, display: 'block' }}>Immersive Scene (Optional)</label>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <select value={newTimerScene} onChange={(e) => setNewTimerScene(e.target.value)} style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: `1px solid ${getTextOpacity(theme, 0.1)}`, borderRadius: theme.borderRadius, padding: 12, color: theme.text, fontSize: 14, cursor: 'pointer' }}>
-                        {Object.entries(SCENES).map(([key, scene]) => (
-                          <option key={key} value={key} style={{ background: theme.card }}>
-                            {scene.emoji} {scene.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => setShowCreateSceneModal(true)}
-                        style={{
-                          width: 44,
-                          height: 44,
-                          background: 'rgba(255,255,255,0.05)',
-                          border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                          borderRadius: theme.borderRadius,
-                          color: theme.text,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 18,
-                          fontWeight: 'bold'
-                        }}
-                        title="Add new scene"
-                      >
-                        +
-                      </button>
-                    </div>
-                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
-                      {SCENES[newTimerScene].description || 'No immersive background'}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={createTimer} disabled={!newTimerName || !newTimerMin} style={{ flex: 1, background: newTimerName && newTimerMin ? theme.accent : 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: 12, color: theme.text, cursor: newTimerName && newTimerMin ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 600, opacity: newTimerName && newTimerMin ? 1 : 0.5 }}>
-                      <Save size={16} style={{ marginRight: 6, verticalAlign: 'middle' }} />Create Timer
-                    </button>
-                    <button onClick={cancelCreateTimer} style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: `1px solid ${getTextOpacity(theme, 0.1)}`, borderRadius: theme.borderRadius, padding: 12, color: getTextOpacity(theme, 0.6), cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
-                      <X size={16} style={{ marginRight: 6, verticalAlign: 'middle' }} />Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {groups.map(group => {
-                const groupTimers = saved.filter(t => t.group === group);
-                if (groupTimers.length === 0) return null;
-                const isCollapsed = collapsedGroups[group];
-                return (
-                  <div key={group} style={{ marginBottom: 16 }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: isCollapsed ? 0 : 12,
-                        padding: '8px 12px',
-                        background: 'rgba(255,255,255,0.03)',
-                        borderRadius: theme.borderRadius,
-                        cursor: 'pointer',
-                        transition: 'all 0.2s'
-                      }}
-                      onClick={() => setCollapsedGroups(prev => ({ ...prev, [group]: !prev[group] }))}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {isCollapsed ? <ChevronRight size={16} color={theme.accent} /> : <ChevronDown size={16} color={theme.accent} />}
-                        <div style={{ fontSize: 12, fontWeight: 600, color: getTextOpacity(theme, 0.7), textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {group} ({groupTimers.length})
-                        </div>
-                      </div>
-                      {group !== 'Sequences' && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            shareTimerGroup(group);
-                          }}
-                          style={{
-                            border: 'none',
-                            borderRadius: theme.borderRadius,
-                            padding: 8,
-                            color: theme.accent,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            background: 'transparent'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.background = `${theme.accent}20`;
-                            e.currentTarget.style.transform = 'scale(1.05)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.background = 'transparent';
-                            e.currentTarget.style.transform = 'scale(1)';
-                          }}
-                          title="Share Group"
-                        >
-                          <Share size={16} />
-                        </button>
-                      )}
-                    </div>
-                    {!isCollapsed && groupTimers.map((timer) => (
-                      <div key={timer.name} style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${getTextOpacity(theme, 0.1)}`, borderRadius: theme.borderRadius, padding: 20, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                        <div style={{ width: 6, height: 40, borderRadius: theme.borderRadius, background: timer.color, flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: '120px' }}>
-                          <div style={{ fontWeight: 600, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                            {timer.name}
-                            {timer.scene && timer.scene !== 'none' && SCENES[timer.scene] && (
-                              <span style={{ fontSize: 16 }} title={SCENES[timer.scene].name}>{SCENES[timer.scene].emoji}</span>
-                            )}
-                          </div>
-                          <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.5) }}>
-                            {timer.isSequence ? `${timer.min} min • ${timer.steps.length} steps` : `${timer.duration} ${timer.unit}`}
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginTop: window.innerWidth <= 480 ? 8 : 0 }}>
-                          {activeFeatureTab === 'composite' && !timer.isSequence && <button onClick={() => setSequence(prev => [...prev, timer])} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: '8px 12px', color: theme.text, cursor: 'pointer' }}><Plus size={16} /></button>}
-                          <button onClick={() => timer.isSequence ? (setSequence(timer.steps), startSequence(timer.steps)) : startTimer(timer.duration * (timer.unit === 'min' ? 60 : 1), timer.scene || 'none')} style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '8px 12px', color: getContrastColor(theme.accent), cursor: 'pointer' }}><Play size={16} /></button>
-                          <button onClick={() => confirmDelete(timer)} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', borderRadius: theme.borderRadius, padding: '8px 12px', color: getTextOpacity(theme, 0.5), cursor: 'pointer' }}><Trash2 size={16} /></button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
+              <TimerLibrarySection theme={theme} activeMainTab={activeMainTab} activeFeatureTab={activeFeatureTab} timer={timer} library={library} saved={saved} shareTimerGroup={shareTimerGroup} />
             )}
           </>
         )}
@@ -3772,36 +2643,7 @@ export default function TimerApp() {
                         theme={theme}
                     savedSequences={saved.filter(t => t.isSequence)}
                     savedTimers={saved.filter(t => !t.isSequence)}
-                    onStartRoutine={(workout) => {
-                      // Mark that we came from routines tab
-                      window.localStorage.setItem('lastRoutineSource', 'routines');
-                      // If workout has exercises (composite/sequence), start as sequence
-                      if (workout.exercises && workout.exercises.length > 0) {
-                        const workoutSequence = workout.exercises.map(step => ({ ...step, accent: step.accent || step.color }));
-                        setSequence(workoutSequence);
-                        setSeqName(workout.name);
-                        
-                        // If in a room, start composite timer in room immediately
-                        if (currentRoom) {
-                          const firstDuration = workoutSequence[0].unit === 'sec' || workoutSequence[0].unit === 'seconds' ? workoutSequence[0].duration : workoutSequence[0].duration * 60;
-                          startRoomTimer(firstDuration, 'composite', { steps: workoutSequence, currentStep: 0 });
-                        } else {
-                          // Switch to timer tab and start the sequence (passing the sequence data directly)
-                          setActiveMainTab('timer');
-                          startSequence(workoutSequence);
-                        }
-                        return;
-                      }
-
-                      // Otherwise treat as a single timer and start immediately
-                      const durationSec = workout.duration || (workout.unit === 'min' ? (workout.durationMinutes || workout.duration) * 60 : workout.duration);
-                      const scene = workout.scene || workout.category || 'none';
-                      if (typeof durationSec === 'number' && durationSec > 0) {
-                        // Switch to timer tab and start timer
-                        setActiveMainTab('timer');
-                        startTimer(durationSec, scene);
-                      }
-                    }}
+                    onStartRoutine={timer.startRoutine}
                     onCreateRoutineRoom={(workout) => {
                       // Set up room creation with workout template
                       setShowTemplateSelector(true);
@@ -3866,34 +2708,7 @@ export default function TimerApp() {
               )}
 
               {activeMainTab === 'timer' && activeFeatureTab === 'stopwatch' && !(isRunning || time > 0 || isTransitioning) && (
-                <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
-                  <h2 style={{ fontSize: 18, margin: 0, marginBottom: 16 }}>Stopwatch</h2>
-                  <div style={{ textAlign: 'center', fontSize: 48, fontWeight: 300, borderRadius: theme.borderRadius, marginBottom: 24 }}>
-                    {formatTime(time)}
-                  </div>
-                  <div style={{ display: 'flex', borderRadius: theme.borderRadius, justifyContent: 'center', gap: 16 }}>
-                    <button onClick={() => {
-                      if (isRunning) {
-                        pauseStopwatch();
-                      } else {
-                        startStopwatch();
-                      }
-                    }} style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '16px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 16 }}>
-                      {isRunning ? <Pause size={20} /> : <Play size={20} />}
-                    </button>
-                    <button onClick={resetStopwatch} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: '16px', color: theme.text, cursor: 'pointer', fontSize: 16 }}>
-                      <RotateCcw size={20} />
-                    </button>
-                    <button onClick={() => {
-                      setIsRunning(false);
-                      setTime(0);
-                      // Stop ambient sound when stopwatch is canceled
-                      stopAmbient();
-                    }} style={{ background: 'rgba(239, 68, 68, 0.8)', border: 'none', borderRadius: theme.borderRadius, padding: '16px', color: '#ffffff', cursor: 'pointer', fontSize: 16 }}>
-                      <X size={20} />
-                    </button>
-                  </div>
-                </div>
+                <StopwatchPanel theme={theme} timer={timer} />
               )}
 
               {activeMainTab === 'timer' && activeFeatureTab === 'achievements' && !(isRunning || time > 0 || isTransitioning) && (
