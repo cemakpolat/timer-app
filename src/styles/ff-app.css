@@ -1,0 +1,267 @@
+/* Batch "app": feature list, support dialog, celebration, composite builder. Tokens only. */
+
+/* Static (non-interactive) option cards, e.g. the App Features list */
+.ff-feature-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ff-option.ff-option--static {
+  align-items: flex-start;
+  cursor: default;
+}
+.ff-option.ff-option--static:hover,
+.ff-option.ff-option--static:active {
+  transform: none;
+  background: var(--ff-surface-2);
+  border-color: var(--ff-border);
+}
+.ff-feature-title {
+  margin: 0;
+  font-size: var(--ff-text-md, 16px);
+}
+.ff-feature-desc {
+  margin: 0;
+  font-size: var(--ff-text-sm, 13px);
+  line-height: 1.5;
+}
+
+/* Support dialog: warm rose accent */
+.ff-support {
+  --ff-support-tone: var(--ff-danger);
+}
+.ff-support .ff-modal__icon {
+  color: var(--ff-support-tone);
+  background: color-mix(in srgb, var(--ff-support-tone) 16%, transparent);
+}
+.ff-support__hero {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--ff-radius, 16px);
+  border: 1px solid color-mix(in srgb, var(--ff-support-tone) 30%, var(--ff-border));
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--ff-support-tone) 12%, transparent),
+    color-mix(in srgb, var(--ff-accent) 8%, transparent));
+  color: var(--ff-text);
+  line-height: 1.5;
+}
+.ff-support__hero > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ff-support-tone);
+}
+.ff-support__amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+.ff-support__amounts .ff-btn[aria-pressed='true'] {
+  border-color: var(--ff-accent);
+  background: var(--ff-accent-soft);
+  color: var(--ff-accent-ink, var(--ff-text));
+  box-shadow: inset 0 0 0 1px var(--ff-accent);
+}
+
+/* Completion celebration (sits above app chrome; confetti is z-index 9999) */
+.ff-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--ff-surface-solid) 35%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+.ff-celebration__card {
+  width: min(500px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ff-space-4, 16px);
+  padding: clamp(20px, 5vw, 36px);
+  border-radius: var(--ff-radius-lg, 24px);
+  border: 1px solid var(--ff-border);
+  background: color-mix(in srgb, var(--ff-surface-solid) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  color: var(--ff-text);
+  text-align: center;
+}
+.ff-celebration__icon {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  color: var(--ff-success);
+  background: color-mix(in srgb, var(--ff-success) 16%, transparent);
+}
+.ff-celebration__title {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ff-celebration__text {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-text-md, 16px);
+}
+.ff-celebration__stats {
+  padding: var(--ff-space-4, 16px);
+  border-radius: var(--ff-radius, 16px);
+  background: var(--ff-surface-2);
+  border: 1px solid var(--ff-border);
+  min-width: 0;
+}
+.ff-celebration__label {
+  font-size: var(--ff-text-sm, 14px);
+  color: var(--ff-text-muted);
+}
+.ff-celebration__time {
+  font-size: clamp(36px, 10vw, 48px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ff-accent-ink, var(--ff-accent));
+  line-height: 1.2;
+}
+.ff-celebration__details {
+  margin-top: 6px;
+  font-size: var(--ff-text-sm, 14px);
+  color: var(--ff-text-subtle, var(--ff-text-muted));
+}
+.ff-celebration__sequence {
+  margin-top: var(--ff-space-4, 16px);
+  padding-top: var(--ff-space-4, 16px);
+  border-top: 1px solid var(--ff-border);
+}
+.ff-celebration__steps {
+  list-style: none;
+  margin: 12px auto 0;
+  padding: 0;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.ff-celebration__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
+}
+.ff-celebration__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ff-celebration__step-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.ff-celebration__step-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--ff-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ff-celebration__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Small coloured swatch for steps in builders/editors */
+.ff-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--ff-border);
+}
+
+/* Collapsible step rows (Edit Workout) */
+.ff-edit-step {
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius, 16px);
+  background: var(--ff-surface-2);
+  overflow: hidden;
+  min-width: 0;
+}
+.ff-edit-step__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color 0.18s ease;
+}
+.ff-edit-step__header:hover { background: var(--ff-surface-3); }
+.ff-edit-step__move { display: flex; flex-direction: column; gap: 2px; }
+.ff-edit-step__toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ff-edit-step__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ff-edit-step__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ff-text-sm, 13px);
+  color: var(--ff-text-muted);
+}
+.ff-edit-step__chevron { transition: transform 0.2s ease; color: var(--ff-text-subtle, var(--ff-text-muted)); }
+.ff-edit-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-top: 1px solid var(--ff-border);
+  background: var(--ff-surface-solid);
+}
+.ff-edit-step__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+}
+.ff-color-input {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-sm, 10px);
+  background: var(--ff-surface-2);
+  cursor: pointer;
+}
+.ff-btn.ff-text-danger { color: var(--ff-danger); }

@@ -1,22 +1,16 @@
 import React from 'react';
-import { CheckCircle2, Link2, Plus, RefreshCw, Trash2, AlertCircle } from 'lucide-react';
-import { getContrastColor } from '../../utils/colorContrast';
+import { CheckCircle2, Link2, Plus, RefreshCw, Trash2, AlertCircle, Loader2 } from 'lucide-react';
+import '../../styles/ff-media.css';
 
-const getStatusColor = (status, theme) => {
-  if (status === 'ready') {
-    return '#22c55e';
-  }
-
-  if (status === 'invalid' || status === 'error') {
-    return '#ef4444';
-  }
-
-  return theme.accent;
+const getStatusTone = (status) => {
+  if (status === 'ready') return 'success';
+  if (status === 'invalid' || status === 'error') return 'danger';
+  return 'pending';
 };
 
+const iconProps = { size: 16, strokeWidth: 1.75, 'aria-hidden': true };
+
 export default function RemoteSourcesPanel({
-  theme,
-  getTextOpacity,
   title,
   description,
   sources = [],
@@ -32,174 +26,76 @@ export default function RemoteSourcesPanel({
   const statusBySourceId = new Map(sourceStatuses.map((status) => [status.sourceId, status]));
 
   return (
-    <div style={{
-      marginBottom: 14,
-      borderRadius: theme.borderRadius,
-      background: 'rgba(255,255,255,0.04)',
-      border: `1px solid ${getTextOpacity(theme, 0.08)}`,
-      padding: 12,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, marginBottom: 4, color: theme.text, fontSize: 12, fontWeight: 700 }}>
-            <Link2 size={14} aria-hidden="true" /> {title}
+    <section className="ff-card ff-card--inset ff-media-sources">
+      <div className="ff-media-sources__head">
+        <div className="ff-media-sources__titles">
+          <h3 className="ff-media-heading">
+            <Link2 {...iconProps} /> {title}
           </h3>
-          <div style={{ color: getTextOpacity(theme, 0.62), fontSize: 11, lineHeight: 1.4 }}>
-            {description}
-          </div>
+          {description && <p className="ff-hint">{description}</p>}
         </div>
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+        <div className="ff-media-actions">
           {typeof onRefreshSources === 'function' && (
-            <button
-              type="button"
-              onClick={onRefreshSources}
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                color: theme.text,
-                padding: '6px 8px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-              title="Refresh remote sources"
-            >
-              <RefreshCw size={12} aria-hidden="true" /> Refresh
+            <button type="button" className="ff-btn ff-btn--ghost ff-btn--sm" onClick={onRefreshSources} title="Refresh remote sources">
+              <RefreshCw {...iconProps} /> Refresh
             </button>
           )}
           {typeof onAddSource === 'function' && (
-            <button
-              type="button"
-              onClick={onAddSource}
-              style={{
-                background: theme.accent,
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                color: getContrastColor(theme.accent),
-                padding: '6px 8px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-              title="Add remote source"
-            >
-              <Plus size={12} aria-hidden="true" /> {addRemoteLabel}
+            <button type="button" className="ff-btn ff-btn--primary ff-btn--sm" onClick={onAddSource} title="Add remote source">
+              <Plus {...iconProps} /> {addRemoteLabel}
             </button>
           )}
           {typeof onAddLocalSource === 'function' && (
-            <button
-              type="button"
-              onClick={onAddLocalSource}
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                color: theme.text,
-                padding: '6px 8px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-              title="Add local folder source"
-            >
-              <Plus size={12} aria-hidden="true" /> {addLocalLabel}
+            <button type="button" className="ff-btn ff-btn--secondary ff-btn--sm" onClick={onAddLocalSource} title="Add local folder source">
+              <Plus {...iconProps} /> {addLocalLabel}
             </button>
           )}
         </div>
       </div>
 
       {sources.length === 0 && (
-        <div style={{
-          borderRadius: theme.borderRadius,
-          padding: '10px 12px',
-          fontSize: 11,
-          color: getTextOpacity(theme, 0.62),
-          background: 'rgba(255,255,255,0.03)',
-        }}>
-          {emptyStateText}
-        </div>
+        <p className="ff-media-empty">{emptyStateText}</p>
       )}
 
       {sources.length > 0 && (
-      <ul aria-label={`${title} list`} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      {sources.map((source) => {
-        const status = statusBySourceId.get(source.id);
-        const statusColor = getStatusColor(status?.status, theme);
-        const statusLabel = status?.status === 'ready'
-          ? `${status.approvedCount} approved${status.rejectedCount ? `, ${status.rejectedCount} blocked` : ''}`
-          : status?.errors?.[0] || 'Pending refresh';
+        <ul aria-label={`${title} list`} className="ff-list">
+          {sources.map((source) => {
+            const status = statusBySourceId.get(source.id);
+            const tone = getStatusTone(status?.status);
+            const statusLabel = status?.status === 'ready'
+              ? `${status.approvedCount} approved${status.rejectedCount ? `, ${status.rejectedCount} blocked` : ''}`
+              : status?.errors?.[0] || 'Pending refresh';
 
-        return (
-          <li
-            key={source.id}
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 10,
-              padding: '9px 10px',
-              borderRadius: theme.borderRadius,
-              background: 'rgba(255,255,255,0.03)',
-              border: `1px solid ${getTextOpacity(theme, 0.08)}`,
-              marginTop: 8,
-            }}
-          >
-            <div style={{ flexShrink: 0, color: statusColor, paddingTop: 1 }}>
-              {status?.status === 'ready' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
-                <span style={{ color: theme.text, fontSize: 12, fontWeight: 600 }}>{source.name}</span>
-                <span style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  color: getTextOpacity(theme, 0.6),
-                  fontSize: 10,
-                  fontWeight: 600,
-                  padding: '2px 6px',
-                  borderRadius: 999,
-                  textTransform: 'uppercase',
-                }}>
-                  {source.provider}
+            return (
+              <li key={source.id} className="ff-list-item ff-media-row">
+                <span className={`ff-media-status ff-media-status--${tone}`}>
+                  {tone === 'success' && <CheckCircle2 {...iconProps} />}
+                  {tone === 'danger' && <AlertCircle {...iconProps} />}
+                  {tone === 'pending' && <Loader2 {...iconProps} />}
                 </span>
-              </div>
-              <div style={{ color: getTextOpacity(theme, 0.62), fontSize: 11, lineHeight: 1.35 }}>
-                {statusLabel}
-              </div>
-            </div>
-            {typeof onRemoveSource === 'function' && (
-              <button
-                type="button"
-                onClick={() => onRemoveSource(source.id)}
-                aria-label={`Remove source ${source.name}`}
-                style={{
-                  background: 'rgba(239,68,68,0.12)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  color: '#ef4444',
-                  padding: '5px 7px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-                title="Remove source"
-              >
-                <Trash2 size={12} aria-hidden="true" />
-              </button>
-            )}
-          </li>
-        );
-      })}
-      </ul>
+                <div className="ff-media-row__body">
+                  <div className="ff-media-row__title">
+                    <span className="ff-media-row__name">{source.name}</span>
+                    <span className="ff-badge ff-media-tag">{source.provider}</span>
+                  </div>
+                  <div className="ff-media-row__meta">{statusLabel}</div>
+                </div>
+                {typeof onRemoveSource === 'function' && (
+                  <button
+                    type="button"
+                    className="ff-icon-btn ff-icon-btn--sm ff-icon-btn--danger"
+                    onClick={() => onRemoveSource(source.id)}
+                    aria-label={`Remove source ${source.name}`}
+                    title="Remove source"
+                  >
+                    <Trash2 {...iconProps} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

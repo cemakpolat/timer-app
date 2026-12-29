@@ -2,7 +2,6 @@ import React from 'react';
 import IntervalPanel from '../panels/IntervalPanel';
 import CompositePanel from '../panels/CompositePanel';
 import TimerLibrarySection from '../../features/timer/TimerLibrarySection';
-import { inputStyle } from '../../utils/colorContrast';
 
 export default function IdlePanels({ theme, timer, library, saved, navigation, sharing }) {
   const {
@@ -67,7 +66,6 @@ export default function IdlePanels({ theme, timer, library, saved, navigation, s
           moveSequenceStep={moveSequenceStep}
           startSequence={startSequence}
           saveSequence={saveSequence}
-          inputStyle={inputStyle}
         />
       )}
 
@@ -84,7 +82,6 @@ export default function IdlePanels({ theme, timer, library, saved, navigation, s
           moveSequenceStep={moveSequenceStep}
           startSequence={startSequence}
           saveSequence={saveSequence}
-          inputStyle={inputStyle}
         />
       )}
 

@@ -32,7 +32,7 @@ const MusicLibraryDialog = ({
       }));
     } catch (error) {
       window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to refresh music sources: ${error.message}`, type: 'error', ttl: 3500 }
+        detail: { message: `Failed to refresh music sources: ${error.message}`, type: 'error', ttl: 3500 }
       }));
     }
   }, [refreshMusicLibrary]);
@@ -46,7 +46,7 @@ const MusicLibraryDialog = ({
       return source;
     } catch (error) {
       window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to connect remote music source: ${error.message}`, type: 'error', ttl: 3500 }
+        detail: { message: `Failed to connect remote music source: ${error.message}`, type: 'error', ttl: 3500 }
       }));
       throw error;
     }
@@ -74,7 +74,7 @@ const MusicLibraryDialog = ({
       }
 
       window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to connect local music folder: ${error.message}`, type: 'error', ttl: 3500 }
+        detail: { message: `Failed to connect local music folder: ${error.message}`, type: 'error', ttl: 3500 }
       }));
     }
   }, [addLocalMusicSource, supportsLocalMusicFolders]);
@@ -87,7 +87,7 @@ const MusicLibraryDialog = ({
       }));
     } catch (error) {
       window.dispatchEvent(new CustomEvent('app-toast', {
-        detail: { message: `❌ Failed to remove music source: ${error.message}`, type: 'error', ttl: 3500 }
+        detail: { message: `Failed to remove music source: ${error.message}`, type: 'error', ttl: 3500 }
       }));
     }
   }, [deleteMusicSource]);

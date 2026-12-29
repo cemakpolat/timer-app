@@ -1,12 +1,13 @@
 import React from 'react';
-import { Edit, Trash2, Eye, Plus } from 'lucide-react';
-import { SettingsBackButton, settingsToolbarButtonStyle, subtleHoverHandlers } from './headerShared';
+import { Check, Pencil, Trash2, Eye, Plus } from 'lucide-react';
+import { SettingsBackButton } from './headerShared';
+import { IconButton } from '../ui';
+import '../../styles/ff-views.css';
 
 const ThemesSettingsView = ({
   theme,
   themes,
   setTheme,
-  getTextOpacity,
   onShowSettings,
   setSettingsView,
   setEditingTheme,
@@ -14,165 +15,100 @@ const ThemesSettingsView = ({
   customBorderRadius,
   onOpenOpacityModal,
   onOpenBorderRadiusModal,
-}) => (
-  <>
-    {/* Header with Back, Edit, Delete, Add icons */}
-    <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-      <SettingsBackButton theme={theme} onBack={() => setSettingsView('main')} />
+}) => {
+  const isLocked = Boolean(theme.isDefault && theme.name === 'Midnight');
+  const radius = customBorderRadius !== null && customBorderRadius !== undefined ? customBorderRadius : (theme.borderRadius || 10);
 
-      {/* Edit Icon */}
-      <button
-        onClick={() => {
-          if (!theme.isDefault || theme.name !== 'Midnight') {
-            setEditingTheme(theme);
-            setShowColorPicker(true);
-          }
-        }}
-        disabled={theme.isDefault && theme.name === 'Midnight'}
-        style={{
-          background: 'rgba(255,255,255,0.05)',
-          border: 'none',
-          borderRadius: theme.borderRadius,
-          padding: '8px 10px',
-          color: theme.isDefault && theme.name === 'Midnight' ? 'rgba(255,255,255,0.3)' : theme.text,
-          cursor: theme.isDefault && theme.name === 'Midnight' ? 'not-allowed' : 'pointer',
-          fontSize: 13,
-          fontWeight: 500,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.2s',
-          minWidth: '40px',
-          minHeight: '40px',
-          opacity: theme.isDefault && theme.name === 'Midnight' ? 0.5 : 1
-        }}
-        onMouseEnter={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255,255,255,0.1)' }}
-        onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-        title={theme.isDefault && theme.name === 'Midnight' ? 'Midnight theme cannot be edited' : 'Edit Current Theme'}
-      >
-        <Edit size={18} />
-      </button>
+  return (
+    <div className="ff-view">
+      <div className="ff-settings__header">
+        <SettingsBackButton theme={theme} onBack={() => setSettingsView('main')} />
+        <div className="ff-settings__title ff-settings__title--inline">Themes</div>
+      </div>
 
-      {/* Delete Icon */}
-      <button
-        onClick={() => {
-          if (!(theme.isDefault && theme.name === 'Midnight')) {
-            // Handle delete theme
-          }
-        }}
-        disabled={theme.isDefault && theme.name === 'Midnight'}
-        style={{
-          background: (theme.isDefault && theme.name === 'Midnight') ? 'rgba(255,255,255,0.05)' : 'rgba(255, 0, 0, 0.1)',
-          border: 'none',
-          borderRadius: theme.borderRadius,
-          padding: '8px 10px',
-          color: (theme.isDefault && theme.name === 'Midnight') ? getTextOpacity(theme, 0.3) : '#ff4444',
-          cursor: (theme.isDefault && theme.name === 'Midnight') ? 'not-allowed' : 'pointer',
-          fontSize: 13,
-          fontWeight: 500,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.2s',
-          minWidth: '40px',
-          minHeight: '40px',
-          opacity: (theme.isDefault && theme.name === 'Midnight') ? 0.5 : 1
-        }}
-        onMouseEnter={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255, 0, 0, 0.2)' }}
-        onMouseLeave={(e) => { if (!(theme.isDefault && theme.name === 'Midnight')) e.target.style.background = 'rgba(255, 0, 0, 0.1)' }}
-        title={(theme.isDefault && theme.name === 'Midnight') ? 'Midnight theme cannot be deleted' : 'Delete Current Theme'}
-      >
-        <Trash2 size={18} />
-      </button>
-
-      {/* Opacity Control Button */}
-      <button
-        onClick={onOpenOpacityModal}
-        style={settingsToolbarButtonStyle(theme)}
-        {...subtleHoverHandlers}
-        title="Adjust Theme Opacity"
-      >
-        <Eye size={18} />
-      </button>
-
-      {/* Border Radius Control Button */}
-      <button
-        onClick={onOpenBorderRadiusModal}
-        style={settingsToolbarButtonStyle(theme)}
-        {...subtleHoverHandlers}
-        title="Adjust Border Radius"
-      >
-        <div style={{
-          width: 12,
-          height: 12,
-          borderRadius: customBorderRadius !== null ? `${customBorderRadius}px` : `${theme.borderRadius || 10}px`,
-          background: theme.accent,
-          border: '1px solid rgba(255,255,255,0.3)'
-        }} />
-      </button>
-
-      <div style={{ flex: 1 }} />
-
-      {/* Add New Theme Icon */}
-      <button
-        onClick={() => {
-          setEditingTheme(null);
-          setShowColorPicker(true);
-        }}
-        style={settingsToolbarButtonStyle(theme)}
-        {...subtleHoverHandlers}
-        title="Create New Theme"
-      >
-        <Plus size={18} />
-      </button>
-    </div>
-
-    {/* Theme Grid */}
-    <div style={{ 
-      display: 'grid', 
-      gridTemplateColumns: 'repeat(2, 1fr)', 
-      gap: 6,
-      maxHeight: 300,
-      overflowY: 'auto',
-      padding: 4
-    }}>
-      {themes.map(t => (
-        <button
-          key={t.name}
+      <div className="ff-view__toolbar">
+        <IconButton
+          className="ff-icon-btn--boxed"
+          label={isLocked ? 'Midnight theme cannot be edited' : 'Edit Current Theme'}
+          disabled={isLocked}
           onClick={() => {
-            setTheme(t);
-            onShowSettings(); // Close settings
-            setSettingsView('main');
-          }}
-          style={{
-            background: t.bg,
-            border: theme.name === t.name ? `2px solid ${t.accent}` : '2px solid transparent',
-            borderRadius: theme.borderRadius,
-            padding: 12,
-            cursor: 'pointer',
-            fontSize: 11,
-            fontWeight: 600,
-            color: t.text,
-            textAlign: 'center',
-            transition: 'all 0.2s',
-            position: 'relative',
-            minHeight: 48
+            if (!isLocked) {
+              setEditingTheme(theme);
+              setShowColorPicker(true);
+            }
           }}
         >
-          {t.name}
-          {theme.name === t.name && (
-            <div style={{
-              position: 'absolute',
-              top: 4,
-              right: 4,
-              color: t.accent,
-              fontSize: 14
-            }}>✓</div>
-          )}
-        </button>
-      ))}
+          <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
+
+        <IconButton
+          className="ff-icon-btn--boxed"
+          tone="danger"
+          label={isLocked ? 'Midnight theme cannot be deleted' : 'Delete Current Theme'}
+          disabled={isLocked}
+          onClick={() => {
+            if (!isLocked) {
+              // Handle delete theme
+            }
+          }}
+        >
+          <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
+
+        <IconButton className="ff-icon-btn--boxed" label="Adjust Theme Opacity" onClick={onOpenOpacityModal}>
+          <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
+
+        <IconButton className="ff-icon-btn--boxed" label="Adjust Border Radius" onClick={onOpenBorderRadiusModal}>
+          <span className="ff-view-radius-dot" style={{ borderRadius: `${Math.min(radius, 7)}px` }} aria-hidden="true" />
+        </IconButton>
+
+        <div className="ff-view__spacer" />
+
+        <IconButton
+          className="ff-icon-btn--filled"
+          label="Create New Theme"
+          onClick={() => {
+            setEditingTheme(null);
+            setShowColorPicker(true);
+          }}
+        >
+          <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
+      </div>
+
+      <div className="ff-view__scroll">
+        <div className="ff-option-grid ff-view__grid-2" role="group" aria-label="Themes">
+          {themes.map(t => {
+            const isActive = theme.name === t.name;
+            return (
+              <button
+                key={t.name}
+                type="button"
+                className="ff-view-theme"
+                aria-pressed={isActive}
+                onClick={() => {
+                  setTheme(t);
+                  onShowSettings(); // Close settings
+                  setSettingsView('main');
+                }}
+                // Preview colours come from the theme itself
+                style={{ background: t.bg, color: t.text }}
+              >
+                {t.name}
+                {isActive && (
+                  <Check size={14} strokeWidth={2.25} aria-hidden="true" className="ff-view-theme__check" style={{ color: t.accent }} />
+                )}
+                {isActive && (
+                  <span className="sr-only"> ✓</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
-  </>
-);
+  );
+};
 
 export default ThemesSettingsView;

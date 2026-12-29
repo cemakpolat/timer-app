@@ -1,6 +1,8 @@
 import React from 'react';
 import { ChevronLeft, BellRing, BellOff, Clock } from 'lucide-react';
 import { getContrastColor } from '../../utils/colorContrast';
+import { ReminderIcon } from '../../features/settings/reminderIcons';
+import '../../styles/ff-settings.css';
 
 const BreakRemindersSettingsView = ({
   theme,
@@ -120,7 +122,9 @@ const BreakRemindersSettingsView = ({
           transition: 'all 0.2s',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: cfg.active ? 7 : 0 }}>
-            <span aria-hidden="true" style={{ fontSize: 16, flexShrink: 0, opacity: cfg.active ? 1 : 0.5 }}>{def.icon}</span>
+            <span aria-hidden="true" className={`ff-reminder-icon ff-reminder-icon--sm${cfg.active ? '' : ' is-inactive'}`}>
+              <ReminderIcon id={def.id} size={16} />
+            </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, lineHeight: 1.2 }}>{def.label}</div>
               <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.3, marginTop: 1 }}>{def.description}</div>

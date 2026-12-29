@@ -64,6 +64,7 @@ const createBaseParticle = (canvas, index) => ({
   index,
   x: Math.random() * canvas.width,
   y: Math.random() * canvas.height - canvas.height,
+  depth: randomBetween(0.18, 1),
   rotation: Math.random() * 360,
   rotationSpeed: randomBetween(-1, 1) * 2,
   swayOffset: Math.random() * TAU,
@@ -94,9 +95,35 @@ const drawAtParticle = (ctx, particle, opacityMultiplier, callback, options = {}
     ctx.rotate((particle.rotation * Math.PI) / 180);
   }
 
-  ctx.globalAlpha = (particle.opacity ?? 1) * opacityMultiplier;
+  const depth = clamp(Number.isFinite(particle.depth) ? particle.depth : 0.65, 0, 1);
+  const depthScale = 0.84 + depth * 0.26;
+  ctx.scale(depthScale, depthScale);
+  ctx.globalAlpha = (particle.opacity ?? 1) * opacityMultiplier * (0.72 + depth * 0.28);
   callback();
   ctx.restore();
+};
+
+export const drawCanvasAtmosphere = (ctx, canvas) => {
+  const vignette = ctx.createRadialGradient(
+    canvas.width * 0.5,
+    canvas.height * 0.44,
+    Math.min(canvas.width, canvas.height) * 0.16,
+    canvas.width * 0.5,
+    canvas.height * 0.5,
+    Math.max(canvas.width, canvas.height) * 0.78
+  );
+  vignette.addColorStop(0, 'rgba(5, 10, 18, 0)');
+  vignette.addColorStop(0.72, 'rgba(5, 10, 18, 0)');
+  vignette.addColorStop(1, 'rgba(5, 10, 18, 0.11)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const ambientFalloff = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  ambientFalloff.addColorStop(0, 'rgba(255, 255, 255, 0.018)');
+  ambientFalloff.addColorStop(0.48, 'rgba(255, 255, 255, 0)');
+  ambientFalloff.addColorStop(1, 'rgba(0, 0, 0, 0.025)');
+  ctx.fillStyle = ambientFalloff;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 };
 
 const drawButterfly = (ctx, particle) => {
@@ -849,34 +876,82 @@ const createAlpineCabinEffect = () => {
 
 export const CANVAS_EFFECT_REGISTRY = {
   rain: {
-    baseParticleCount: 150,
+    baseParticleCount: 190,
     performance: 'heavy',
     canvasOpacity: 0.68,
+    prepareFrame: ({ ctx, canvas, config }) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const atmosphere = ctx.createLinearGradient(0, 0, canvas.width * 0.12, canvas.height);
+      atmosphere.addColorStop(0, 'rgba(11, 24, 42, 0.08)');
+      atmosphere.addColorStop(0.65, withAlpha(config?.color || '#4682B4', 0.025));
+      atmosphere.addColorStop(1, 'rgba(136, 176, 202, 0.07)');
+      ctx.fillStyle = atmosphere;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const groundGlow = ctx.createLinearGradient(0, canvas.height * 0.78, 0, canvas.height);
+      groundGlow.addColorStop(0, 'rgba(170, 205, 220, 0)');
+      groundGlow.addColorStop(1, 'rgba(170, 205, 220, 0.08)');
+      ctx.fillStyle = groundGlow;
+      ctx.fillRect(0, canvas.height * 0.78, canvas.width, canvas.height * 0.22);
+    },
     createParticle: ({ canvas, index }) => ensureParticleDefaults({
       ...createBaseParticle(canvas, index),
-      speed: randomBetween(8, 13),
-      length: randomBetween(12, 34),
-      size: randomBetween(0.8, 1.8),
-      opacity: randomBetween(0.35, 0.75),
+      depth: randomBetween(0.35, 1),
+      wind: randomBetween(0.2, 1.5),
+      speed: randomBetween(7, 14),
+      length: randomBetween(12, 38),
+      size: randomBetween(0.55, 1.45),
+      opacity: randomBetween(0.2, 0.68),
+      impactFrames: 0,
     }),
     updateParticle: (particle, { canvas, velocityMultiplier }) => {
+      if (particle.impactFrames > 0) {
+        particle.impactFrames -= 1;
+        if (particle.impactFrames === 0) {
+          particle.y = -randomBetween(20, canvas.height * 0.2);
+          particle.x = Math.random() * canvas.width;
+        }
+        return;
+      }
+
       particle.y += particle.speed * velocityMultiplier;
-      if (particle.y > canvas.height + particle.length) {
-        particle.y = -randomBetween(20, canvas.height * 0.2);
-        particle.x = Math.random() * canvas.width;
+      particle.x += particle.wind * velocityMultiplier;
+      if (particle.x > canvas.width + particle.length) particle.x = -particle.length;
+      if (particle.y > canvas.height) {
+        particle.y = canvas.height - randomBetween(2, 12);
+        particle.impactFrames = randomInt(3, 6);
       }
     },
     drawParticle: (particle, { ctx, config, opacityMultiplier }) => {
       const color = config?.color || '#4682B4';
       drawAtParticle(ctx, particle, opacityMultiplier, () => {
-        ctx.strokeStyle = withAlpha(color, 0.72);
-        ctx.lineWidth = particle.size;
+        if (particle.impactFrames > 0) {
+          const progress = 1 - particle.impactFrames / 6;
+          ctx.strokeStyle = withAlpha(color, 0.36 * (1 - progress));
+          ctx.lineWidth = Math.max(0.5, particle.size * 0.55);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 1 + progress * 5, 0.7 + progress * 1.8, 0, 0, TAU);
+          ctx.stroke();
+          return;
+        }
+
+        const depthOpacity = 0.34 + particle.depth * 0.5;
+        const trailLength = particle.length * (0.72 + particle.depth * 0.28);
+        ctx.strokeStyle = withAlpha(color, depthOpacity);
+        ctx.lineWidth = particle.size * (0.65 + particle.depth * 0.5);
         ctx.lineCap = 'round';
-        ctx.shadowColor = withAlpha(color, 0.3);
-        ctx.shadowBlur = 10;
+        ctx.shadowColor = withAlpha(color, 0.22 * particle.depth);
+        ctx.shadowBlur = 4 + particle.depth * 4;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, particle.length);
+        ctx.moveTo(-particle.wind * trailLength * 0.16, -trailLength);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(230, 244, 255, ${0.08 + particle.depth * 0.12})`;
+        ctx.lineWidth = Math.max(0.4, particle.size * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(-particle.wind * trailLength * 0.16, -trailLength * 0.86);
+        ctx.lineTo(-particle.wind * trailLength * 0.1, -trailLength * 0.24);
         ctx.stroke();
       }, { skipRotation: true });
     },

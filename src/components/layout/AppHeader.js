@@ -4,7 +4,7 @@ import { getTextOpacity } from '../../utils/colorContrast';
 import { AMBIENT_SOUNDS } from '../../utils/constants';
 import { SCENES } from '../../features/timer/scenes';
 
-export default function AppHeader({ settings, persistence, media, breakReminders, navigation }) {
+export default function AppHeader({ theme, settings, persistence, media, breakReminders, navigation }) {
   const {
     setActiveFeatureTab,
     setActiveMainTab,
@@ -97,7 +97,7 @@ export default function AppHeader({ settings, persistence, media, breakReminders
 
   return (
     <Header
-      theme={effectiveTheme}
+      theme={theme || effectiveTheme}
       themeOpacity={themeOpacity}
       setThemeOpacity={settings.setThemeOpacity}
       onShowInfo={() => settings.setShowInfoModal(true)}

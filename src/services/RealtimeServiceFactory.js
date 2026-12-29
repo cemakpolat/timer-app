@@ -71,7 +71,8 @@ class RealtimeServiceFactory {
           logger.error('Firebase init failed:', err);
           // Notify error listeners
           try {
-            this.errorListeners.forEach(cb => { try { cb(err); } catch (e) { logger.error('errorListener error', e); } });
+            const willFallback = Boolean(options && options.allowFallback);
+            this.errorListeners.forEach(cb => { try { cb(err, { willFallback }); } catch (e) { logger.error('errorListener error', e); } });
           } catch (e) {}
           if (options && options.allowFallback) {
             logger.warn('Falling back to MockRealtimeService because allowFallback=true');

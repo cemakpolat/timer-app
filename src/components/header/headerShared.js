@@ -90,6 +90,7 @@ export const SettingsBackButton = ({ theme, onBack }) => (
 // Accent icon button in the header bar (features, achievements, feedback, world clocks, settings).
 export const HeaderIconButton = ({ theme, onClick, title, children, ...rest }) => (
   <button
+    className="header-icon-btn"
     onClick={onClick}
     aria-label={title}
     {...rest}

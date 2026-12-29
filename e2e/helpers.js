@@ -33,6 +33,39 @@ export async function openApp(browser, { seedTimer = false, reducedMotion, theme
   return { context, page };
 }
 
+// Single-user page with the same hermetic setup as openApp, already on the home page
+export async function openHome(browser, options) {
+  const app = await openApp(browser, options);
+  await app.page.goto('/');
+  await expect(app.page.getByRole('heading', { level: 1 })).toBeVisible();
+  return app;
+}
+
+export const toasts = (page) => page.getByRole('status', { name: 'Notifications' });
+export const mainNav = (page) => page.getByRole('navigation', { name: 'Main sections' });
+export const activeTimer = (page) => page.getByRole('region', { name: 'Active timer' });
+
+export async function openMainTab(page, name) {
+  const tab = mainNav(page).getByRole('button', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+}
+
+export async function openTimerType(page, name) {
+  await openMainTab(page, 'Timer');
+  const type = page.getByRole('group', { name: 'Timer types' }).getByRole('button', { name, exact: true });
+  await type.click();
+  await expect(type).toHaveAttribute('aria-pressed', 'true');
+}
+
+export async function openSettingsView(page, name) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Settings' });
+  await menu.getByRole('button', { name, exact: true }).click();
+  await expect(menu.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  return menu;
+}
+
 export const participants = (page, count) => page.getByText(new RegExp(`Participants \\(${count}/\\d+\\)`));
 export const expirationDialog = (page) => page.getByRole('dialog', { name: /Timer Expired/ });
 

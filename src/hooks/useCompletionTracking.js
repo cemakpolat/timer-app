@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const ACHIEVEMENT_DEFINITIONS = [
-  { id: 'first_timer', name: 'First Steps', description: 'Complete your first timer', icon: '🎯', requirement: 1 },
-  { id: 'early_bird', name: 'Early Bird', description: 'Complete a timer before 7 AM', icon: '🌅', checkTime: true },
-  { id: 'night_owl', name: 'Night Owl', description: 'Complete a timer after 10 PM', icon: '🦉', checkTime: true },
-  { id: 'century_club', name: 'Century Club', description: 'Complete 100 timers', icon: '💯', requirement: 100 },
-  { id: 'streak_7', name: 'Week Warrior', description: '7-day streak', icon: '🔥', streak: 7 },
-  { id: 'streak_30', name: 'Month Master', description: '30-day streak', icon: '👑', streak: 30 },
-  { id: 'speed_demon', name: 'Speed Demon', description: 'Complete 10 timers in one day', icon: '⚡', dailyCount: 10 },
-  { id: 'dedicated', name: 'Dedicated', description: 'Complete 500 timers', icon: '🏆', requirement: 500 },
+  { id: 'first_timer', name: 'First Steps', description: 'Complete your first timer', requirement: 1 },
+  { id: 'early_bird', name: 'Early Bird', description: 'Complete a timer before 7 AM', checkTime: true },
+  { id: 'night_owl', name: 'Night Owl', description: 'Complete a timer after 10 PM', checkTime: true },
+  { id: 'century_club', name: 'Century Club', description: 'Complete 100 timers', requirement: 100 },
+  { id: 'streak_7', name: 'Week Warrior', description: '7-day streak', streak: 7 },
+  { id: 'streak_30', name: 'Month Master', description: '30-day streak', streak: 30 },
+  { id: 'speed_demon', name: 'Speed Demon', description: 'Complete 10 timers in one day', dailyCount: 10 },
+  { id: 'dedicated', name: 'Dedicated', description: 'Complete 500 timers', requirement: 500 },
 ];
 
 function dispatchAppToast(message, type = 'info', ttl = 3000) {

@@ -1,15 +1,13 @@
 import React from 'react';
 import { SettingsBackButton } from './headerShared';
 import TimerVisualizationSelector from '../TimerVisualizationSelector';
+import '../../styles/ff-views.css';
 
 const TimerVisualizationSettingsView = ({ theme, getTextOpacity, setSettingsView, timerVisualization, setTimerVisualization }) => (
-  <>
-    {/* Back Button and Title */}
-    <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+  <div className="ff-view">
+    <div className="ff-settings__header">
       <SettingsBackButton theme={theme} onBack={() => setSettingsView('main')} />
-      <div style={{ fontSize: 16, fontWeight: 600, color: theme.text }}>
-        Timer Visualization
-      </div>
+      <div className="ff-settings__title ff-settings__title--inline">Timer Visualization</div>
     </div>
     <TimerVisualizationSelector
       currentVisualization={timerVisualization}
@@ -17,7 +15,7 @@ const TimerVisualizationSettingsView = ({ theme, getTextOpacity, setSettingsView
       theme={theme}
       getTextOpacity={getTextOpacity}
     />
-  </>
+  </div>
 );
 
 export default TimerVisualizationSettingsView;

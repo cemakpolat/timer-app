@@ -95,7 +95,13 @@ test.describe('axe accessibility checks: secondary screens', () => {
         ['World Clocks', /World Clocks/],
         ['Support developers', /Support This App/],
       ]) {
-        await page.getByRole('button', { name: button, exact: true }).click();
+        // Support is a featured header button; the rest live in the "More" menu
+        if (button === 'Support developers') {
+          await page.getByRole('button', { name: button, exact: true }).click();
+        } else {
+          await page.getByRole('button', { name: 'More', exact: true }).click();
+          await page.getByRole('menuitem', { name: button, exact: true }).click();
+        }
         const dialog = page.getByRole('dialog', { name: dialogName });
         await expect(dialog).toBeVisible();
         await expectNoViolations(page, { include: '[role="dialog"]' });
@@ -126,7 +132,7 @@ test.describe('axe accessibility checks: secondary screens', () => {
     try {
       await openSettingsView(page);
       await expectNoViolations(page, { include: '[role="dialog"]' });
-      for (const view of ['Themes', 'Sound Settings', 'Scenes', 'Timer Visualization', 'Data & Backup', 'Break Reminders']) {
+      for (const view of ['Design', 'Themes', 'Sound Settings', 'Scenes', 'Timer Visualization', 'Data & Backup', 'Break Reminders']) {
         const menu = await openSettingsView(page, view);
         await expect(menu.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
         await expectNoViolations(page, { include: '[role="dialog"]' });

@@ -4,6 +4,7 @@ export const MIN_TEXT_CONTRAST = 4.5;
 // getTextOpacity() values below this are borders, dividers and tinted fills
 // (0.05-0.2 across the app); from here up they are text and icon colours.
 const TEXT_OPACITY_THRESHOLD = 0.3;
+const RAISED_SURFACE_TINT = 0.14;
 
 // Parses #rgb, #rrggbb, rgb() and rgba() into { r, g, b, a } (0-255, alpha 0-1); null otherwise
 export const parseColor = (color) => {
@@ -128,7 +129,10 @@ const minOpacityCache = new Map();
 const getThemeMinTextOpacity = (theme, baseColor) => {
   const key = `${baseColor}|${theme?.bg}|${theme?.card}`;
   if (!minOpacityCache.has(key)) {
-    minOpacityCache.set(key, getMinReadableOpacity(baseColor, getThemeSurfaces(theme)));
+    const surfaces = getThemeSurfaces(theme);
+    // Secondary text also sits on raised tints (chips, list rows, hover states) a little lighter than the card
+    const raised = surfaces.map((surface) => blendColors(baseColor, surface, RAISED_SURFACE_TINT));
+    minOpacityCache.set(key, getMinReadableOpacity(baseColor, [...surfaces, ...raised]));
   }
   return minOpacityCache.get(key);
 };

@@ -42,11 +42,11 @@ function readBooleanStorage(key, fallbackValue = false) {
 
 function createDailyChallenge() {
   const challenges = [
-    { type: 'completions', target: 5, text: 'Complete 5 timers today', icon: '🎯' },
-    { type: 'time', target: 120, text: 'Focus for 2 hours total', icon: '⏱️' },
-    { type: 'streak', target: 1, text: 'Maintain your streak', icon: '🔥' },
-    { type: 'morning', target: 1, text: 'Complete a timer before 10 AM', icon: '🌅' },
-    { type: 'pomodoro', target: 4, text: 'Complete 4 Pomodoros (25min each)', icon: '🍅' },
+    { type: 'completions', target: 5, text: 'Complete 5 timers today' },
+    { type: 'time', target: 120, text: 'Focus for 2 hours total' },
+    { type: 'streak', target: 1, text: 'Maintain your streak' },
+    { type: 'morning', target: 1, text: 'Complete a timer before 10 AM' },
+    { type: 'pomodoro', target: 4, text: 'Complete 4 Pomodoros (25min each)' },
   ];
   const randomChallenge = challenges[Math.floor(Math.random() * challenges.length)];
   return { ...randomChallenge, date: new Date().toDateString(), progress: 0 };

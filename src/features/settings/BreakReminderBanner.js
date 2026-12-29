@@ -1,70 +1,39 @@
 import React from 'react';
-import { getContrastColor } from '../../utils/colorContrast';
+import { Check, Lightbulb } from 'lucide-react';
+import { Button } from '../../components/ui';
+import { ReminderIcon } from './reminderIcons';
+import '../../styles/ff-settings.css';
 
-export default function BreakReminderBanner({ effectiveTheme, breakReminders }) {
+export default function BreakReminderBanner({ breakReminders }) {
   const { pendingReminder, resetReminder, dismissReminder } = breakReminders;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0, left: 0, right: 0,
-      zIndex: 10002,
-      background: `linear-gradient(135deg, ${effectiveTheme.card}f5, ${effectiveTheme.card}ee)`,
-      backdropFilter: 'blur(16px)',
-      borderBottom: `2px solid ${effectiveTheme.accent}60`,
-      padding: '14px 20px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 14,
-      boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-      animation: 'slideDown 0.3s ease-out',
-    }}>
-      <span style={{ fontSize: 26, flexShrink: 0 }}>{pendingReminder.icon}</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: effectiveTheme.text, marginBottom: 2 }}>
-          {pendingReminder.label}
-        </div>
-        <div style={{ fontSize: 12, color: `${effectiveTheme.text}cc`, lineHeight: 1.4 }}>
-          {pendingReminder.description}
-        </div>
+    <div className="ff-reminder-banner ff-glass" role="status" aria-live="polite">
+      <span className="ff-reminder-icon">
+        <ReminderIcon id={pendingReminder.id} />
+      </span>
+      <div className="ff-reminder-banner__body">
+        <p className="ff-reminder-banner__title">{pendingReminder.label}</p>
+        <p className="ff-reminder-banner__desc">{pendingReminder.description}</p>
         {pendingReminder.tip && (
-          <div style={{ fontSize: 11, color: effectiveTheme.accent, marginTop: 3, fontStyle: 'italic' }}>
-            💡 {pendingReminder.tip}
-          </div>
+          <p className="ff-reminder-banner__tip">
+            <Lightbulb size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>{pendingReminder.tip}</span>
+          </p>
         )}
       </div>
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-        <button
+      <div className="ff-reminder-banner__actions">
+        <Button
+          variant="primary"
+          size="sm"
+          icon={<Check size={16} strokeWidth={1.75} aria-hidden="true" />}
           onClick={() => { resetReminder(pendingReminder.id); }}
-          style={{
-            background: effectiveTheme.accent,
-            border: 'none',
-            borderRadius: effectiveTheme.borderRadius,
-            padding: '7px 12px',
-            color: getContrastColor(effectiveTheme.accent),
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-          }}
         >
-          ✓ Done
-        </button>
-        <button
-          onClick={dismissReminder}
-          style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: 'none',
-            borderRadius: effectiveTheme.borderRadius,
-            padding: '7px 10px',
-            color: `${effectiveTheme.text}99`,
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 500,
-          }}
-        >
+          Done
+        </Button>
+        <Button variant="ghost" size="sm" onClick={dismissReminder}>
           Later
-        </button>
+        </Button>
       </div>
     </div>
   );

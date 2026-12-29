@@ -20,8 +20,18 @@ export default function AppStyles() {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.5; transform: scale(1.2); }
       }
-      .app-container { padding: 20px; }
-      @media (max-width: 600px) { .app-container { padding: 10px; } }
+      .app-container {
+        padding: 20px;
+        padding-left: max(20px, env(safe-area-inset-left));
+        padding-right: max(20px, env(safe-area-inset-right));
+      }
+      @media (max-width: 600px) {
+        .app-container {
+          padding: 10px;
+          padding-left: max(10px, env(safe-area-inset-left));
+          padding-right: max(10px, env(safe-area-inset-right));
+        }
+      }
 
       .confetti {
         position: fixed;
@@ -34,8 +44,8 @@ export default function AppStyles() {
 
       /* Basic responsive adjustments for inputs and buttons */
       @media (max-width: 480px) {
-        input[type="number"], select, button {
-          font-size: 14px !important;
+        input[type="number"]:not(.ff-input), select:not(.ff-input) {
+          font-size: 16px !important;
           padding: 12px !important;
         }
         .flex-wrap-sm {

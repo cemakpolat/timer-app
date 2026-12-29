@@ -2,20 +2,20 @@ import React from 'react';
 import { SettingsBackButton } from './headerShared';
 import { useModal } from '../../context/ModalContext';
 import DataBackupPanel from '../panels/DataBackupPanel';
+import '../../styles/ff-views.css';
 
 const DataSettingsView = ({ theme, getTextOpacity, setSettingsView }) => {
   const modal = useModal();
 
   return (
-    <>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+    <div className="ff-view">
+      <div className="ff-settings__header">
         <SettingsBackButton theme={theme} onBack={() => setSettingsView('main')} />
+        <div className="ff-settings__title ff-settings__title--inline">Data &amp; Backup</div>
       </div>
 
-      <div style={{ padding: 4 }}>
-        <DataBackupPanel modal={modal} theme={theme} getTextOpacity={getTextOpacity} />
-      </div>
-    </>
+      <DataBackupPanel modal={modal} theme={theme} getTextOpacity={getTextOpacity} />
+    </div>
   );
 };
 

@@ -1,5 +1,7 @@
 // Theme configurations
 export const THEMES = [
+  { name: "Dusk", bg: "#0b1020", card: "#161d33", accent: "#a5b4fc", text: "#e9edfb" }, // Calm twilight (default)
+  { name: "Mist", bg: "#eef1f6", card: "#ffffff", accent: "#4f5fd6", text: "#1c2333" }, // Calm light
   { name: "Midnight", bg: "#000000", card: "#1a1a1a", accent: "#3b82f6" },
   { name: "Ocean", bg: "#0a1929", card: "#1e3a5f", accent: "#06b6d4" },
   { name: "Forest", bg: "#064e3b", card: "#065f46", accent: "#10b981" },

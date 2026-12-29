@@ -1,8 +1,9 @@
 import React from 'react';
-import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
-import useDialogFocus from '../../hooks/useDialogFocus';
+import { Palette, Pencil } from 'lucide-react';
+import { Button, Modal } from '../../components/ui';
+import '../../styles/ff-settings.css';
 
-export default function ThemeEditorModal({ theme, settings }) {
+export default function ThemeEditorModal({ settings }) {
   const {
     setShowColorPicker,
     editingTheme,
@@ -23,292 +24,82 @@ export default function ThemeEditorModal({ theme, settings }) {
     setShowColorPicker(false);
     setEditingTheme(null);
   };
-  const dialogRef = useDialogFocus({ onClose: closeEditor });
+  const canSave = Boolean(newThemeName.trim());
+
+  const colorFields = [
+    { id: 'theme-editor-background', label: 'Background', value: newThemeBg, set: setNewThemeBg },
+    { id: 'theme-editor-card', label: 'Card', value: newThemeCard, set: setNewThemeCard },
+    { id: 'theme-editor-accent', label: 'Accent', value: newThemeAccent, set: setNewThemeAccent },
+    { id: 'theme-editor-text', label: 'Text', value: newThemeText, set: setNewThemeText },
+  ];
+  const HeaderIcon = editingTheme ? Pencil : Palette;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.8)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2000,
-        padding: 20
-      }}
-      role="presentation"
-      onClick={closeEditor}
+    <Modal
+      onClose={closeEditor}
+      titleId="theme-editor-title"
+      title={editingTheme ? 'Edit Theme' : 'Create Custom Theme'}
+      icon={<HeaderIcon size={20} strokeWidth={1.75} aria-hidden="true" />}
+      size="md"
+      className="ff-settings-dialog"
+      footer={(
+        <>
+          <Button variant="secondary" onClick={closeEditor}>Cancel</Button>
+          <Button variant="primary" onClick={saveCustomTheme} disabled={!canSave}>
+            {editingTheme ? 'Update Theme' : 'Save Theme'}
+          </Button>
+        </>
+      )}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="theme-editor-title"
-        style={{
-          background: theme.card,
-          borderRadius: theme.borderRadius,
-          padding: '24px 20px',
-          maxWidth: 500,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="theme-editor-title" style={{ margin: 0, marginBottom: 20, fontSize: 18, fontWeight: 700 }}>
-          <span aria-hidden="true">{editingTheme ? '✏️ ' : '🎨 '}</span>
-          {editingTheme ? 'Edit Theme' : 'Create Custom Theme'}
-        </h2>
+      <div className="ff-field">
+        <label htmlFor="theme-editor-name" className="ff-field__label">Theme Name</label>
+        <input
+          id="theme-editor-name"
+          type="text"
+          className="ff-input"
+          value={newThemeName}
+          onChange={(e) => setNewThemeName(e.target.value)}
+          placeholder="Enter theme name..."
+        />
+      </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Theme Name */}
-          <div>
-            <label htmlFor="theme-editor-name" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
-              Theme Name
-            </label>
-            <input
-              id="theme-editor-name"
-              type="text"
-              value={newThemeName}
-              onChange={(e) => setNewThemeName(e.target.value)}
-              placeholder="Enter theme name..."
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.05)',
-                border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                borderRadius: theme.borderRadius,
-                padding: 12,
-                color: theme.text,
-                fontSize: 14
-              }}
-            />
-          </div>
-
-          {/* Color Pickers */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-            <div>
-              <label htmlFor="theme-editor-background" style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                Background
-              </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  id="theme-editor-background"
-                  type="color"
-                  value={newThemeBg}
-                  onChange={(e) => setNewThemeBg(e.target.value)}
-                  style={{
-                    width: 100,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                />
-                <input
-                  type="text"
-                  aria-label="Background colour hex value"
-                  value={newThemeBg}
-                  onChange={(e) => setNewThemeBg(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '6px 8px',
-                    color: theme.text,
-                    fontSize: 12,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="theme-editor-card" style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                Card
-              </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  id="theme-editor-card"
-                  type="color"
-                  value={newThemeCard}
-                  onChange={(e) => setNewThemeCard(e.target.value)}
-                  style={{
-                    width: 100,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                />
-                <input
-                  type="text"
-                  aria-label="Card colour hex value"
-                  value={newThemeCard}
-                  onChange={(e) => setNewThemeCard(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '6px 8px',
-                    color: theme.text,
-                    fontSize: 12,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="theme-editor-accent" style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                Accent
-              </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  id="theme-editor-accent"
-                  type="color"
-                  value={newThemeAccent}
-                  onChange={(e) => setNewThemeAccent(e.target.value)}
-                  style={{
-                    width: 50,
-                    height: 32,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                />
-                <input
-                  type="text"
-                  aria-label="Accent colour hex value"
-                  value={newThemeAccent}
-                  onChange={(e) => setNewThemeAccent(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '6px 8px',
-                    color: theme.text,
-                    fontSize: 12,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="theme-editor-text" style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                Text
-              </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  id="theme-editor-text"
-                  type="color"
-                  value={newThemeText}
-                  onChange={(e) => setNewThemeText(e.target.value)}
-                  style={{
-                    width: 100,
-                    height: 40,
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    cursor: 'pointer'
-                  }}
-                />
-                <input
-                  type="text"
-                  aria-label="Text colour hex value"
-                  value={newThemeText}
-                  onChange={(e) => setNewThemeText(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: '6px 8px',
-                    color: theme.text,
-                    fontSize: 12,
-                    fontFamily: 'monospace'
-                  }}
-                />
-              </div>
+      <div className="ff-field-grid ff-field-grid--2">
+        {colorFields.map((field) => (
+          <div key={field.id} className="ff-field">
+            <label htmlFor={field.id} className="ff-field__label">{field.label}</label>
+            <div className="ff-color-field">
+              <input
+                id={field.id}
+                type="color"
+                className="ff-color-swatch"
+                value={field.value}
+                onChange={(e) => field.set(e.target.value)}
+              />
+              <input
+                type="text"
+                className="ff-input"
+                aria-label={`${field.label} colour hex value`}
+                value={field.value}
+                onChange={(e) => field.set(e.target.value)}
+              />
             </div>
           </div>
+        ))}
+      </div>
 
-          {/* Preview */}
-          <div>
-            <div id="theme-editor-preview-label" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 600, color: theme.text }}>
-              Preview
-            </div>
-            <div
-              role="img"
-              aria-labelledby="theme-editor-preview-label"
-              style={{
-                background: newThemeBg,
-                border: `2px solid ${newThemeAccent}`,
-                borderRadius: theme.borderRadius,
-                padding: 16,
-                minHeight: 60,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <div
-                style={{
-                  background: newThemeCard,
-                  color: newThemeText,
-                  padding: '8px 16px',
-                  borderRadius: theme.borderRadius,
-                  fontSize: 14,
-                  fontWeight: 600
-                }}
-              >
-                Sample Text
-              </div>
-            </div>
-          </div>
-
-          {/* Buttons */}
-          <div style={{ display: 'flex', flexDirection: window.innerWidth < 400 ? 'column' : 'row', gap: 10, marginTop: 8 }}>
-            <button
-              onClick={closeEditor}
-              style={{
-                flex: 1,
-                background: 'rgba(255,255,255,0.1)',
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: '14px',
-                color: theme.text,
-                cursor: 'pointer',
-                fontSize: 14,
-                fontWeight: 600
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={saveCustomTheme}
-              disabled={!newThemeName.trim()}
-              style={{
-                flex: 1,
-                background: newThemeName.trim() ? newThemeAccent : 'rgba(255,255,255,0.1)',
-                border: 'none',
-                borderRadius: theme.borderRadius,
-                padding: '14px',
-                color: newThemeName.trim() ? getContrastColor(newThemeAccent) : theme.text,
-                cursor: newThemeName.trim() ? 'pointer' : 'not-allowed',
-                fontSize: 14,
-                fontWeight: 600,
-                opacity: newThemeName.trim() ? 1 : 0.5
-              }}
-            >
-              {editingTheme ? 'Update Theme' : 'Save Theme'}
-            </button>
+      <div className="ff-field">
+        <div id="theme-editor-preview-label" className="ff-field__label">Preview</div>
+        <div
+          role="img"
+          aria-labelledby="theme-editor-preview-label"
+          className="ff-theme-preview"
+          style={{ background: newThemeBg, borderColor: newThemeAccent }}
+        >
+          <div className="ff-theme-preview__card" style={{ background: newThemeCard, color: newThemeText }}>
+            Sample Text
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

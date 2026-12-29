@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Award, Sparkles, Target, Mail, History, X } from 'lucide-react';
+import { Trophy, Sparkles, Target, Mail, MailOpen, History, X, CircleCheck } from 'lucide-react';
+import { getAchievementIcon, getChallengeIcon, getInsightIcon } from '../ui/icons';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 
 /**
@@ -79,7 +80,7 @@ function AchievementsPanel({
       <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 20 }}>
           <h2 id="achievements-panel-title" ref={headingRef} tabIndex={-1} style={{ fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Award size={18} aria-hidden="true" /> Achievements
+            <Trophy size={18} aria-hidden="true" /> Achievements
           </h2>
           {typeof onClose === 'function' && (
             <button
@@ -101,7 +102,9 @@ function AchievementsPanel({
             const isUnlocked = achievements.includes(ach.id);
             return (
               <li key={ach.id} style={{ padding: 16, background: isUnlocked ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', borderRadius: theme.borderRadius, textAlign: 'center', border: isUnlocked ? `2px solid ${theme.accent}40` : 'none', transition: 'all 0.3s' }}>
-                <div aria-hidden="true" style={{ fontSize: 32, marginBottom: 8, opacity: isUnlocked ? 1 : 0.5, filter: isUnlocked ? 'none' : 'grayscale(100%)' }}>{ach.icon}</div>
+                <div aria-hidden="true" style={{ width: 48, height: 48, margin: '0 auto 10px', display: 'grid', placeItems: 'center', borderRadius: 16, color: isUnlocked ? theme.accent : getTextOpacity(theme, 0.45), background: isUnlocked ? `${theme.accent}24` : 'rgba(127,127,127,0.1)' }}>
+                  {React.createElement(getAchievementIcon(ach.id), { size: 24, strokeWidth: 1.75 })}
+                </div>
                 <h3 style={{ fontSize: 13, fontWeight: 600, margin: '0 0 4px', color: isUnlocked ? theme.text : getTextOpacity(theme, 0.75) }}>
                   {ach.name}
                   <span className="sr-only">{isUnlocked ? ' (unlocked)' : ' (locked)'}</span>
@@ -126,7 +129,7 @@ function AchievementsPanel({
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
               {suggestions.map((sug, idx) => (
                 <li key={idx} style={{ padding: 16, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div aria-hidden="true" style={{ fontSize: 24 }}>{sug.icon}</div>
+                  {React.createElement(getInsightIcon(sug.kind), { size: 20, strokeWidth: 1.75, 'aria-hidden': true, style: { flex: 'none', color: theme.accent } })}
                   <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.9) }}>{sug.text}</div>
                 </li>
               ))}
@@ -142,12 +145,14 @@ function AchievementsPanel({
         </h2>
         <div style={{ padding: 20, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, border: dailyChallenge?.progress >= dailyChallenge?.target ? `2px solid ${theme.accent}` : 'none' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-            <div aria-hidden="true" style={{ fontSize: 32 }}>{dailyChallenge?.icon || '🎯'}</div>
+            <div aria-hidden="true" style={{ width: 48, height: 48, flex: 'none', display: 'grid', placeItems: 'center', borderRadius: 16, color: theme.accent, background: `${theme.accent}24` }}>
+              {React.createElement(getChallengeIcon(dailyChallenge?.type), { size: 24, strokeWidth: 1.75 })}
+            </div>
             <div style={{ flex: 1 }}>
               <div id="daily-challenge-text" style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{dailyChallenge?.text || 'No challenge today'}</div>
               <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.6) }}>
                 Progress: {challengeProgress} / {challengeTarget}
-                {challengeTarget > 0 && challengeProgress >= challengeTarget && <span role="img" aria-label="completed"> ✅</span>}
+                {challengeTarget > 0 && challengeProgress >= challengeTarget && <CircleCheck size={14} role="img" aria-label="completed" style={{ marginLeft: 6, verticalAlign: -2, color: theme.accent }} />}
               </div>
             </div>
           </div>
@@ -179,7 +184,7 @@ function AchievementsPanel({
             onClick={() => setShowCapsuleInput(true)}
             style={{ width: '100%', background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 16, color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
           >
-            <span aria-hidden="true">📩 </span>Create Time Capsule
+            <Mail size={16} aria-hidden="true" style={{ marginRight: 8, verticalAlign: -3 }} />Create Time Capsule
           </button>
         ) : (
           <div>
@@ -214,8 +219,8 @@ function AchievementsPanel({
           </div>
         )}
         {pendingCapsules > 0 && (
-          <div style={{ marginTop: 16, padding: 12, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, fontSize: 13, color: getTextOpacity(theme, 0.6) }}>
-            <span aria-hidden="true">📦 </span>You have {pendingCapsules} unopened capsule{pendingCapsules > 1 ? 's' : ''} waiting
+          <div style={{ marginTop: 16, padding: 12, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, fontSize: 13, color: getTextOpacity(theme, 0.6), display: 'flex', alignItems: 'center', gap: 8 }}>
+            <MailOpen size={16} strokeWidth={1.75} aria-hidden="true" style={{ flex: 'none', color: theme.accent }} />You have {pendingCapsules} unopened capsule{pendingCapsules > 1 ? 's' : ''} waiting
           </div>
         )}
       </div>

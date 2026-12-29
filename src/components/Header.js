@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { Info, Award, Lightbulb, Settings, Globe, Eye, EyeOff } from 'lucide-react';
+import { Sparkles, Trophy, MessageSquareHeart, SlidersHorizontal, Earth, Focus, ScanEye, Heart } from 'lucide-react';
 import BackgroundImagesPanel from './panels/BackgroundImagesPanel';
 import SettingsMenu from './header/SettingsMenu';
 import SettingsMainMenu from './header/SettingsMainMenu';
+import DesignSettingsView from './header/DesignSettingsView';
 import DataSettingsView from './header/DataSettingsView';
 import ThemesSettingsView from './header/ThemesSettingsView';
 import WeatherSettingsView from './header/WeatherSettingsView';
 import SoundSettingsView from './header/SoundSettingsView';
 import BreakRemindersSettingsView from './header/BreakRemindersSettingsView';
 import TimerVisualizationSettingsView from './header/TimerVisualizationSettingsView';
-import { HeaderIconButton } from './header/headerShared';
+import HeaderActions from './header/HeaderActions';
+import { useDesign } from '../design/DesignContext';
+import { getHeaderActionLayout } from '../design/designEngine';
 import useHeaderMusicPlayer from './header/useHeaderMusicPlayer';
 import MusicMiniPlayer from './header/MusicMiniPlayer';
 import MusicLibraryDialog from './header/MusicLibraryDialog';
@@ -160,6 +163,25 @@ const Header = ({
   });
   const { audioRef, handleSongEnd, clearCurrentPlaybackSelection } = player;
 
+  const { design, label } = useDesign();
+  const iconProps = { size: 19, strokeWidth: 1.75, 'aria-hidden': true };
+  const headerActions = {
+    cleanMode: { label: label('action.cleanMode'), icon: cleanMode ? <ScanEye {...iconProps} /> : <Focus {...iconProps} />, onClick: toggleCleanMode, pressed: !!cleanMode },
+    achievements: { label: label('action.achievements'), icon: <Trophy {...iconProps} />, onClick: onShowAchievements },
+    worldClocks: { label: label('action.worldClocks'), icon: <Earth {...iconProps} />, onClick: onShowWorldClocks },
+    info: { label: label('action.info'), icon: <Sparkles {...iconProps} />, onClick: onShowInfo },
+    feedback: { label: label('action.feedback'), icon: <MessageSquareHeart {...iconProps} />, onClick: onShowFeedback },
+    support: { label: label('action.support'), shortLabel: label('action.supportShort'), icon: <Heart {...iconProps} />, onClick: () => setShowSupportModal(true), featured: true },
+    settings: { label: label('action.settings'), icon: <SlidersHorizontal {...iconProps} />, onClick: onShowSettings, hasPopup: 'dialog', expanded: !!showSettings },
+  };
+  // Clean mode keeps only the toggle (and support) reachable
+  const availableActionIds = cleanMode ? ['cleanMode', 'support'] : Object.keys(headerActions);
+  // Support is featured: always shown as a highlighted button instead of hiding in "More"
+  const layout = getHeaderActionLayout(design, availableActionIds);
+  const featured = [...layout.inline, ...layout.overflow].filter((id) => headerActions[id].featured);
+  const inline = layout.inline.filter((id) => !featured.includes(id));
+  const overflow = layout.overflow.filter((id) => !featured.includes(id));
+
   return (
     <>
     {showMusicLibraryModal && (
@@ -192,104 +214,11 @@ const Header = ({
       theme={theme}
       getTextOpacity={getTextOpacity}
     />
-    <div style={{
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: '20px 0 16px',
-      position: 'relative',
-      background: 'transparent',
-      zIndex: 100
-    }}>
-      {/* App Name */}
-      <h1 style={{
-        margin: 0,
-        fontSize: 24,
-        fontWeight: 600,
-        color: theme.text,
-        fontFamily: "'Courier New', 'Courier', monospace",
-        letterSpacing: '0.05em'
-      }}>
-        Focus & Fit
-      </h1>
+    <div className="ff-header app-header">
+      <h1 className="ff-header__title app-header-title">{design.content.appTitle}</h1>
 
-      {/* Icon Buttons */}
-      <div style={{ display: 'flex', gap: 0, alignItems: 'center' }}>
-
-        {/* Clean Mode Toggle — always visible */}
-        <button
-          onClick={toggleCleanMode}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            background: cleanMode ? `${theme.accent}30` : 'transparent',
-            color: cleanMode ? theme.accent : getTextOpacity(theme, 0.5),
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          title={cleanMode ? 'Exit Clean Mode' : 'Clean Mode (hide UI)'}
-          aria-label="Clean Mode (hide UI)"
-          aria-pressed={!!cleanMode}
-        >
-          {cleanMode ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
-
-        <button
-          onClick={() => setShowSupportModal(true)}
-          style={{
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: 10,
-            background: 'transparent',
-            color: '#f59e0b',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 17,
-            lineHeight: 1,
-          }}
-          onMouseEnter={(e) => {
-            e.target.style.background = 'rgba(245,158,11,0.18)';
-            e.target.style.transform = 'scale(1.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.target.style.background = 'transparent';
-            e.target.style.transform = 'scale(1)';
-          }}
-          title="Support developers"
-          aria-label="Support developers"
-        >
-          <span role="img" aria-hidden="true">🍺</span>
-        </button>
-
-        {/* All other icons hidden in clean mode */}
-        {!cleanMode && (<>
-        <HeaderIconButton theme={theme} onClick={onShowInfo} title="App Features">
-          <Info size={18} />
-        </HeaderIconButton>
-
-        <HeaderIconButton theme={theme} onClick={onShowAchievements} title="Achievements">
-          <Award size={18} />
-        </HeaderIconButton>
-
-        <HeaderIconButton theme={theme} onClick={onShowFeedback} title="Send Feedback">
-          <Lightbulb size={18} />
-        </HeaderIconButton>
-
-        <HeaderIconButton theme={theme} onClick={onShowWorldClocks} title="World Clocks">
-          <Globe size={18} />
-        </HeaderIconButton>
-
-        <div style={{ position: 'relative' }}>
-          <HeaderIconButton theme={theme} onClick={onShowSettings} title="Settings" aria-haspopup="dialog" aria-expanded={!!showSettings}>
-            <Settings size={18} />
-          </HeaderIconButton>
+      <div style={{ position: 'relative', marginLeft: 'auto' }}>
+        <HeaderActions actions={headerActions} featured={featured} inline={inline} overflow={overflow} moreLabel={label('action.more')} />
 
           {/* Settings Dropdown */}
           {showSettings && (
@@ -306,6 +235,10 @@ const Header = ({
                   alarmVolume={alarmVolume}
                   breakReminderSettings={breakReminderSettings}
                 />
+              )}
+
+              {settingsView === 'design' && (
+                <DesignSettingsView theme={theme} setSettingsView={setSettingsView} />
               )}
 
               {settingsView === 'data' && (
@@ -442,8 +375,6 @@ const Header = ({
               )}
             </SettingsMenu>
           )}
-        </div>
-        </>)}
       </div>
 
       {/* Opacity Modal */}

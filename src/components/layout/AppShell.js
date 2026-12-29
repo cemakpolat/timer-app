@@ -24,9 +24,7 @@ export default function AppShell({ background, isSceneBackground = false, textCo
         minHeight: '100vh',
         background,
         color: textColor,
-        padding: '20px',
         paddingBottom: isMusicFooterVisible ? '72px' : '20px',
-        fontFamily: 'system-ui',
         transition: 'color 0.3s ease-in-out',
         position: 'relative',
         zIndex: 1,
@@ -34,6 +32,7 @@ export default function AppShell({ background, isSceneBackground = false, textCo
     >
       {renderBackgroundLayer(currentBackgroundLayer, 'background-current')}
       {renderBackgroundLayer(incomingBackgroundLayer, 'background-incoming', true)}
+      {!hasMedia && !isSceneBackground && <div aria-hidden="true" className="ff-glow-layer" />}
       {scrim && (
         <div
           aria-hidden="true"

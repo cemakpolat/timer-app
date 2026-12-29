@@ -79,6 +79,17 @@ describe('WeatherEffect', () => {
     expect(getContextSpy).not.toHaveBeenCalled();
   });
 
+  test('applies the shared atmospheric finish to DOM scenes', () => {
+    render(
+      <WeatherEffect
+        type="cloudy"
+        config={{ color: '#FFFFFF', opacity: 0.8, velocity: 1 }}
+      />
+    );
+
+    expect(screen.getByTestId('weather-effect-atmosphere')).toBeInTheDocument();
+  });
+
   test('renders new canvas scenes through the shared canvas runtime', () => {
     render(
       <WeatherEffect

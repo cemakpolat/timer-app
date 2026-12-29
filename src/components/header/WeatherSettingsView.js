@@ -1,12 +1,13 @@
 import React, { useCallback, useMemo } from 'react';
-import { Edit, Search, Star, X } from 'lucide-react';
+import { Check, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { SettingsBackButton } from './headerShared';
 import { WEATHER_ART_DIRECTIONS, getWeatherArtDirectionLabel, getWeatherEffectsByCategory } from '../../utils/weatherEffects';
-import { getContrastColor } from '../../utils/colorContrast';
+import { WeatherEffectIcon } from './weatherIcons';
+import { Button, Chip, IconButton } from '../ui';
+import '../../styles/ff-views.css';
 
 const WeatherSettingsView = ({
   theme,
-  getTextOpacity,
   setSettingsView,
   weatherEffect,
   setWeatherEffect,
@@ -115,348 +116,140 @@ const WeatherSettingsView = ({
 
   const renderWeatherEffectCard = useCallback((effect) => {
     const isFavorite = favoriteWeatherEffectIds.has(effect.id);
+    const isSelected = weatherEffect === effect.id;
     const artDirectionLabel = getWeatherArtDirectionLabel(effect.artDirection);
 
     return (
-      <div key={effect.id} style={{ position: 'relative' }}>
+      <div key={effect.id} className="ff-view-card-wrap">
         <button
           type="button"
+          className="ff-option ff-view-card"
+          aria-pressed={isSelected}
           onClick={() => setWeatherEffect(effect.id)}
-          style={{
-            background: weatherEffect === effect.id ? theme.accent : 'rgba(255,255,255,0.05)',
-            border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-            borderRadius: theme.borderRadius,
-            padding: '12px 8px',
-            color: weatherEffect === effect.id ? getContrastColor(theme.accent) : theme.text,
-            cursor: 'pointer',
-            fontSize: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            gap: 4,
-            transition: 'all 0.2s',
-            minHeight: '104px',
-            position: 'relative',
-            width: '100%'
-          }}
-          onMouseEnter={(e) => {
-            if (weatherEffect !== effect.id) {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (weatherEffect !== effect.id) {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-            }
-          }}
         >
-          <span aria-hidden="true" style={{ fontSize: 20 }}>{effect.icon}</span>
-          <span style={{ textAlign: 'center', lineHeight: 1.2, fontWeight: 600 }}>{effect.name}</span>
-          <span style={{
-            fontSize: 9,
-            lineHeight: 1,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            padding: '4px 6px',
-            borderRadius: 999,
-            background: weatherEffect === effect.id ? 'transparent' : 'rgba(255,255,255,0.06)',
-            border: weatherEffect === effect.id ? `1px solid ${getContrastColor(theme.accent)}` : '1px solid transparent',
-            color: weatherEffect === effect.id ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.65)
-          }}>{artDirectionLabel}</span>
-          <span style={{
-            textAlign: 'center',
-            lineHeight: 1.25,
-            fontSize: 10,
-            opacity: weatherEffect === effect.id ? 1 : 0.75,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden'
-          }}>{effect.description}</span>
-          {weatherEffect === effect.id && (
-            <div style={{
-              position: 'absolute',
-              top: 4,
-              right: 4,
-              color: getContrastColor(theme.accent),
-              fontSize: 14
-            }}>✓</div>
-          )}
+          <span className="ff-option__icon" aria-hidden="true">
+            <WeatherEffectIcon iconKey={effect.iconKey} size={20} />
+          </span>
+          <span className="ff-option__text">
+            <span className="ff-option__title">{effect.name}</span>
+            <span className="ff-badge">{artDirectionLabel}</span>
+            <span className="ff-option__desc">{effect.description}</span>
+          </span>
+          {isSelected && <Check size={16} strokeWidth={2} aria-hidden="true" className="ff-view-card__check" />}
+          {isSelected && <span className="sr-only"> ✓</span>}
         </button>
         {effect.id !== 'none' && (
           <button
             type="button"
+            className="ff-icon-btn ff-icon-btn--sm ff-view-fav"
+            aria-pressed={isFavorite}
             aria-label={`${isFavorite ? 'Remove' : 'Add'} ${effect.name} ${isFavorite ? 'from' : 'to'} favorite scenes`}
             title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             onClick={(event) => {
               event.stopPropagation();
               handleToggleWeatherEffectFavorite(effect.id);
             }}
-            style={{
-              position: 'absolute',
-              top: 4,
-              left: 4,
-              border: 'none',
-              borderRadius: 999,
-              width: 24,
-              height: 24,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: weatherEffect === effect.id ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)',
-              color: isFavorite ? '#FFD166' : getTextOpacity(theme, 0.55),
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
           >
-            <Star size={12} fill={isFavorite ? 'currentColor' : 'none'} />
+            <Star size={14} strokeWidth={1.75} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
         )}
       </div>
     );
-  }, [favoriteWeatherEffectIds, getTextOpacity, handleToggleWeatherEffectFavorite, setWeatherEffect, theme, weatherEffect]);
+  }, [favoriteWeatherEffectIds, handleToggleWeatherEffectFavorite, setWeatherEffect, weatherEffect]);
+
+  const editLabel = weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect';
 
   return (
-    <>
-      {/* Header with Back and Edit icons */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+    <div className="ff-view">
+      <div className="ff-settings__header">
         <SettingsBackButton theme={theme} onBack={() => setSettingsView('main')} />
-
-        {/* Edit Icon */}
-        <button
+        <div className="ff-settings__title ff-settings__title--inline">Scenes</div>
+        <IconButton
+          className="ff-icon-btn--boxed"
+          label={editLabel}
+          disabled={weatherEffect === 'none'}
           onClick={() => {
             if (weatherEffect !== 'none') {
               setEditingWeather && setEditingWeather(weatherEffect);
             }
           }}
-          disabled={weatherEffect === 'none'}
-          style={{
-            background: 'rgba(255,255,255,0.05)',
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: '8px 10px',
-            color: weatherEffect === 'none' ? 'rgba(255,255,255,0.3)' : theme.text,
-            cursor: weatherEffect === 'none' ? 'not-allowed' : 'pointer',
-            fontSize: 13,
-            fontWeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'all 0.2s',
-            minWidth: '40px',
-            minHeight: '40px',
-            opacity: weatherEffect === 'none' ? 0.5 : 1
-          }}
-          onMouseEnter={(e) => { if (weatherEffect !== 'none') e.target.style.background = 'rgba(255,255,255,0.1)' }}
-          onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-          aria-label={weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect'}
-          title={weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect'}
         >
-          <Edit size={18} aria-hidden="true" />
-        </button>
-
-        <div style={{ flex: 1 }} />
+          <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
       </div>
 
-      <div style={{ marginBottom: 12 }}>
-        <h3 style={{ margin: 0, fontSize: 11, fontWeight: 400, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Scenes</h3>
-        <div style={{ position: 'relative', marginBottom: 8 }}>
-          <Search
-            size={14}
-            style={{
-              position: 'absolute',
-              left: 12,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: getTextOpacity(theme, 0.45)
-            }}
-          />
+      <div className="ff-view__group">
+        <div className="ff-view-search">
+          <Search size={16} strokeWidth={1.75} aria-hidden="true" />
           <input
+            className="ff-input"
             aria-label="Search scenes"
             value={weatherSceneSearch}
             onChange={(event) => setWeatherSceneSearch(event.target.value)}
             placeholder="Search scenes"
-            style={{
-              width: '100%',
-              background: 'rgba(255,255,255,0.05)',
-              border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-              borderRadius: theme.borderRadius,
-              padding: '10px 36px 10px 36px',
-              color: theme.text,
-              fontSize: 13,
-              outline: 'none'
-            }}
           />
           {weatherSceneSearch && (
-            <button
-              type="button"
-              aria-label="Clear scene search"
-              onClick={() => setWeatherSceneSearch('')}
-              style={{
-                position: 'absolute',
-                right: 8,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                border: 'none',
-                background: 'transparent',
-                color: getTextOpacity(theme, 0.55),
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 4
-              }}
-            >
-              <X size={14} />
-            </button>
+            <IconButton className="ff-icon-btn--sm" label="Clear scene search" onClick={() => setWeatherSceneSearch('')}>
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
           )}
         </div>
-        <div
-          role="group"
-          aria-label="Scene art directions"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 6,
-            marginBottom: 8,
-          }}
-        >
+        <div role="group" aria-label="Scene art directions" className="ff-chip-row ff-chip-row--wrap">
           {[{ id: 'all', label: 'All' }, ...WEATHER_ART_DIRECTIONS].map((artDirection) => {
-            const isActive = activeWeatherArtDirection === artDirection.id;
             const count = weatherEffectArtDirectionCounts[artDirection.id] || 0;
 
             return (
-              <button
+              <Chip
                 key={artDirection.id}
-                type="button"
+                className="ff-view-chip"
+                pressed={activeWeatherArtDirection === artDirection.id}
                 aria-label={`Filter scenes by ${artDirection.label}`}
                 onClick={() => setActiveWeatherArtDirection(artDirection.id)}
-                style={{
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '6px 10px',
-                  background: isActive ? theme.accent : 'rgba(255,255,255,0.06)',
-                  color: isActive ? getContrastColor(theme.accent) : theme.text,
-                  cursor: 'pointer',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  transition: 'all 0.2s'
-                }}
               >
                 <span>{artDirection.label}</span>
-                <span style={{ opacity: isActive ? 0.86 : 0.6 }}>{count}</span>
-              </button>
+                <span className="ff-view-chip__count">{count}</span>
+              </Chip>
             );
           })}
         </div>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 8,
-          fontSize: 10,
-          color: getTextOpacity(theme, 0.42),
-          marginBottom: 8,
-          paddingLeft: 2,
-          paddingRight: 2
-        }}>
+        <div className="ff-view__meta">
           <span>{filteredWeatherSceneData.resultCount} scene{filteredWeatherSceneData.resultCount === 1 ? '' : 's'}</span>
           <span>{activeWeatherArtDirection === 'all' ? 'All directions' : getWeatherArtDirectionLabel(activeWeatherArtDirection)}</span>
         </div>
-        <div style={{ 
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-          maxHeight: 340,
-          overflowY: 'auto',
-          padding: 4
-        }}>
+        <div className="ff-view__scroll">
           {filteredWeatherSceneData.favoriteEffects.length > 0 && (
-            <div>
-              <div style={{
-                fontSize: 10,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: getTextOpacity(theme, 0.42),
-                marginBottom: 6,
-                paddingLeft: 2,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4
-              }}>
-                <Star size={11} fill="currentColor" />
+            <div className="ff-view__group">
+              <div className="ff-section__title">
+                <Star size={12} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
                 Favorites
               </div>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: 6
-              }}>
+              <div className="ff-option-grid ff-view__grid-2">
                 {filteredWeatherSceneData.favoriteEffects.map(renderWeatherEffectCard)}
               </div>
             </div>
           )}
           {filteredWeatherSceneData.groupedEffects.map((group) => (
-            <div key={group.id}>
-              <div style={{
-                fontSize: 10,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: getTextOpacity(theme, 0.42),
-                marginBottom: 6,
-                paddingLeft: 2
-              }}>
-                {group.label}
-              </div>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: 6
-              }}>
+            <div key={group.id} className="ff-view__group">
+              <div className="ff-section__title">{group.label}</div>
+              <div className="ff-option-grid ff-view__grid-2">
                 {group.effects.map(renderWeatherEffectCard)}
               </div>
             </div>
           ))}
           {!filteredWeatherSceneData.hasResults && (
-            <div style={{
-              border: `1px dashed ${getTextOpacity(theme, 0.16)}`,
-              borderRadius: theme.borderRadius,
-              padding: '16px 14px',
-              color: getTextOpacity(theme, 0.6),
-              background: 'rgba(255,255,255,0.03)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              alignItems: 'flex-start'
-            }}>
+            <div className="ff-view-empty">
               <span>No scenes match this search.</span>
-              <button
-                type="button"
-                onClick={() => setWeatherSceneSearch('')}
-                style={{
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '8px 10px',
-                  background: 'rgba(255,255,255,0.08)',
-                  color: theme.text,
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 500
-                }}
-              >
+              <Button variant="secondary" size="sm" onClick={() => setWeatherSceneSearch('')}>
                 Clear search
-              </button>
+              </Button>
             </div>
           )}
         </div>
-        <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
+        <p className="ff-hint">
           Choose a motion language for your timer sessions
         </p>
       </div>
-    </>
+    </div>
   );
 };
 

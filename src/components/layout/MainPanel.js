@@ -10,7 +10,7 @@ import { formatDate, formatTime } from '../../utils/formatters';
 const AchievementsPanel = lazy(() => import('../panels/AchievementsPanel'));
 const RoutinesPanel = lazy(() => import('../panels/RoutinesPanel'));
 
-export default function MainPanel({ theme, timer, library, rooms, persistence, progress, navigation, customMusicFiles, activeBackground }) {
+export default function MainPanel({ theme, timer, library, rooms, persistence, progress, navigation, sharing, customMusicFiles, activeBackground }) {
   const {
     activeScene,
     initialTime,
@@ -97,6 +97,7 @@ export default function MainPanel({ theme, timer, library, rooms, persistence, p
           setRest={setRest}
           setRounds={setRounds}
           startTimer={startTimer}
+          shareCurrentTimer={sharing?.shareCurrentTimer}
           pauseTimer={pauseTimer}
           resetTimer={resetTimer}
           formatTime={formatTime}
@@ -130,6 +131,7 @@ export default function MainPanel({ theme, timer, library, rooms, persistence, p
           setRest={setRest}
           setRounds={setRounds}
           startInterval={startInterval}
+          shareCurrentTimer={sharing?.shareCurrentTimer}
           pauseTimer={pauseTimer}
           resetTimer={resetTimer}
           formatTime={formatTime}

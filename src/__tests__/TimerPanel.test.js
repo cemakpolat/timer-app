@@ -25,9 +25,9 @@ describe('TimerPanel Component', () => {
   test('renders timer input fields', () => {
     render(<TimerPanel {...mockProps} />);
     
-    const hourInput = screen.getByPlaceholderText('HH');
-    const minuteInput = screen.getByPlaceholderText('MM');
-    const secondInput = screen.getByPlaceholderText('SS');
+    const hourInput = screen.getByLabelText('Hours');
+    const minuteInput = screen.getByLabelText('Minutes');
+    const secondInput = screen.getByLabelText('Seconds');
 
     expect(hourInput).toBeInTheDocument();
     expect(minuteInput).toBeInTheDocument();
@@ -37,14 +37,14 @@ describe('TimerPanel Component', () => {
   test('displays current timer values', () => {
     render(<TimerPanel {...mockProps} />);
     
-    const minuteInput = screen.getByPlaceholderText('MM');
+    const minuteInput = screen.getByLabelText('Minutes');
     expect(minuteInput.value).toBe('25');
   });
 
   test('calls setInputMinutes when minute input changes', () => {
     render(<TimerPanel {...mockProps} />);
     
-    const minuteInput = screen.getByPlaceholderText('MM');
+    const minuteInput = screen.getByLabelText('Minutes');
     fireEvent.change(minuteInput, { target: { value: '30' } });
 
     expect(mockProps.setInputMinutes).toHaveBeenCalled();

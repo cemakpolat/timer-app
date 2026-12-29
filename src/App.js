@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import './styles/global.css';
+import './styles/ui.css';
+import { DesignProvider, useDesignEngine } from './design/DesignContext';
 import usePresence from './hooks/usePresence';
 import useFocusRoom from './hooks/useFocusRoom';
 import useRealtimeServiceReady from './hooks/useRealtimeServiceReady';
@@ -39,6 +41,14 @@ export default function TimerApp() {
 
   const settings = useAppSettings();
   const { theme, setTheme, effectiveTheme, previewTheme, themeOpacity } = settings;
+
+  // Design tokens resolve on top of the theme (and a hovered preview theme)
+  const designThemeInput = useMemo(
+    () => (previewTheme ? { ...previewTheme, borderRadius: effectiveTheme.borderRadius } : effectiveTheme),
+    [previewTheme, effectiveTheme],
+  );
+  const design = useDesignEngine({ theme: designThemeInput, committedThemeName: theme.name });
+  const { uiTheme } = design;
 
   // Navigation states - Focus Rooms is the primary tab
   const [activeMainTab, setActiveMainTab] = useState('rooms'); // rooms, timer, routines
@@ -101,7 +111,7 @@ export default function TimerApp() {
 
   // Scene background takes priority while a timer (local or room) is running
   const shouldShowScene = (isRunning || focusRoom.currentRoom?.timer) && activeScene !== 'none' && SCENES[activeScene]?.bg;
-  const activeBackground = shouldShowScene ? SCENES[activeScene].bg : (previewTheme || theme).bg;
+  const activeBackground = shouldShowScene ? SCENES[activeScene].bg : design.resolved.bg;
 
   const normalizedThemeVisibility = Number.isFinite(Number(themeOpacity))
     ? Math.min(1, Math.max(0, Number(themeOpacity)))
@@ -109,16 +119,17 @@ export default function TimerApp() {
   const hideChrome = theme.isCleanMode || cleanMode;
 
   return (
+    <DesignProvider value={design}>
     <AppShell
       background={activeBackground}
       isSceneBackground={Boolean(shouldShowScene)}
-      textColor={(previewTheme || theme).text || 'white'}
-      effectiveTheme={effectiveTheme}
+      textColor={design.resolved.text}
+      effectiveTheme={uiTheme}
       isMusicFooterVisible={media.isMusicFooterVisible}
       backgroundMedia={media.background}
     >
       <AppOverlays
-        theme={theme}
+        theme={uiTheme}
         settings={settings}
         persistence={persistence}
         progress={progress}
@@ -131,31 +142,32 @@ export default function TimerApp() {
       />
 
       {/* Main Container with Header and Content */}
-      <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 12px', position: 'relative', zIndex: 2, opacity: normalizedThemeVisibility, transition: 'opacity 0.3s ease-in-out' }}>
-        <AppHeader settings={settings} persistence={persistence} media={media} breakReminders={breakReminders} navigation={navigation} />
+      <div className="app-content" style={{ maxWidth: 600, margin: '0 auto', padding: '0 12px', position: 'relative', zIndex: 2, opacity: normalizedThemeVisibility, transition: 'opacity 0.3s ease-in-out' }}>
+        <AppHeader theme={uiTheme} settings={settings} persistence={persistence} media={media} breakReminders={breakReminders} navigation={navigation} />
 
         <main id="main-content" tabIndex={-1}>
-        <NavigationTabs theme={theme} cleanMode={cleanMode} timer={timer} navigation={navigation} />
+        <NavigationTabs theme={uiTheme} cleanMode={cleanMode} timer={timer} navigation={navigation} />
 
         {/* Active Now Indicator - Only show in Focus Rooms tab and not in Clean Mode */}
-        {activeMainTab === 'rooms' && !hideChrome && <ActiveUsersIndicator theme={theme} activeUsers={activeUsers} />}
+        {activeMainTab === 'rooms' && !hideChrome && <ActiveUsersIndicator theme={uiTheme} activeUsers={activeUsers} />}
 
-        <ActiveTimerCard theme={theme} timer={timer} timerVisualization={timerVisualization} repeatEnabled={repeatEnabled} setRepeatEnabled={setRepeatEnabled} />
+        <ActiveTimerCard theme={uiTheme} timer={timer} timerVisualization={timerVisualization} repeatEnabled={repeatEnabled} setRepeatEnabled={setRepeatEnabled} />
 
         {!isRunning && time === 0 && !isTransitioning && (
-          <IdlePanels theme={theme} timer={timer} library={library} saved={saved} navigation={navigation} sharing={sharing} />
+          <IdlePanels theme={uiTheme} timer={timer} library={library} saved={saved} navigation={navigation} sharing={sharing} />
         )}
 
         {/* Main Content - hidden in Clean Mode */}
         {!hideChrome && (
           <MainPanel
-            theme={theme}
+            theme={uiTheme}
             timer={timer}
             library={library}
             rooms={rooms}
             persistence={persistence}
             progress={progress}
             navigation={navigation}
+            sharing={sharing}
             customMusicFiles={settings.customMusicFiles}
             activeBackground={activeBackground}
           />
@@ -163,7 +175,8 @@ export default function TimerApp() {
         </main>
       </div>
 
-      <AppBottomLayers theme={theme} settings={settings} library={library} rooms={rooms} />
+      <AppBottomLayers theme={uiTheme} settings={settings} library={library} rooms={rooms} />
     </AppShell>
+    </DesignProvider>
   );
 }

@@ -1,12 +1,16 @@
 import React from 'react';
-import { getTextOpacity } from '../../utils/colorContrast';
+import { useDesign } from '../../design/DesignContext';
 
-export default function ActiveUsersIndicator({ theme, activeUsers }) {
+export default function ActiveUsersIndicator({ activeUsers }) {
+  const { design, label } = useDesign();
+  if (!design.layout.showPresence) return null;
   return (
-    <div style={{ textAlign: 'center', marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', animation: 'pulse 2s ease-in-out infinite' }} />
-      <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.7) }}>
-        <span style={{ fontWeight: 600, color: theme.accent }}>{activeUsers}</span> people getting focused right now
+    <div className="ff-presence">
+      <div className="ff-presence__pill ff-glass" role="status">
+        <span className="ff-presence__dot" aria-hidden="true" />
+        <span>
+          <span className="ff-presence__count">{activeUsers}</span> {label('presence.suffix')}
+        </span>
       </div>
     </div>
   );

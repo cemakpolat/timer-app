@@ -152,12 +152,19 @@ const COMMON_EFFECT_KEYFRAMES = `
     50% { transform: translate3d(8%, -6%, 0) skewX(-10deg); opacity: 0.68; }
     100% { transform: translate3d(-6%, 2%, 0) skewX(-16deg); opacity: 0.24; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .weather-effect-layer,
+    .weather-effect-layer * {
+      animation-play-state: paused !important;
+    }
+  }
 `;
 
 const SharedEffectStyles = () => <style>{COMMON_EFFECT_KEYFRAMES}</style>;
 
 const EffectLayer = ({ config, style, children }) => (
   <div
+    className="weather-effect-layer"
     style={{
       ...baseLayerStyle,
       opacity: config?.opacity ?? 1,
@@ -166,6 +173,18 @@ const EffectLayer = ({ config, style, children }) => (
   >
     <SharedEffectStyles />
     {children}
+    <div
+      className="weather-effect-atmosphere"
+      data-testid="weather-effect-atmosphere"
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        background: 'radial-gradient(ellipse at 50% 44%, transparent 38%, rgba(3, 8, 14, 0.045) 100%), linear-gradient(180deg, rgba(255,255,255,0.015) 0%, transparent 28%, rgba(0,0,0,0.025) 100%)',
+        mixBlendMode: 'multiply',
+      }}
+    />
   </div>
 );
 
@@ -288,63 +307,98 @@ const SunnyEffect = ({ config }) => (
   <EffectLayer
     config={config}
     style={{
-      background: `linear-gradient(135deg, ${config?.color || 'rgba(255,200,100,0.15)'} 0%, rgba(255,255,255,0) 100%)`,
+      background: `
+        radial-gradient(ellipse at 86% 12%, ${withAlpha(config?.color || '#FFD700', 0.16)} 0%, transparent 34%),
+        linear-gradient(135deg, ${withAlpha(config?.color || '#FFD700', 0.1)} 0%, rgba(255,255,255,0) 66%)
+      `,
     }}
   >
     <div
       style={{
         position: 'absolute',
-        top: '-80px',
-        right: '-80px',
-        width: '400px',
-        height: '400px',
-        background: 'radial-gradient(circle, rgba(255,250,220,0.95) 0%, rgba(255,200,50,0.5) 30%, rgba(255,140,0,0.15) 60%, transparent 70%)',
-        filter: 'blur(40px)',
-        animation: `weather-sun-pulse ${getAnimationDuration(4, config?.velocity)} ease-in-out infinite`,
+        top: '7%',
+        right: '8%',
+        width: 0,
+        height: 0,
+        animation: `weather-sun-rotate ${getAnimationDuration(120, config?.velocity, 45)} linear infinite`,
+      }}
+    >
+      {Array.from({ length: 8 }, (_, index) => (
+        <div
+          key={`sun-ray-${index}`}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            height: 'min(92vh, 900px)',
+            width: 'clamp(44px, 7vw, 110px)',
+            background: `linear-gradient(to bottom, ${withAlpha(config?.color || '#FFD700', 0.2)} 0%, rgba(255, 224, 160, 0.08) 28%, transparent 76%)`,
+            transformOrigin: 'top center',
+            transform: `translateX(-50%) rotate(${index * 45}deg)`,
+            clipPath: 'polygon(50% 0%, 8% 100%, 92% 100%)',
+            opacity: 0.72,
+          }}
+        />
+      ))}
+    </div>
+
+    <div
+      style={{
+        position: 'absolute',
+        top: 'calc(7% - 68px)',
+        right: 'calc(8% - 68px)',
+        width: 136,
+        height: 136,
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(255,255,235,0.98) 0%, rgba(255,235,175,0.9) 22%, rgba(255,194,88,0.42) 48%, transparent 74%)',
+        filter: 'blur(4px)',
+        boxShadow: '0 0 42px rgba(255,220,140,0.24)',
+        animation: `weather-sun-pulse ${getAnimationDuration(8, config?.velocity)} ease-in-out infinite`,
       }}
     />
 
     <div
       style={{
         position: 'absolute',
-        top: '50px',
-        right: '50px',
-        width: 0,
-        height: 0,
-        animation: `weather-sun-rotate ${getAnimationDuration(60, config?.velocity, 16)} linear infinite`,
+        top: '-14%',
+        right: '-10%',
+        width: 'min(48vw, 620px)',
+        height: 'min(48vw, 620px)',
+        minWidth: 340,
+        minHeight: 340,
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(255,248,213,0.48) 0%, rgba(255,204,115,0.16) 34%, transparent 68%)',
+        filter: 'blur(24px)',
       }}
-    >
-      {Array.from({ length: 12 }, (_, index) => (
-        <div
-          key={`sun-ray-${index}`}
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            height: '1000px',
-            width: '80px',
-            background: 'linear-gradient(to bottom, rgba(255,210,100,0.2) 0%, transparent 70%)',
-            transformOrigin: 'top center',
-            transform: `translate(-50%, 0) rotate(${index * 30}deg)`,
-            clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-          }}
-        />
-      ))}
-    </div>
+    />
+
+    <div
+      style={{
+        position: 'absolute',
+        inset: 'auto 0 0',
+        height: '42%',
+        background: `linear-gradient(to top, ${withAlpha(config?.color || '#FFD700', 0.075)}, transparent)`,
+      }}
+    />
 
     <GlowOrbs
       orbs={[
         {
-          color: 'rgba(255,255,255,0.08)',
-          style: { top: '25%', right: '25%', width: '200px', height: '200px' },
-          animation: `weather-flare-float ${getAnimationDuration(10, config?.velocity)} ease-in-out infinite`,
+          color: 'rgba(255,255,255,0.1)',
+          style: { top: '25%', right: '25%', width: '180px', height: '180px' },
+          animation: `weather-flare-float ${getAnimationDuration(18, config?.velocity)} ease-in-out infinite`,
         },
         {
-          color: 'rgba(255,255,255,0.12)',
+          color: 'rgba(255,228,173,0.18)',
           filter: 'blur(8px)',
-          style: { top: '40%', right: '40%', width: '50px', height: '50px' },
-          animation: `weather-flare-float ${getAnimationDuration(10, config?.velocity)} ease-in-out infinite`,
-          animationDelay: '2s',
+          style: { top: '42%', right: '38%', width: '54px', height: '54px' },
+          animation: `weather-flare-float ${getAnimationDuration(14, config?.velocity)} ease-in-out infinite`,
+          animationDelay: '-4s',
+        },
+        {
+          color: 'rgba(255,245,219,0.08)',
+          style: { bottom: '17%', left: '18%', width: '220px', height: '140px' },
+          animation: `weather-ambient-drift ${getAnimationDuration(28, config?.velocity)} ease-in-out infinite`,
         },
       ]}
     />

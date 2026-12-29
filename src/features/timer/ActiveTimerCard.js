@@ -7,9 +7,11 @@ import {
   TimelineTimerVisualization
 } from '../../components/TimerVisualizations';
 import { getTextOpacity } from '../../utils/colorContrast';
+import { Button, IconButton } from '../../components/ui';
 import { formatTime } from '../../utils/formatters';
 import { SCENES } from './scenes';
 import useTimerAnnouncements from './useTimerAnnouncements';
+import { useDesign } from '../../design/DesignContext';
 
 // Scene badge and the running timer card with its pause/restart/cancel/repeat controls.
 export default function ActiveTimerCard({ theme, timer, timerVisualization, repeatEnabled, setRepeatEnabled }) {
@@ -34,8 +36,10 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
   } = timer;
 
   useTimerAnnouncements({ isActive, isRunning, time, mode, showCelebration });
+  const { label } = useDesign();
 
   const toggleLabel = isRunning ? 'Pause timer' : 'Resume timer';
+  const progress = currentStepTotalTime > 0 ? Math.min(1, Math.max(0, time / currentStepTotalTime)) : 0;
 
   // Starting a timer unmounts the start controls; keep keyboard focus on the timer controls
   const toggleButtonRef = useRef(null);
@@ -84,13 +88,18 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
           </div>
         )}
         {isActive && (
-          <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: timerVisualization === 'compact' || mode === 'stopwatch' ? '12px' : '15px', marginBottom: 32, textAlign: 'center', position: 'relative', display: 'flex', gap: timerVisualization === 'default' ? 32 : 12, alignItems: 'stretch', flexDirection: 'row', minHeight: (timerVisualization === 'compact' || mode === 'stopwatch') ? 'auto' : '200px' }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minWidth: 0 }}>
+          <section aria-label="Active timer" className={`ff-card ff-active-timer${showWarning ? ' ff-active-timer--warning' : ''}`} style={{ minHeight: (timerVisualization === 'compact' || mode === 'stopwatch') ? 'auto' : undefined }}>
+            {mode !== 'stopwatch' && (
+              <IconButton label="Repeat timer" title={repeatEnabled ? 'Repeat on' : 'Repeat off'} pressed={!!repeatEnabled} className="ff-active-timer__corner" onClick={() => setRepeatEnabled(!repeatEnabled)}>
+                <Repeat size={18} aria-hidden="true" />
+              </IconButton>
+            )}
+            <div className="ff-active-timer__body">
               {/* Timer Visualization */}
               {timerVisualization === 'default' && (
                 <>
                   {mode === 'stopwatch' && (
-                    <div style={{ fontSize: 64, fontWeight: 700, color: theme.text, fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
+                    <div className="ff-active-timer__digits ff-timer-digits">{formatTime(time)}</div>
                   )}
                   {mode === 'sequence' && (
                     <>
@@ -103,9 +112,16 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
                     </>
                   )}
                   {mode !== 'stopwatch' && mode !== 'sequence' && (
-                    <>
-                      <div style={{ fontSize: 64, fontWeight: 700, color: showWarning ? '#ef4444' : theme.text, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px #ef4444)' : 'none', fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
-                    </>
+                    <div className="ff-ring">
+                      <svg className="ff-ring__svg" viewBox="0 0 100 100" aria-hidden="true">
+                        <circle className="ff-ring__track" cx="50" cy="50" r="47" pathLength="100" />
+                        <circle className="ff-ring__value" cx="50" cy="50" r="47" pathLength="100" style={{ strokeDashoffset: 100 - progress * 100 }} />
+                      </svg>
+                      <div className="ff-active-timer__digits ff-timer-digits" style={{ color: showWarning ? 'var(--ff-danger)' : undefined, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px var(--ff-danger))' : 'none' }}>{formatTime(time)}</div>
+                      {mode === 'interval' && rounds > 0 && (
+                        <div className="ff-ring__caption">Round {currentRound} of {rounds}</div>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -186,7 +202,7 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
 
                   {/* Center: Timer */}
                   <div style={{ flex: 1, textAlign: 'center' }}>
-                    <div style={{ fontSize: 64, fontWeight: 700, color: showWarning ? '#ef4444' : theme.text, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px #ef4444)' : 'none', fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace', letterSpacing: '0.5px' }}>{formatTime(time)}</div>
+                    <div className="ff-active-timer__digits ff-timer-digits" style={{ color: showWarning ? 'var(--ff-danger)' : undefined, animation: showWarning ? 'pulseTimer 1s ease-in-out infinite' : 'none', filter: showCritical ? 'drop-shadow(0 0 30px var(--ff-danger))' : 'none' }}>{formatTime(time)}</div>
                   </div>
 
                   {/* Right: Step Names */}
@@ -208,16 +224,27 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
                   </div>
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button ref={toggleButtonRef} onClick={toggleRunning} aria-label={toggleLabel} title={toggleLabel} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}>{isRunning ? <Pause size={18} /> : <Play size={18} />}</span></button>
-                <button onClick={restartTimer} aria-label="Restart timer" title="Restart timer" style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><RotateCcw size={18} /></span></button>
-                <button onClick={cancelTimer} aria-label="Stop timer" title="Stop timer" style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><X size={18} /></span></button>
-                {mode !== 'stopwatch' && (
-                  <button onClick={() => setRepeatEnabled(!repeatEnabled)} aria-label="Repeat timer" aria-pressed={!!repeatEnabled} title={repeatEnabled ? 'Repeat on' : 'Repeat off'} style={{ background: repeatEnabled ? getTextOpacity(theme, 0.15) : 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: repeatEnabled ? theme.accent : getTextOpacity(theme, 0.7), cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><Repeat size={16} /></span></button>
-                )}
+              <div className="ff-control-row ff-active-timer__controls">
+                <IconButton label="Restart timer" className="ff-icon-btn--boxed ff-icon-btn--lg" onClick={restartTimer}>
+                  <RotateCcw size={20} aria-hidden="true" />
+                </IconButton>
+                <Button
+                  ref={toggleButtonRef}
+                  size="lg"
+                  className="ff-control-row__primary"
+                  onClick={toggleRunning}
+                  aria-label={toggleLabel}
+                  title={toggleLabel}
+                  icon={isRunning ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
+                >
+                  {label(isRunning ? 'timer.pause' : 'timer.resume')}
+                </Button>
+                <IconButton label="Stop timer" className="ff-icon-btn--boxed ff-icon-btn--lg" onClick={cancelTimer}>
+                  <X size={20} aria-hidden="true" />
+                </IconButton>
               </div>
             </div>
-          </div>
+          </section>
         )}
     </>
   );

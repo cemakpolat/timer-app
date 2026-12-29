@@ -67,3 +67,6 @@ test_results.json
 /playwright-report
 /blob-report
 /build-e2e
+
+# Local Playwright reports
+/playwright-report-local

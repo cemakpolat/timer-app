@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Coffee, Heart, HeartHandshake } from 'lucide-react';
+import { Button, Modal } from '../ui';
+import '../../styles/ff-app.css';
 import {
   buildSupportCheckoutUrl,
   buildSupportPaymentOptions,
@@ -8,10 +10,9 @@ import {
   SUPPORT_PREFERENCES_KEY,
 } from '../../config/supportPayments.config';
 import useDialogFocus from '../../hooks/useDialogFocus';
-import { getContrastColor } from '../../utils/colorContrast';
 
 // Always mounted so the payment-return toast and saved preferences are handled on page load.
-const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
+const SupportModal = ({ isOpen, onClose }) => {
   const supportPaymentOptions = useMemo(() => buildSupportPaymentOptions(), []);
   const [selectedPaymentOptionId, setSelectedPaymentOptionId] = useState(
     supportPaymentOptions.find((option) => option.checkoutUrl)?.id || supportPaymentOptions[0]?.id || ''
@@ -147,85 +148,50 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
     return null;
   }
 
+  const hasPaymentOptions = configuredPaymentOptions.length > 0;
+
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2500,
-        padding: 16,
-      }}
-      role="presentation"
-      onClick={onClose}
+    <Modal
+      dialogRef={dialogRef}
+      onClose={onClose}
+      titleId="support-modal-title"
+      describedBy="support-modal-description"
+      title="Support This App"
+      subtitle="Buy a beer and keep development moving."
+      icon={<Heart size={22} strokeWidth={1.75} />}
+      size="sm"
+      className="ff-support"
+      footer={
+        <Button
+          block
+          size="lg"
+          onClick={openSupportCheckout}
+          disabled={!isPaymentOptionConfigured}
+          title="Open payment page"
+          icon={<HeartHandshake size={18} strokeWidth={1.75} aria-hidden="true" />}
+        >
+          Continue with ${resolvedSupportAmount.toFixed(2)}
+        </Button>
+      }
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="support-modal-title"
-        aria-describedby="support-modal-description"
-        style={{
-          background: theme.card,
-          borderRadius: theme.borderRadius,
-          border: '1px solid rgba(255,255,255,0.1)',
-          maxWidth: 460,
-          width: '100%',
-          padding: 20,
-          boxShadow: '0 18px 40px rgba(0,0,0,0.4)'
-        }}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
-          <div>
-            <h2 id="support-modal-title" style={{ margin: 0, color: theme.text, fontSize: 18, fontWeight: 700 }}>Support This App</h2>
-            <p id="support-modal-description" style={{ margin: '6px 0 0', color: getTextOpacity(theme, 0.65), fontSize: 13 }}>
-              Buy a beer and keep development moving.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'transparent',
-              color: getTextOpacity(theme, 0.7),
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 6,
-            }}
-            title="Close"
-            aria-label="Close"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+      <div className="ff-form">
+        <div className="ff-support__hero">
+          <Coffee size={20} strokeWidth={1.75} aria-hidden="true" />
+          <p id="support-modal-description" style={{ margin: 0 }}>
+            Focus &amp; Fit is built by a small team. Every contribution helps us ship new features and keep the app ad-free.
+          </p>
         </div>
 
-        <div style={{ marginBottom: 14 }}>
-          <label htmlFor="support-payment-method" style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose payment method</label>
+        <div className="ff-field">
+          <label htmlFor="support-payment-method" className="ff-field__label">Choose payment method</label>
           <select
             id="support-payment-method"
-            value={configuredPaymentOptions.length ? selectedPaymentOptionId : ''}
+            className="ff-input ff-select"
+            value={hasPaymentOptions ? selectedPaymentOptionId : ''}
             onChange={(event) => setSelectedPaymentOptionId(event.target.value)}
-            disabled={!configuredPaymentOptions.length}
-            style={{
-              width: '100%',
-              border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: theme.borderRadius,
-              padding: '10px 12px',
-              background: 'rgba(255,255,255,0.04)',
-              color: theme.text,
-              fontSize: 14,
-              outline: 'none',
-              boxSizing: 'border-box',
-              opacity: configuredPaymentOptions.length ? 1 : 0.7,
-            }}
+            disabled={!hasPaymentOptions}
           >
-            {configuredPaymentOptions.length > 0 ? (
+            {hasPaymentOptions ? (
               configuredPaymentOptions.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -237,82 +203,45 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
           </select>
         </div>
 
-        <div style={{ marginBottom: 14 }}>
-          <div id="support-amount-label" style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose amount</div>
-          <div role="group" aria-labelledby="support-amount-label" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+        <div className="ff-field">
+          <div id="support-amount-label" className="ff-field__label">Choose amount</div>
+          <div role="group" aria-labelledby="support-amount-label" className="ff-support__amounts">
             {SUPPORT_DEFAULT_AMOUNTS.map((amount) => (
-              <button
+              <Button
                 key={amount}
+                variant="secondary"
                 aria-pressed={selectedAmount === amount && !customAmount}
                 onClick={() => {
                   setSelectedAmount(amount);
                   setCustomAmount('');
                 }}
-                style={{
-                  border: selectedAmount === amount && !customAmount ? `1px solid ${theme.accent}` : '1px solid rgba(255,255,255,0.12)',
-                  borderRadius: theme.borderRadius,
-                  padding: '8px 12px',
-                  background: selectedAmount === amount && !customAmount ? `${theme.accent}24` : 'rgba(255,255,255,0.03)',
-                  color: theme.text,
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                }}
               >
                 ${amount}
-              </button>
+              </Button>
             ))}
           </div>
           <input
             type="number"
             min="1"
+            inputMode="decimal"
+            className="ff-input"
             placeholder="Custom amount (USD)"
             aria-label="Custom amount (USD)"
             value={customAmount}
             onChange={(event) => setCustomAmount(event.target.value)}
-            style={{
-              width: '100%',
-              border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: theme.borderRadius,
-              padding: '10px 12px',
-              background: 'rgba(255,255,255,0.04)',
-              color: theme.text,
-              fontSize: 14,
-              outline: 'none',
-              boxSizing: 'border-box'
-            }}
           />
         </div>
 
-        <p style={{ margin: '0 0 12px', color: getTextOpacity(theme, 0.62), fontSize: 12 }}>
-          Selected provider: <strong style={{ color: theme.text }}>{selectedPaymentProvider}</strong>
-        </p>
+        <div className="ff-kv">
+          <span>Selected provider</span>
+          <strong>{selectedPaymentProvider}</strong>
+        </div>
 
-        <p style={{ margin: '0 0 12px', color: getTextOpacity(theme, 0.58), fontSize: 12, lineHeight: 1.4 }}>
-          To enable thank-you handling after payment, configure your provider success/cancel redirect URLs to include query params like ?support=success&amount=5 or ?support=cancel.
+        <p className="ff-hint" style={{ margin: 0 }}>
+          To enable thank-you handling after payment, configure your provider success/cancel redirect URLs to include query params like ?support=success&amp;amount=5 or ?support=cancel.
         </p>
-
-        <button
-          onClick={openSupportCheckout}
-          disabled={!isPaymentOptionConfigured}
-          style={{
-            width: '100%',
-            border: 'none',
-            borderRadius: theme.borderRadius,
-            padding: '12px 14px',
-            background: isPaymentOptionConfigured ? theme.accent : 'rgba(255,255,255,0.16)',
-            color: isPaymentOptionConfigured ? getContrastColor(theme.accent) : theme.text,
-            cursor: isPaymentOptionConfigured ? 'pointer' : 'not-allowed',
-            fontSize: 14,
-            fontWeight: 700,
-            opacity: isPaymentOptionConfigured ? 1 : 0.7,
-          }}
-          title="Open payment page"
-        >
-          Continue with ${resolvedSupportAmount.toFixed(2)}
-        </button>
       </div>
-    </div>
+    </Modal>
   );
 };
 

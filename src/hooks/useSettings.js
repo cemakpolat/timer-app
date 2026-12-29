@@ -110,18 +110,46 @@ const useSettings = () => {
   }, [customMusicFiles]); // Include customMusicFiles to ensure effect runs when it changes
   
   // Debounced localStorage save function to batch writes
+  // Pending writes are keyed so a later save never cancels an earlier, different key.
+  const pendingSavesRef = useRef(new Map());
+  const lastValuesRef = useRef(new Map());
+  const flushSaves = useCallback(() => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    const pending = pendingSavesRef.current;
+    pendingSavesRef.current = new Map();
+    pending.forEach((pendingValue, pendingKey) => {
+      try {
+        localStorage.setItem(pendingKey, pendingValue);
+      } catch (error) {
+        logger.error(`Failed to save ${pendingKey}:`, error);
+      }
+    });
+  }, []);
+
   const debouncedSave = useCallback((key, value) => {
+    // The first value for a key is what was just loaded, so only persist real changes.
+    const isFirst = !lastValuesRef.current.has(key);
+    const unchanged = lastValuesRef.current.get(key) === value;
+    lastValuesRef.current.set(key, value);
+    if (isFirst || unchanged) return;
+    pendingSavesRef.current.set(key, value);
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
-    saveTimeoutRef.current = setTimeout(() => {
-      try {
-        localStorage.setItem(key, value);
-      } catch (error) {
-        logger.error(`Failed to save ${key}:`, error);
-      }
-    }, 100); // 100ms debounce
-  }, []);
+    saveTimeoutRef.current = setTimeout(flushSaves, 100); // 100ms debounce
+  }, [flushSaves]);
+
+  // Never lose a pending write when the page is reloaded or closed.
+  useEffect(() => {
+    window.addEventListener('pagehide', flushSaves);
+    return () => {
+      window.removeEventListener('pagehide', flushSaves);
+      flushSaves();
+    };
+  }, [flushSaves]);
 
   // Batch persist all settings changes
   useEffect(() => {

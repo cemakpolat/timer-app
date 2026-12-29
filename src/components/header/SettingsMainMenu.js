@@ -1,39 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Palette, Volume2, VolumeX, Cloud, Image as ImageIcon, Clock, Maximize, Minimize, Settings, Bell, BellRing } from 'lucide-react';
-import { subtleHoverHandlers } from './headerShared';
+import { Palette, Volume2, VolumeX, Cloud, Image as ImageIcon, Clock, Maximize, Minimize, Settings, Bell, BellRing, Sparkles, ChevronRight } from 'lucide-react';
 
-const menuItemStyle = (theme) => ({
-  background: 'rgba(255,255,255,0.05)',
-  border: 'none',
-  borderRadius: theme.borderRadius,
-  padding: '12px 16px',
-  color: theme.text,
-  cursor: 'pointer',
-  fontSize: 13,
-  fontWeight: 500,
-  textAlign: 'center',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  transition: 'all 0.2s',
-  minWidth: '50px',
-  minHeight: '50px'
-});
-
-const MenuItem = ({ theme, onClick, title, children }) => (
-  <button
-    onClick={onClick}
-    style={menuItemStyle(theme)}
-    {...subtleHoverHandlers}
-    title={title}
-    aria-label={title}
-  >
-    {children}
+const MenuItem = ({ onClick, title, icon, active = false, chevron = true }) => (
+  <button type="button" className="ff-menu__item ff-settings__item" onClick={onClick} aria-pressed={active || undefined}>
+    <span className="ff-settings__icon" aria-hidden="true">{icon}</span>
+    <span className="ff-settings__text">{title}</span>
+    {chevron && <ChevronRight size={16} aria-hidden="true" className="ff-settings__chevron" />}
   </button>
 );
 
-const SettingsMainMenu = ({ theme, setSettingsView, alarmVolume, breakReminderSettings }) => {
+const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings }) => {
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
 
   useEffect(() => {
@@ -57,53 +33,31 @@ const SettingsMainMenu = ({ theme, setSettingsView, alarmVolume, breakReminderSe
 
   return (
     <>
-      <MenuItem theme={theme} onClick={() => setSettingsView('themes')} title="Themes">
-        <Palette size={18} />
-      </MenuItem>
-
-      <MenuItem theme={theme} onClick={() => setSettingsView('sound')} title="Sound Settings">
-        {alarmVolume > 0 ? <Volume2 size={18} /> : <VolumeX size={18} />}
-      </MenuItem>
-
-      <MenuItem theme={theme} onClick={() => setSettingsView('weather')} title="Scenes">
-        <Cloud size={18} />
-      </MenuItem>
-
-      <MenuItem theme={theme} onClick={() => setSettingsView('backgroundImages')} title="Background Images">
-        <ImageIcon size={18} />
-      </MenuItem>
-
-      <MenuItem theme={theme} onClick={() => setSettingsView('timerVisualization')} title="Timer Visualization">
-        <Clock size={18} />
-      </MenuItem>
-
+      <div className="ff-settings__title">Settings</div>
+      <MenuItem onClick={() => setSettingsView('design')} title="Design" icon={<Sparkles size={18} />} />
+      <MenuItem onClick={() => setSettingsView('themes')} title="Themes" icon={<Palette size={18} />} />
+      <MenuItem onClick={() => setSettingsView('timerVisualization')} title="Timer Visualization" icon={<Clock size={18} />} />
+      <MenuItem onClick={() => setSettingsView('backgroundImages')} title="Background Images" icon={<ImageIcon size={18} />} />
+      <MenuItem onClick={() => setSettingsView('weather')} title="Scenes" icon={<Cloud size={18} />} />
+      <div className="ff-settings__divider" role="separator" />
       <MenuItem
-        theme={theme}
+        onClick={() => setSettingsView('sound')}
+        title="Sound Settings"
+        icon={alarmVolume > 0 ? <Volume2 size={18} /> : <VolumeX size={18} />}
+      />
+      <MenuItem
+        onClick={() => setSettingsView('breakReminders')}
+        title="Break Reminders"
+        active={!!breakReminderSettings?.enabled}
+        icon={breakReminderSettings?.enabled ? <BellRing size={18} /> : <Bell size={18} />}
+      />
+      <MenuItem onClick={() => setSettingsView('data')} title="Data & Backup" icon={<Settings size={18} />} />
+      <MenuItem
         onClick={() => toggleFullscreen()}
         title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-      >
-        {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-      </MenuItem>
-
-      <MenuItem theme={theme} onClick={() => setSettingsView('data')} title="Data & Backup">
-        <Settings size={18} />
-      </MenuItem>
-
-      <button
-        onClick={() => setSettingsView('breakReminders')}
-        style={{
-          ...menuItemStyle(theme),
-          background: breakReminderSettings?.enabled ? `${theme.accent}20` : 'rgba(255,255,255,0.05)',
-          color: breakReminderSettings?.enabled ? theme.accent : theme.text,
-          position: 'relative',
-        }}
-        onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-        onMouseLeave={(e) => e.target.style.background = breakReminderSettings?.enabled ? `${theme.accent}20` : 'rgba(255,255,255,0.05)'}
-        title="Break Reminders"
-        aria-label="Break Reminders"
-      >
-        {breakReminderSettings?.enabled ? <BellRing size={18} /> : <Bell size={18} />}
-      </button>
+        icon={isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+        chevron={false}
+      />
     </>
   );
 };

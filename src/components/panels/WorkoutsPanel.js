@@ -7,7 +7,6 @@ import RoutineBrowser from './RoutineBrowser';
  * Main interface for browsing and starting routine templates
  */
 const RoutinesPanel = ({
-  theme,
   savedSequences,
   savedTimers = [],
   onStartRoutine,
@@ -19,9 +18,8 @@ const RoutinesPanel = ({
   onCreateNewRoutine
 }) => {
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto' }}>
+    <div className="ff-routines-panel">
       <RoutineBrowser
-        theme={theme}
         savedSequences={savedSequences || []}
         savedTimers={savedTimers || []}
         onStartRoutine={onStartRoutine}

@@ -86,16 +86,16 @@ export default function useProgressTracking(persistence) {
 
       // Time of day suggestion
       if (morningCompletions > afternoonCompletions && morningCompletions > eveningCompletions) {
-          suggestions.push({ icon: '🌅', text: `You're ${Math.round((morningCompletions / history.length) * 100)}% more productive in the morning` });
+          suggestions.push({ kind: 'morning', text: `You're ${Math.round((morningCompletions / history.length) * 100)}% more productive in the morning` });
       } else if (eveningCompletions > morningCompletions && eveningCompletions > afternoonCompletions) {
-          suggestions.push({ icon: '🌙', text: `You focus best in the evening (${Math.round((eveningCompletions / history.length) * 100)}% of completions)` });
+          suggestions.push({ kind: 'evening', text: `You focus best in the evening (${Math.round((eveningCompletions / history.length) * 100)}% of completions)` });
       }
 
       // Average session length
       const avgSeconds = history.reduce((sum, h) => sum + (h.totalSeconds || 0), 0) / history.length;
       const avgMins = Math.round(avgSeconds / 60);
       if (avgMins > 0) {
-          suggestions.push({ icon: '⏱️', text: `Your average session is ${avgMins} minutes` });
+          suggestions.push({ kind: 'duration', text: `Your average session is ${avgMins} minutes` });
       }
 
       // Day of week pattern
@@ -107,12 +107,12 @@ export default function useProgressTracking(persistence) {
       const bestDay = Object.entries(dayCompletions).sort((a, b) => b[1] - a[1])[0];
       if (bestDay) {
           const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-          suggestions.push({ icon: '📅', text: `${dayNames[bestDay[0]]} is your most productive day` });
+          suggestions.push({ kind: 'day', text: `${dayNames[bestDay[0]]} is your most productive day` });
       }
 
       // Motivational based on streak
       if (currentStreak >= 3) {
-          suggestions.push({ icon: '🔥', text: `Keep it up! ${currentStreak} day streak is impressive` });
+          suggestions.push({ kind: 'streak', text: `Keep it up! ${currentStreak} day streak is impressive` });
       }
 
       return suggestions.slice(0, 3); // Max 3 suggestions
