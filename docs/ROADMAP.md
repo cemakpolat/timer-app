@@ -75,7 +75,7 @@ Finished when a group can complete a session in background tabs without wrong ti
 
 Finished when the repository holds only code that is used, and deployments are much smaller than today's 292 MB.
 
-- [ ] **2.1 Delete unused source files.** 34 of 128 files (about 4,500 lines) are not loaded by the app, including older copies of the timer panels. Keep `setupTests.js`, which the tests need.
+- [x] **2.1 Delete unused source files.** 34 of 128 files (about 4,500 lines) are not loaded by the app, including older copies of the timer panels. Keep `setupTests.js`, which the tests need.
   - Done when the files and the tests that only cover them are gone, and the build and remaining tests pass.
 - [ ] **2.2 Remove the unused `threejs` package.**
   - Done when the app builds without it.
