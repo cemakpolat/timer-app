@@ -212,62 +212,33 @@ Firebase Project (timerapp-2997d)
 
 ### Rules Overview
 
-Firebase Realtime Database uses rules to control access:
+The source of truth is [`infrastructure/database-rules.json`](../infrastructure/database-rules.json)
+(roadmap tasks 1.12–1.14). Summary:
 
-```
-{
-  "rules": {
-    ".read": false,
-    ".write": false,
-    
-    // User profiles
-    "users": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$uid": {
-        ".read": "auth != null",
-        ".write": "$uid === auth.uid"
-      }
-    },
-    
-    // Timer history (user-specific)
-    "timerHistory": {
-      "$uid": {
-        ".read": "$uid === auth.uid",
-        ".write": "$uid === auth.uid"
-      }
-    },
-    
-    // Focus rooms (shared)
-    "focusRooms": {
-      "$roomId": {
-        ".read": "auth != null",
-        ".write": "root.child('focusRooms').child($roomId).child('ownerId').val() === auth.uid"
-      }
-    },
-    
-    // Presence (read-accessible)
-    "presence": {
-      ".read": "auth != null",
-      "$uid": {
-        ".write": "$uid === auth.uid"
-      }
-    }
-  }
-}
-```
+| Path | Read | Write |
+|------|------|-------|
+| `users/$uid` | signed-in users | own uid only (validated fields) |
+| `presence/$uid` | signed-in users | own uid only (`lastSeen` number, not in the future) |
+| `userRooms/$uid` | own uid only | own uid only (room id string) |
+| `focusRooms/$roomId` | signed-in users | create: `createdBy == auth.uid`; delete and every settings/timer field: owner only. `id`, `createdBy`, `createdAt` are immutable; unknown fields are rejected |
+| `focusRooms/$roomId/participants/$uid` | signed-in users | self only (join/leave); shape `{joinedAt, displayName, avatarUrl?}`. Nobody can remove someone else — the Cloud Function does that |
+| `roomMessages/$roomId` | room members only | members add messages under their own `userId`, `text` 1–500 chars, `timestamp` ≤ now+60s; no edits or deletes; the owner may delete the whole chat with the room |
+| `timers/$uid`, `notifications/$uid` | own uid only | own uid only |
+
+Cloud Functions use the Admin SDK and bypass these rules: they remove members who went offline,
+delete empty, completed and ended rooms, and delete their chats (`roomMessages/$roomId`).
 
 ### Key Security Principles
 
 1. **Authentication Required**: `auth != null`
    - All reads/writes require user login
-   - Anonymous users cannot access data
+   - Anonymous sign-in counts as signed in; logged-out clients cannot read
 
 2. **User Isolation**: `$uid === auth.uid`
    - Users can only modify their own data
    - Cannot access other users' private data
 
-3. **Ownership Control**: `child('ownerId').val() === auth.uid`
+3. **Ownership Control**: `child('createdBy').val() === auth.uid`
    - Only owner can modify resource
    - Others can read/participate
 
@@ -277,13 +248,13 @@ Firebase Realtime Database uses rules to control access:
 
 ### Rule Validation
 
-**Test Rules**:
+The rules are tested against the Realtime Database emulator (`rules-tests/database.rules.test.js`,
+owner / member / stranger / logged-out cases). Requires Java 21+:
+
 ```bash
-# In Firebase Console:
-1. Go to Realtime Database → Rules
-2. Click "Rules Playground"
-3. Test read/write operations
-4. See pass/fail results
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21   # brew install openjdk@21
+export PATH=$JAVA_HOME/bin:$PATH
+npm run test:rules
 ```
 
 ## Setup & Configuration
@@ -506,55 +477,39 @@ firebase.database.enableLogging(true);
 
 ## Database Rules & Security
 
-### Current Development Rules
+### Current Rules
 
-For development, the database uses permissive rules that allow unauthenticated read/write access:
+Production rules require sign-in (the app signs in anonymously before reading) and restrict
+writes as described in [Rules Overview](#rules-overview). Deploy them together with the client
+and Cloud Functions, because older clients still read chat from `focusRooms/$roomId/messages`.
 
-```json
-{
-  "rules": {
-    ".read": false,
-    ".write": false,
-    
-    "presence": { ".read": true, ".write": true },
-    "users": { ".read": true, ".write": true },
-    "userRooms": { ".read": true, ".write": true },
-    "focusRooms": { ".read": true, ".write": true },
-    "timers": { ".read": true, ".write": true },
-    "notifications": { ".read": true, ".write": true }
-  }
-}
-```
+### App Check and API key restrictions (abuse protection)
 
-**⚠️ IMPORTANT: These rules are NOT secure for production!**
+The client turns on [Firebase App Check](https://firebase.google.com/docs/app-check) with
+reCAPTCHA v3 when `REACT_APP_RECAPTCHA_SITE_KEY` is set (see `.env.example`). The web API key is
+created by Firebase for the web app and is not managed by Terraform, so it is restricted with
+gcloud.
 
-### Production Rules (To-Do)
+Manual steps for the project owner:
 
-When deploying to production, update rules to require authentication:
+1. Create a reCAPTCHA v3 site key for `timerapp-2997d.web.app`, `timerapp-2997d.firebaseapp.com`
+   and `localhost`.
+2. Firebase console → App Check → Apps → register the web app with the reCAPTCHA v3 provider
+   (paste the secret key).
+3. Set `REACT_APP_RECAPTCHA_SITE_KEY` in the build environment (CI secret) and redeploy hosting.
+4. For local development: App Check → Apps → ⋮ → Manage debug tokens → add a token and put it in
+   `REACT_APP_APPCHECK_DEBUG_TOKEN` in `.env.local` (never in production).
+5. Watch App Check → APIs → Realtime Database metrics until almost all requests are verified,
+   then click **Enforce** for Realtime Database (and Cloud Storage if used).
+6. Restrict the browser API key to the app's domains:
 
-```json
-{
-  "rules": {
-    "presence": {
-      ".read": true,
-      "$userId": {
-        ".write": "auth != null && auth.uid == $userId"
-      }
-    },
-    "focusRooms": {
-      ".read": true,
-      "$roomId": {
-        ".write": "auth != null"
-      }
-    }
-  }
-}
-```
+   ```bash
+   gcloud services api-keys list --project timerapp-2997d   # find the "Browser key (auto created by Firebase)"
+   gcloud services api-keys update KEY_ID --project timerapp-2997d \
+     --allowed-referrers="https://timerapp-2997d.web.app/*,https://timerapp-2997d.firebaseapp.com/*,http://localhost:3000/*,http://localhost/*"
+   ```
 
-Then redeploy:
-```bash
-firebase deploy --only database:rules --project timerapp-2997d
-```
+   Keep the existing API restrictions (the list of Firebase APIs) on the key.
 
 ### Permission Errors & Solutions
 

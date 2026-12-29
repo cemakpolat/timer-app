@@ -12,6 +12,9 @@ const DEFAULT_CONFIG = Object.freeze({
   presenceInactiveThresholdMs: 120000,
   // Grace period before an empty room is deleted (rooms can override via emptyRoomRemovalDelaySec).
   emptyRoomRemovalDelaySec: 120,
+  // Grace period after a room's timer has ended before the room is deleted. Normally the owner's
+  // browser deletes it sooner; this covers owners who closed the tab.
+  endedRoomRemovalDelaySec: 60,
 });
 
 function toMillis(value) {
@@ -87,7 +90,7 @@ function planRoom(roomId, room, { presence = {}, userRooms = {}, now, config = D
     : [];
 
   const deleteRoom = (reason) => {
-    const updates = { [`focusRooms/${roomId}`]: null };
+    const updates = { [`focusRooms/${roomId}`]: null, [`roomMessages/${roomId}`]: null };
     releaseUserRooms(updates, participantIds, roomId, userRooms);
     if (isObject && typeof room.createdBy === 'string') {
       releaseUserRooms(updates, [room.createdBy], roomId, userRooms);
@@ -100,6 +103,14 @@ function planRoom(roomId, room, { presence = {}, userRooms = {}, now, config = D
   // Scheduled rooms are left untouched until activateScheduledRooms makes them active.
   if (room.status === 'scheduled') {
     return { action: 'none', reason: 'scheduled', updates: {}, removedMembers: [] };
+  }
+
+  // Members can no longer end a room themselves (only the owner may write to it), so the server
+  // removes finished rooms.
+  if (isCompletedRoom(room)) return deleteRoom('completed');
+  const endsAt = room.timer && typeof room.timer === 'object' ? room.timer.endsAt : undefined;
+  if (typeof endsAt === 'number' && now - endsAt > cfg.endedRoomRemovalDelaySec * 1000) {
+    return deleteRoom('timer-ended');
   }
 
   const stale = participantIds.filter((uid) => (now - lastSeenOf(presence, uid)) > cfg.staleThresholdMs);
@@ -129,13 +140,15 @@ function planRoom(roomId, room, { presence = {}, userRooms = {}, now, config = D
 }
 
 /**
- * Plans the cleanup of all rooms plus userRooms entries that point at rooms which no longer exist.
+ * Plans the cleanup of all rooms plus userRooms entries and chats (roomMessages) that belong to
+ * rooms which no longer exist.
  * Returns { rooms: [{ roomId, ...planRoom() }], orphanUpdates }.
  *
- * userRooms must be read BEFORE rooms: a mapping is only written after its room exists, so any
- * mapping in that earlier snapshot whose room is missing from the later rooms snapshot is orphaned.
+ * userRooms and roomMessages must be read BEFORE rooms: both are only written while their room
+ * exists, so any entry in those earlier snapshots whose room is missing from the later rooms
+ * snapshot is orphaned.
  */
-function planCleanup({ rooms = {}, presence = {}, userRooms = {}, now, config = DEFAULT_CONFIG }) {
+function planCleanup({ rooms = {}, presence = {}, userRooms = {}, roomMessages = {}, now, config = DEFAULT_CONFIG }) {
   const safeRooms = rooms || {};
   const plans = [];
   for (const [roomId, room] of Object.entries(safeRooms)) {
@@ -147,6 +160,11 @@ function planCleanup({ rooms = {}, presence = {}, userRooms = {}, now, config = 
   for (const [uid, roomId] of Object.entries(userRooms || {})) {
     if (typeof roomId !== 'string' || !Object.prototype.hasOwnProperty.call(safeRooms, roomId)) {
       orphanUpdates[`userRooms/${uid}`] = null;
+    }
+  }
+  for (const roomId of Object.keys(roomMessages || {})) {
+    if (!Object.prototype.hasOwnProperty.call(safeRooms, roomId)) {
+      orphanUpdates[`roomMessages/${roomId}`] = null;
     }
   }
 
@@ -187,11 +205,12 @@ async function readValue(db, path) {
  */
 async function runRoomCleanup(db, { now = Date.now(), config = DEFAULT_CONFIG, retry = (fn) => fn(), log = console } = {}) {
   const userRooms = (await retry(() => readValue(db, 'userRooms'))) || {};
+  const roomMessages = (await retry(() => readValue(db, 'roomMessages'))) || {};
   const rooms = (await retry(() => readValue(db, 'focusRooms'))) || {};
   const presence = (await retry(() => readValue(db, 'presence'))) || {};
 
-  const plan = planCleanup({ rooms, presence, userRooms, now, config });
-  const result = { deleted: [], updated: [], releasedUserRooms: 0, failed: [] };
+  const plan = planCleanup({ rooms, presence, userRooms, roomMessages, now, config });
+  const result = { deleted: [], updated: [], releasedUserRooms: 0, deletedChats: 0, failed: [] };
 
   for (const p of plan.rooms) {
     try {
@@ -206,16 +225,18 @@ async function runRoomCleanup(db, { now = Date.now(), config = DEFAULT_CONFIG, r
     }
   }
 
-  if (Object.keys(plan.orphanUpdates).length > 0) {
+  const orphanKeys = Object.keys(plan.orphanUpdates);
+  if (orphanKeys.length > 0) {
     try {
       await retry(() => db.ref('/').update(plan.orphanUpdates));
-      result.releasedUserRooms += Object.keys(plan.orphanUpdates).length;
+      result.releasedUserRooms += orphanKeys.filter((k) => k.startsWith('userRooms/')).length;
+      result.deletedChats += orphanKeys.filter((k) => k.startsWith('roomMessages/')).length;
     } catch (e) {
-      log.error('Failed to remove orphaned userRooms entries:', e);
+      log.error('Failed to remove orphaned userRooms/roomMessages entries:', e);
     }
   }
 
-  log.log(`Room cleanup: ${Object.keys(rooms).length} rooms, deleted ${result.deleted.length}, updated ${result.updated.length}, released ${result.releasedUserRooms} userRooms entries, failed ${result.failed.length}`);
+  log.log(`Room cleanup: ${Object.keys(rooms).length} rooms, deleted ${result.deleted.length}, updated ${result.updated.length}, released ${result.releasedUserRooms} userRooms entries, deleted ${result.deletedChats} orphaned chats, failed ${result.failed.length}`);
   return result;
 }
 

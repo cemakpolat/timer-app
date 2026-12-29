@@ -22,11 +22,13 @@ const CLEANUP_SCHEDULE = process.env.CLEANUP_SCHEDULE || 'every 15 minutes';
 const STALE_THRESHOLD_MS = parseInt(process.env.STALE_THRESHOLD_MS || '300000', 10); // 5 minutes
 const PRESENCE_INACTIVE_THRESHOLD_MS = parseInt(process.env.PRESENCE_INACTIVE_THRESHOLD_MS || '120000', 10); // 2 minutes
 const EMPTY_ROOM_REMOVAL_DELAY_SEC = parseInt(process.env.EMPTY_ROOM_REMOVAL_DELAY_SEC || '120', 10); // 2 minutes, rooms may override
+const ENDED_ROOM_REMOVAL_DELAY_SEC = parseInt(process.env.ENDED_ROOM_REMOVAL_DELAY_SEC || '60', 10); // after the room timer ended
 
 const ROOM_CLEANUP_CONFIG = {
   staleThresholdMs: STALE_THRESHOLD_MS,
   presenceInactiveThresholdMs: PRESENCE_INACTIVE_THRESHOLD_MS,
   emptyRoomRemovalDelaySec: EMPTY_ROOM_REMOVAL_DELAY_SEC,
+  endedRoomRemovalDelaySec: ENDED_ROOM_REMOVAL_DELAY_SEC,
 };
 
 // User and session management
@@ -40,6 +42,7 @@ console.log(`  CLEANUP_SCHEDULE: ${CLEANUP_SCHEDULE}`);
 console.log(`  STALE_THRESHOLD_MS: ${STALE_THRESHOLD_MS}ms (${(STALE_THRESHOLD_MS / 60000).toFixed(1)} min)`);
 console.log(`  PRESENCE_INACTIVE_THRESHOLD_MS: ${PRESENCE_INACTIVE_THRESHOLD_MS}ms (${(PRESENCE_INACTIVE_THRESHOLD_MS / 60000).toFixed(1)} min)`);
 console.log(`  EMPTY_ROOM_REMOVAL_DELAY_SEC: ${EMPTY_ROOM_REMOVAL_DELAY_SEC}s`);
+console.log(`  ENDED_ROOM_REMOVAL_DELAY_SEC: ${ENDED_ROOM_REMOVAL_DELAY_SEC}s`);
 console.log(`  MAX_SESSION_DURATION_SEC: ${MAX_SESSION_DURATION_SEC}s (${(MAX_SESSION_DURATION_SEC / 3600).toFixed(1)} hours)`);
 console.log(`  USER_CLEANUP_AGE_MS: ${USER_CLEANUP_AGE_MS}ms (${(USER_CLEANUP_AGE_MS / 3600000).toFixed(1)} hours)`);
 console.log(`  USER_CLEANUP_SCHEDULE: ${USER_CLEANUP_SCHEDULE}`);
@@ -106,11 +109,14 @@ exports.activateScheduledRooms = onSchedule(CLEANUP_SCHEDULE, async () => {
  * For every room:
  * - Dead rooms (no valid createdAt, name or createdBy, e.g. a lone `completed` flag) are deleted.
  * - Scheduled rooms are left alone until activateScheduledRooms activates them.
+ * - Completed rooms, and rooms whose timer ended more than ENDED_ROOM_REMOVAL_DELAY_SEC ago, are
+ *   deleted (members cannot write to a room, so they cannot end it themselves).
+ * - Deleting a room also deletes its chat (roomMessages/<roomId>).
  * - Members whose presence is older than STALE_THRESHOLD_MS are removed, and their userRooms
  *   entry is cleared if it points to that room. If the owner is removed, ownerDisconnected is set.
  * - Rooms left empty for longer than their grace period, or whose remaining members were all
  *   inactive for PRESENCE_INACTIVE_THRESHOLD_MS, are deleted together with their members' userRooms.
- * - userRooms entries pointing at rooms that no longer exist are cleared.
+ * - userRooms entries and roomMessages chats belonging to rooms that no longer exist are cleared.
  */
 exports.scheduledRoomCleanup = onSchedule(CLEANUP_SCHEDULE, async () => {
   console.log(`Starting scheduled room cleanup on schedule: ${CLEANUP_SCHEDULE}`);

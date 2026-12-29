@@ -142,7 +142,7 @@ describe('FirebaseService rooms', () => {
     onTimer.mockClear();
 
     fakeDb.__setServer('focusRooms/r1/timer', { startedAt: 1, endsAt: 2, duration: 1 });
-    fakeDb.__setServer('focusRooms/r1/messages/m1', { id: 'm1', text: 'hi', timestamp: 1 });
+    fakeDb.__setServer('roomMessages/r1/m1', { id: 'm1', text: 'hi', timestamp: 1 });
     fakeDb.__setServer('focusRooms/r1/name', 'Renamed');
 
     expect(onRoom).not.toHaveBeenCalled();
@@ -173,19 +173,82 @@ describe('FirebaseService rooms', () => {
   it('does not recreate a deleted room when writing to it (1.7)', async () => {
     const service = await createService();
 
-    await expect(service.markRoomCompletedIfExists('gone')).resolves.toBe(false);
     await expect(service.sendMessage('gone', 'me', 'hello')).rejects.toThrow('Room not found');
     await expect(service.updateRoomSettings('gone', { name: 'x' })).rejects.toThrow('Room not found');
 
     expect(fakeDb.__getServer('focusRooms/gone')).toBeNull();
+    expect(fakeDb.__getServer('roomMessages/gone')).toBeNull();
   });
 
-  it('marks an existing room completed', async () => {
-    fakeDb.__setServer('focusRooms/r1', realRoom({ timer: { startedAt: 1, endsAt: 2 } }));
+  it('only lets the owner start the timer or change settings (1.12)', async () => {
+    fakeDb.__setServer('focusRooms/r1', realRoom({ createdBy: 'owner' }));
     const service = await createService();
-    await expect(service.markRoomCompletedIfExists('r1')).resolves.toBe(true);
-    expect(fakeDb.__getServer('focusRooms/r1')).toMatchObject({ name: 'Room', completed: true });
-    expect(fakeDb.__getServer('focusRooms/r1/timer')).toBeNull();
+    const before = fakeDb.__state.writes.length;
+    await expect(service.startRoomTimer('r1', 60)).rejects.toThrow('Only the room owner');
+    await expect(service.updateRoomSettings('r1', { name: 'x' })).rejects.toThrow('Only the room owner');
+    expect(fakeDb.__state.writes.length).toBe(before);
+  });
+
+  it('members never end a room; the owner removes it with its chat and only its own userRooms entry (1.12)', async () => {
+    const t = Date.now();
+    const timer = { startedAt: t - 120000, endsAt: t - 60000, duration: 60 };
+    fakeDb.__setServer('focusRooms/r1', realRoom({
+      createdBy: 'owner', timer, participants: { me: { joinedAt: 1, displayName: 'Me' } },
+    }));
+    const member = await createService();
+    jest.useFakeTimers();
+    await member.leaveFocusRoom('r1', 'me');
+    jest.advanceTimersByTime(10 * 60 * 1000);
+    jest.useRealTimers();
+    await flush();
+    expect(fakeDb.__state.writes.filter((w) => w.path.startsWith('focusRooms/r1') && w.path !== 'focusRooms/r1/participants/me')).toEqual([]);
+    expect(fakeDb.__getServer('focusRooms/r1')).toMatchObject({ name: 'Room', timer });
+
+    fakeDb.__reset();
+    fakeDb.__setServer('focusRooms/r1', realRoom({ createdBy: 'me', participants: { me: { joinedAt: 1, displayName: 'Me' } } }));
+    fakeDb.__setServer('roomMessages/r1/m1', { id: 'm1', userId: 'me', text: 'hi', timestamp: 1 });
+    fakeDb.__setServer('userRooms/me', 'r1');
+    fakeDb.__setServer('userRooms/other', 'r1');
+    const owner = await createService();
+    await owner.deleteFocusRoom('r1', 'me');
+    expect(fakeDb.__getServer('focusRooms/r1')).toBeNull();
+    expect(fakeDb.__getServer('roomMessages/r1')).toBeNull();
+    expect(fakeDb.__getServer('userRooms/me')).toBeNull();
+    expect(fakeDb.__getServer('userRooms/other')).toBe('r1');
+  });
+
+  it('keeps chat in roomMessages and validates message length (1.13, 1.14)', async () => {
+    fakeDb.__setServer('focusRooms/r1', realRoom({ maxParticipants: 5 }));
+    const service = await createService();
+    await service.joinFocusRoom('r1', 'me', { displayName: 'Me' });
+    const onMessages = jest.fn();
+    service.subscribeToMessages('r1', onMessages);
+
+    await service.sendMessage('r1', 'me', '  hello  ');
+    const stored = Object.values(fakeDb.__getServer('roomMessages/r1'));
+    expect(stored).toEqual([expect.objectContaining({ userId: 'me', text: 'hello' })]);
+    expect(fakeDb.__getServer('focusRooms/r1/messages')).toBeNull();
+    expect(onMessages).toHaveBeenLastCalledWith([expect.objectContaining({ text: 'hello' })]);
+
+    await expect(service.sendMessage('r1', 'me', 'x'.repeat(501))).rejects.toThrow('too long');
+    await expect(service.sendMessage('r1', 'me', '   ')).rejects.toThrow('empty');
+    expect(Object.keys(fakeDb.__getServer('roomMessages/r1'))).toHaveLength(1);
+
+    // Chat is detached before membership (and read access) is removed
+    const realUpdate = service.firebase.update;
+    let chatListenersDuringLeave = null;
+    service.firebase.update = async (r, obj) => {
+      if (Object.keys(obj).some((k) => k.endsWith('participants/me'))) {
+        chatListenersDuringLeave = fakeDb.__state.listeners.filter((l) => l.path === 'roomMessages/r1').length;
+      }
+      return realUpdate(r, obj);
+    };
+    try {
+      await service.leaveFocusRoom('r1', 'me');
+    } finally {
+      service.firebase.update = realUpdate;
+    }
+    expect(chatListenersDuringLeave).toBe(0);
   });
 
   it('never removes other members from the creator client (1.10)', async () => {

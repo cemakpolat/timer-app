@@ -436,6 +436,11 @@ const useFocusRoom = () => {
 
     try {
       const service = RealtimeServiceFactory.getService();
+      // Only the owner controls the room timer (also enforced by the database rules)
+      if (currentRoom.createdBy !== service.currentUserId) {
+        setError('Only the room owner can start the timer');
+        return;
+      }
       await service.startRoomTimer(currentRoom.id, duration, timerType, timerData);
       setError(null);
     } catch (err) {

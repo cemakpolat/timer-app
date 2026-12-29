@@ -111,4 +111,22 @@ describe('useFocusRoom composite steps (1.11)', () => {
     expect(service.updateRoomSettings).not.toHaveBeenCalled();
     clients.forEach((c) => c.unmount());
   });
+  it('only lets the owner start the room timer (1.12)', async () => {
+    const idle = { ...room, timer: null };
+    service.joinFocusRoom.mockImplementation(async () => ({ ...idle }));
+    service.subscribeToFocusRoom.mockImplementation((id, cb) => { cb({ ...idle }); return () => {}; });
+    const { result: memberHook, unmount: unmountMember } = renderHook(() => useFocusRoom());
+    await act(async () => { await memberHook.current.joinRoom('r1', { displayName: 'x' }); });
+    await act(async () => { await memberHook.current.startTimer(60); });
+    expect(service.startRoomTimer).not.toHaveBeenCalled();
+    expect(memberHook.current.error).toMatch(/only the room owner/i);
+    unmountMember();
+
+    service.currentUserId = 'owner';
+    const { result: ownerHook, unmount: unmountOwner } = renderHook(() => useFocusRoom());
+    await act(async () => { await ownerHook.current.joinRoom('r1', { displayName: 'o' }); });
+    await act(async () => { await ownerHook.current.startTimer(60); });
+    expect(service.startRoomTimer).toHaveBeenCalledWith('r1', 60, 'timer', null);
+    unmountOwner();
+  });
 });
