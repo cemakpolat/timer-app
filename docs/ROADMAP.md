@@ -138,6 +138,7 @@ Finished when usage data shows what people do and whether they return.
   - Done when a guest gets from link to running timer in two taps on a phone.
 - [ ] **4.5 Fix the domain and link preview.** `focusandfit.com` doesn't resolve, and `og-image.png` is missing.
   - Done when a shared link shows the right title and image.
+  - Status: `og-image.png` (1200×630) and app icons added. Still needs the domain decision, then an absolute `og:image` URL.
 - [ ] **4.6 Publish a short privacy notice.**
   - Done when it explains the anonymous ID, chat, analytics and how long data is kept.
 - [ ] **4.7 Try it with 5 to 10 real groups,** both focus and workout.
