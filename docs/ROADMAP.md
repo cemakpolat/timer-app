@@ -119,7 +119,7 @@ Finished when timer, rooms and media can each be changed and tested separately.
   - Done when each has one source.
 - [x] **3.6 Reduce presence traffic.** Every client downloads the full presence list every 30 seconds.
   - Done when clients read a single count maintained by the server.
-- [ ] **3.7 Add an end-to-end test for the main flow.**
+- [x] **3.7 Add an end-to-end test for the main flow.**
   - Done when CI tests create, join, start, finish and leave with two browsers.
 - [ ] **3.8 Check accessibility.**
   - Done when the main flow works with keyboard and screen reader, and reduced motion is respected.

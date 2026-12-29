@@ -50,6 +50,15 @@ class FirebaseService extends IRealtimeService {
       this.db = getDatabase(app);
       this.auth = getAuth(app);
 
+      if (config && config.emulators) {
+        const { connectDatabaseEmulator } = await import('firebase/database');
+        const { connectAuthEmulator } = await import('firebase/auth');
+        const [dbHost, dbPort] = config.emulators.database.split(':');
+        connectDatabaseEmulator(this.db, dbHost, parseInt(dbPort, 10));
+        connectAuthEmulator(this.auth, `http://${config.emulators.auth}`, { disableWarnings: true });
+        logger.info('Using Firebase emulators', config.emulators);
+      }
+
   // Store Firebase methods for later use
   this.firebase = { ref, set, get, onValue, remove, serverTimestamp, runTransaction, update, onDisconnect };
   // store config (e.g., roomRemovalDelaySec)

@@ -9,13 +9,14 @@ Two GitHub Actions workflows live in `.github/workflows/`:
 
 | Event | What runs |
 |-------|-----------|
-| Pull request to `main` or `develop` | `test`, `infrastructure` (plan only), `build` |
+| Pull request to `main` or `develop` | `test`, `e2e`, `infrastructure` (plan only), `build` |
 | Push to `main` | all jobs, including `terraform apply` and the Firebase deploy |
 
 ## Jobs in `deploy.yml`
 
 ```
-test ──► infrastructure ──► build ──► deploy (push to main only)
+test ─┬─► infrastructure ──► build ──► deploy (push to main only)
+e2e  ─┘
 ```
 
 1. **test** (gates everything else)
@@ -23,6 +24,11 @@ test ──► infrastructure ──► build ──► deploy (push to main onl
    - lint: `npm run lint` (`eslint src --max-warnings=0`)
    - unit tests: `npm test` (Vitest, single run)
    - Cloud Functions tests: `npm ci --prefix functions && npm test --prefix functions`
+1. **e2e** (also gates everything else, runs in parallel with `test`)
+   - Java 21 for the Firebase emulators, `npx playwright install --with-deps chromium`
+   - `npm run test:e2e`: Playwright against a production build served by `vite preview`,
+     wired to the Realtime Database and Auth emulators (project `demo-timerapp`, real rules)
+   - uploads the Playwright report and traces as an artifact when it fails
 2. **infrastructure**
    - Signs in to Google Cloud with Workload Identity Federation as
      `github-actions@timerapp-2997d.iam.gserviceaccount.com`
@@ -87,6 +93,8 @@ For Terraform, see [INFRASTRUCTURE.md](INFRASTRUCTURE.md).
 
 - **Lint or tests fail:** run `npm run lint`, `CI=true npm test` and
   `npm test --prefix functions` locally.
+- **e2e fails:** download the `playwright-report` artifact and open a trace with
+  `npx playwright show-trace test-results/<test>/trace.zip`, or run `npm run test:e2e` locally.
 - **`terraform init` fails:** the state bucket must exist and CI needs
   `roles/storage.objectAdmin` on it (see the bootstrap in
   [infrastructure/README.md](../infrastructure/README.md#remote-state)).

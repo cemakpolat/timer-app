@@ -65,9 +65,9 @@ const RoomExpirationModal = ({
 
   return (
     <div style={styles.overlay}>
-      <div style={styles.modal}>
+      <div style={styles.modal} role="dialog" aria-modal="true" aria-labelledby="room-expiration-title">
         <div style={styles.header}>
-          <h2 style={styles.title}>⏱️ Timer Expired</h2>
+          <h2 id="room-expiration-title" style={styles.title}>⏱️ Timer Expired</h2>
           <p style={styles.subtitle}>Room will auto-close in {minutesLeft}:{secondsLeftInMin.toString().padStart(2, '0')}</p>
         </div>
 

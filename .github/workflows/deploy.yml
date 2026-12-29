@@ -52,9 +52,49 @@ jobs:
             echo "No test script in functions/package.json — skipping"
           fi
 
+  # STAGE 0b: End-to-end test of the main room flow (two browsers, Firebase emulators)
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java (Firebase emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end Tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   # STAGE 1: Deploy Infrastructure (Firebase + Functions)
   infrastructure:
-    needs: test
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
@@ -249,7 +289,7 @@ jobs:
 
   # STAGE 2: Build React App with Firebase Credentials
   build:
-    needs: [test, infrastructure]
+    needs: [test, e2e, infrastructure]
     runs-on: ubuntu-latest
     
     steps:
@@ -374,7 +414,7 @@ jobs:
 
   # STAGE 3: Deploy to Firebase Hosting
   deploy:
-    needs: [test, build]
+    needs: [test, e2e, build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:

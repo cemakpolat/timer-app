@@ -347,6 +347,9 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
     >
       <div
         className="create-room-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-room-title"
         style={{
           background: theme.card,
           position: 'relative',
@@ -364,7 +367,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
       >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Create Focus Room</h2>
+          <h2 id="create-room-title" style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Create Focus Room</h2>
           <button
             onClick={onClose}
             style={{
