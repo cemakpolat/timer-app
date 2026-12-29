@@ -1,19 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { RotateCcw, Clock, Zap, X, ChevronRight, Users, ListChecks } from 'lucide-react';
 import './styles/global.css';
 import { ModalProvider } from './context/ModalContext';
 import { ToastProvider } from './context/ToastContext';
 import usePresence from './hooks/usePresence';
 import useFocusRoom from './hooks/useFocusRoom';
-import useBackgroundImages from './hooks/useBackgroundImages';
-import useSlideSets from './hooks/useSlideSets';
-import useBackgroundVideos from './hooks/useBackgroundVideos';
 import useBreakReminders from './hooks/useBreakReminders';
-import useMusicLibrary from './hooks/useMusicLibrary';
-import useMusicPlayerState from './hooks/useMusicPlayerState';
 import useRealtimeServiceReady from './hooks/useRealtimeServiceReady';
 import useThemeManager from './hooks/useThemeManager';
-import useBackgroundTransitionLayers from './hooks/useBackgroundTransitionLayers';
 import useCompletionTracking from './hooks/useCompletionTracking';
 import useAppDataManagement from './hooks/useAppDataManagement';
 import usePersistentAppState from './hooks/usePersistentAppState';
@@ -32,10 +26,8 @@ import EditTimerModal from './components/EditTimerModal';
 import { formatDate } from './utils/formatters';
 import { AMBIENT_SOUNDS, THEMES as IMPORTED_THEMES } from './utils/constants';
 import { getWeatherEffectLabel } from './utils/weatherEffects';
-import { useSound } from './hooks/useSound';
 import useSettings from './hooks/useSettings';
 import WeatherEffect from './components/WeatherEffect';
-import { DEFAULT_SLIDE_TRANSITION, normalizeSlideTransition } from './utils/slideTransitions';
 import { getContrastColor, getTextOpacity, inputStyle } from './utils/colorContrast';
 import { SCENES } from './features/timer/scenes';
 import { formatTime } from './features/timer/formatTime';
@@ -50,203 +42,7 @@ import { DeleteTimerModal, ShareLinkModal } from './features/timer/TimerModals';
 import useRoomsController from './features/rooms/useRoomsController';
 import FocusRoomsSection from './features/rooms/FocusRoomsSection';
 import RoomTemplateSelectorModal from './features/rooms/RoomTemplateSelectorModal';
-
-const REDUCED_MOTION_PROFILE = {
-  key: 'reduced-fade',
-  durationMs: 420,
-  easing: 'ease-out',
-  incomingHiddenTransform: 'none',
-  outgoingHiddenTransform: 'none',
-  incomingHiddenFilter: 'none',
-  outgoingHiddenFilter: 'none',
-  incomingHiddenClipPath: 'inset(0% round 0px)',
-  outgoingHiddenClipPath: 'inset(0% round 0px)',
-  visibleTransform: 'none',
-  visibleFilter: 'none',
-  visibleClipPath: 'inset(0% round 0px)',
-};
-
-const SLIDE_TRANSITION_PROFILES = {
-  fade: {
-    key: 'fade',
-    durationMs: 1600,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  dissolve: {
-    key: 'dissolve',
-    durationMs: 2200,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'dip-neutral': {
-    key: 'dip-neutral',
-    durationMs: 1900,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'brightness(0.9) contrast(0.95)',
-    outgoingHiddenFilter: 'brightness(0.9) contrast(0.95)',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'luma-fade': {
-    key: 'luma-fade',
-    durationMs: 2000,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'brightness(0.95)',
-    outgoingHiddenFilter: 'brightness(0.95)',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'blur-blend': {
-    key: 'blur-blend',
-    durationMs: 1900,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'blur(6px)',
-    outgoingHiddenFilter: 'blur(4px)',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'zoom-in-soft': {
-    key: 'zoom-in-soft',
-    durationMs: 1700,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1.04)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'zoom-out-soft': {
-    key: 'zoom-out-soft',
-    durationMs: 1700,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(0.96)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'drift-up-soft': {
-    key: 'drift-up-soft',
-    durationMs: 1650,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 18px, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, -10px, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'drift-side-soft': {
-    key: 'drift-side-soft',
-    durationMs: 1650,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(18px, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(-10px, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'contrast-soft': {
-    key: 'contrast-soft',
-    durationMs: 1700,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'contrast(0.82) saturate(0.82)',
-    outgoingHiddenFilter: 'contrast(0.88) saturate(0.88)',
-    incomingHiddenClipPath: 'inset(0% round 0px)',
-    outgoingHiddenClipPath: 'inset(0% round 0px)',
-  },
-  'mask-soft': {
-    key: 'mask-soft',
-    durationMs: 2200,
-    easing: 'ease-out',
-    incomingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    outgoingHiddenTransform: 'translate3d(0, 0, 0) scale(1)',
-    incomingHiddenFilter: 'none',
-    outgoingHiddenFilter: 'none',
-    incomingHiddenClipPath: 'inset(16% round 28px)',
-    outgoingHiddenClipPath: 'inset(8% round 18px)',
-  },
-};
-
-const withVisibleState = (profile) => ({
-  ...profile,
-  visibleTransform: 'translate3d(0, 0, 0) scale(1)',
-  visibleFilter: 'none',
-  visibleClipPath: 'inset(0% round 0px)',
-});
-
-const getSlideTransitionProfile = (transition, prefersReducedMotion, currentLayerType = 'none', incomingLayerType = 'none') => {
-  if (prefersReducedMotion) {
-    return REDUCED_MOTION_PROFILE;
-  }
-
-  const normalized = normalizeSlideTransition(transition);
-  if (normalized === 'adaptive-soft') {
-    if (currentLayerType === 'image' && incomingLayerType === 'video') {
-      return withVisibleState(SLIDE_TRANSITION_PROFILES['dip-neutral']);
-    }
-
-    if (currentLayerType === 'video' && incomingLayerType === 'image') {
-      return withVisibleState(SLIDE_TRANSITION_PROFILES['luma-fade']);
-    }
-
-    if (currentLayerType === 'video' && incomingLayerType === 'video') {
-      return withVisibleState(SLIDE_TRANSITION_PROFILES.fade);
-    }
-
-    return withVisibleState(SLIDE_TRANSITION_PROFILES.dissolve);
-  }
-
-  return withVisibleState(SLIDE_TRANSITION_PROFILES[normalized] || SLIDE_TRANSITION_PROFILES[DEFAULT_SLIDE_TRANSITION]);
-};
-
-const getBackgroundLayerTransitionStyle = ({ layerVisible, isIncoming, profile, noTransition = false }) => {
-  // noTransition suppresses CSS animation for the atomic slot-swap at the end
-  // of a crossfade so the current-layer div doesn't re-animate 0→1.
-  const transition = noTransition ? 'none' : [
-    `opacity ${profile.durationMs}ms ${profile.easing}`,
-    `transform ${profile.durationMs}ms ${profile.easing}`,
-    `filter ${profile.durationMs}ms ${profile.easing}`,
-    `clip-path ${profile.durationMs}ms ${profile.easing}`,
-  ].join(', ');
-
-  return {
-    opacity: layerVisible ? 1 : 0,
-    transform: layerVisible
-      ? profile.visibleTransform
-      : (isIncoming ? profile.incomingHiddenTransform : profile.outgoingHiddenTransform),
-    filter: layerVisible
-      ? profile.visibleFilter
-      : (isIncoming ? profile.incomingHiddenFilter : profile.outgoingHiddenFilter),
-    clipPath: layerVisible
-      ? profile.visibleClipPath
-      : (isIncoming ? profile.incomingHiddenClipPath : profile.outgoingHiddenClipPath),
-    transition,
-    willChange: 'opacity, transform, filter, clip-path',
-  };
-};
+import useMediaController from './features/media/useMediaController';
 
 // Lazy-loaded components
 const AchievementsPanel = lazy(() => import('./components/panels/AchievementsPanel'));
@@ -272,8 +68,6 @@ const defaultSavedTimers = [
 export default function TimerApp() {
   // Track realtime service readiness and music footer visibility via shared hooks.
   const serviceReady = useRealtimeServiceReady();
-  const { currentLabel: currentMusicLabel } = useMusicPlayerState();
-  const isMusicFooterVisible = Boolean(currentMusicLabel);
 
   // Use real presence hook (only when service is ready)
   const { activeUsers: realActiveUsers } = usePresence({
@@ -466,6 +260,32 @@ export default function TimerApp() {
     weatherEffectFavorites,
   });
 
+  const media = useMediaController({
+    alarmSoundType,
+    alarmVolume,
+    ambientSoundType,
+    ambientVolume,
+    getCustomMusicUrl,
+  });
+  const {
+    isMusicFooterVisible,
+    musicLibrary,
+    background,
+    playAlarm,
+    startAmbient,
+    stopAmbient,
+    ambientAudioRef,
+    getSoundFile,
+  } = media;
+  const {
+    videoLoopFade,
+    setVideoLoopFade,
+    videoAudioEnabled,
+    setVideoAudioEnabled,
+    currentBackgroundLayer,
+    incomingBackgroundLayer,
+    renderBackgroundLayer,
+  } = background;
   const {
     addLocalMusicSource,
     addMusicSelection,
@@ -482,9 +302,8 @@ export default function TimerApp() {
     reorderMusicSelection,
     resolveMusicSelectionUrl,
     supportsLocalFolders: supportsLocalMusicFolders,
-  } = useMusicLibrary();
+  } = musicLibrary;
 
-  // Use background images hook
   const {
     selectedBackgroundId,
     setSelectedBackgroundId,
@@ -498,9 +317,8 @@ export default function TimerApp() {
     addRemoteBackgroundImageSource,
     deleteRemoteBackgroundImageSource,
     refreshRemoteBackgroundImages,
-  } = useBackgroundImages();
+  } = background.images;
 
-  // Slide set / slideshow
   const {
     slideSets,
     activeSlideSetId,
@@ -514,10 +332,8 @@ export default function TimerApp() {
     removeImageFromSet,
     removeMediaItemFromSet,
     setActiveSlideSetId,
-    getActiveSlideSet,
-  } = useSlideSets();
+  } = background.slides;
 
-  // Background videos
   const {
     selectedVideoId,
     setSelectedVideoId,
@@ -531,412 +347,10 @@ export default function TimerApp() {
     addRemoteBackgroundVideoSource,
     deleteRemoteBackgroundVideoSource,
     refreshRemoteBackgroundVideos,
-  } = useBackgroundVideos();
-
-  // Resolve video URL whenever selectedVideoId changes
-  const [videoBackgroundUrl, setVideoBackgroundUrl] = useState(null);
-  const [videoBackgroundAssetId, setVideoBackgroundAssetId] = useState(null);
-  const [videoAudioEnabled, setVideoAudioEnabled] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('timer-app-video-audio-enabled') || 'false') === true;
-    } catch (_) {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('timer-app-video-audio-enabled', JSON.stringify(videoAudioEnabled));
-    } catch (_) {}
-  }, [videoAudioEnabled]);
-
-  // Loop-fade settings for background videos (persisted to localStorage).
-  // enabled: whether the loop-point fade is active.
-  // color:   the color that shows through when the video fades out.
-  // opacity: how deep the fade goes (0 = no fade, 1 = fully transparent → solid color).
-  const [videoLoopFade, setVideoLoopFade] = useState(() => {
-    try {
-      const stored = localStorage.getItem('timer-app-video-loop-fade');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        return {
-          enabled: parsed.enabled !== false,
-          color: typeof parsed.color === 'string' ? parsed.color : '#000000',
-          opacity: typeof parsed.opacity === 'number' ? Math.max(0, Math.min(1, parsed.opacity)) : 0.85,
-          duration: typeof parsed.duration === 'number' ? Math.max(100, Math.min(3000, parsed.duration)) : 800,
-        };
-      }
-    } catch (_) { /* ignore parse errors */ }
-    return { enabled: true, color: '#000000', opacity: 0.85, duration: 800 };
-  });
-  const videoLoopFadeRef = useRef(videoLoopFade);
-  useEffect(() => {
-    videoLoopFadeRef.current = videoLoopFade;
-    try { localStorage.setItem('timer-app-video-loop-fade', JSON.stringify(videoLoopFade)); } catch (_) {}
-  }, [videoLoopFade]);
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!selectedVideoId || selectedVideoId === 'None') {
-      setVideoBackgroundUrl(null);
-      setVideoBackgroundAssetId(null);
-      return undefined;
-    }
-
-    getBackgroundVideoUrl(selectedVideoId)
-      .then((url) => {
-        if (cancelled) {
-          if (url) {
-            releaseBackgroundVideoUrl(selectedVideoId);
-          }
-          return;
-        }
-
-        setVideoBackgroundUrl(url || null);
-        setVideoBackgroundAssetId(url ? selectedVideoId : null);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setVideoBackgroundUrl(null);
-          setVideoBackgroundAssetId(null);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [getBackgroundVideoUrl, releaseBackgroundVideoUrl, selectedVideoId]);
-
-  const ensureBackgroundVideoLoop = useCallback((videoElement, shouldLoop = true, shouldMute = true) => {
-    if (!videoElement) {
-      return;
-    }
-
-    videoElement.loop = shouldLoop;
-    videoElement.defaultMuted = shouldMute;
-    videoElement.muted = shouldMute;
-    videoElement.playsInline = true;
-
-    if (videoElement.ended) {
-      videoElement.currentTime = 0;
-    }
-
-    if (videoElement.paused) {
-      videoElement.play().catch(() => {
-        if (!shouldMute) {
-          // Unmuted autoplay can be blocked; retry muted so the background still plays.
-          videoElement.defaultMuted = true;
-          videoElement.muted = true;
-          videoElement.play().catch(() => {});
-        }
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!selectedVideoId || selectedVideoId === 'None') {
-      return;
-    }
-
-    if (selectedBackgroundId && selectedBackgroundId !== 'None') {
-      setSelectedBackgroundId('None');
-    }
-
-    if (activeSlideSetId) {
-      setActiveSlideSetId(null);
-    }
-  }, [
-    activeSlideSetId,
-    selectedBackgroundId,
-    selectedVideoId,
-    setActiveSlideSetId,
-    setSelectedBackgroundId,
-  ]);
+  } = background.videos;
 
   // Notifications (used by break reminders for browser notifications)
   const { isGranted: notificationsGranted, sendNotification, requestPermission: requestNotificationPermission } = useNotifications();
-
-
-  // Track the current slide index and URL for the active slide set
-  const currentSlideIndexRef = useRef(0);
-  const [slideshowImageUrl, setSlideshowImageUrl] = useState(null);
-  const [slideshowImageAssetId, setSlideshowImageAssetId] = useState(null);
-  const [slideshowVideoUrl, setSlideshowVideoUrl] = useState(null);
-  const [slideshowVideoAssetId, setSlideshowVideoAssetId] = useState(null);
-  const slideshowTimerRef = useRef(null);
-  const activeSlideSetRef = useRef(null);
-  const advanceSlideRef = useRef(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const applyPreference = () => {
-      setPrefersReducedMotion(mediaQuery.matches);
-    };
-
-    applyPreference();
-
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', applyPreference);
-      return () => {
-        mediaQuery.removeEventListener('change', applyPreference);
-      };
-    }
-
-    mediaQuery.addListener(applyPreference);
-    return () => {
-      mediaQuery.removeListener(applyPreference);
-    };
-  }, []);
-
-  // Slideshow effect: advance slides on interval whenever a slide set is active
-  useEffect(() => {
-    const activeSet = getActiveSlideSet();
-    activeSlideSetRef.current = activeSet;
-    let cancelled = false;
-
-    // Clear any running timer first
-    if (slideshowTimerRef.current) {
-      clearTimeout(slideshowTimerRef.current);
-      slideshowTimerRef.current = null;
-    }
-
-    if (!activeSet || activeSet.mediaItems.length === 0) {
-      setSlideshowImageUrl(null);
-      setSlideshowImageAssetId(null);
-      setSlideshowVideoUrl(null);
-      setSlideshowVideoAssetId(null);
-      advanceSlideRef.current = null;
-      return;
-    }
-
-    const showSlide = async (idx) => {
-      const liveSet = activeSlideSetRef.current;
-      if (!liveSet || liveSet.mediaItems.length === 0) {
-        return;
-      }
-
-      const slideIndex = idx % liveSet.mediaItems.length;
-      const mediaItem = liveSet.mediaItems[slideIndex];
-      currentSlideIndexRef.current = slideIndex;
-
-      try {
-        if (mediaItem.type === 'video') {
-          const url = await getBackgroundVideoUrl(mediaItem.assetId);
-
-          if (cancelled) {
-            if (url) {
-              releaseBackgroundVideoUrl(mediaItem.assetId);
-            }
-            return;
-          }
-
-          setSlideshowVideoUrl(url || null);
-          setSlideshowVideoAssetId(url ? mediaItem.assetId : null);
-          setSlideshowImageUrl(null);
-          setSlideshowImageAssetId(null);
-
-          // Video slides advance on ended event, not by interval timer.
-          if (slideshowTimerRef.current) {
-            clearTimeout(slideshowTimerRef.current);
-            slideshowTimerRef.current = null;
-          }
-        } else {
-          const url = await getBackgroundImageUrl(mediaItem.assetId);
-
-          if (cancelled) {
-            if (url) {
-              releaseBackgroundImageUrl(mediaItem.assetId);
-            }
-            return;
-          }
-
-          setSlideshowImageUrl(url || null);
-          setSlideshowImageAssetId(url ? mediaItem.assetId : null);
-          setSlideshowVideoUrl(null);
-          setSlideshowVideoAssetId(null);
-
-          // Image slides still use configured interval.
-          if (slideshowTimerRef.current) {
-            clearTimeout(slideshowTimerRef.current);
-          }
-
-          slideshowTimerRef.current = setTimeout(() => {
-            const nextIndex = (slideIndex + 1) % liveSet.mediaItems.length;
-            showSlide(nextIndex);
-          }, (liveSet.intervalSec || 5) * 1000);
-        }
-      } catch {
-        if (!cancelled) {
-          setSlideshowImageUrl(null);
-          setSlideshowImageAssetId(null);
-          setSlideshowVideoUrl(null);
-          setSlideshowVideoAssetId(null);
-        }
-      }
-    };
-
-    const goToNextSlide = () => {
-      const liveSet = activeSlideSetRef.current;
-      if (!liveSet || liveSet.mediaItems.length === 0) {
-        return;
-      }
-
-      if (slideshowTimerRef.current) {
-        clearTimeout(slideshowTimerRef.current);
-        slideshowTimerRef.current = null;
-      }
-
-      const nextIndex = (currentSlideIndexRef.current + 1) % liveSet.mediaItems.length;
-      showSlide(nextIndex);
-    };
-
-    advanceSlideRef.current = goToNextSlide;
-
-    showSlide(0);
-    currentSlideIndexRef.current = 0;
-
-    return () => {
-      cancelled = true;
-
-      if (slideshowTimerRef.current) {
-        clearTimeout(slideshowTimerRef.current);
-        slideshowTimerRef.current = null;
-      }
-
-      advanceSlideRef.current = null;
-      activeSlideSetRef.current = null;
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    activeSlideSetId,
-    getActiveSlideSet,
-    getBackgroundImageUrl,
-    getBackgroundVideoUrl,
-    releaseBackgroundImageUrl,
-    releaseBackgroundVideoUrl,
-  ]);
-
-  // State to hold the currently loaded background image URL
-  const [backgroundImageUrl, setBackgroundImageUrl] = useState(null);
-  const [backgroundImageAssetId, setBackgroundImageAssetId] = useState(null);
-
-  // Load background image URL when selectedBackgroundId changes
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadBackgroundImage = async () => {
-      if (selectedBackgroundId === 'None' || !selectedBackgroundId) {
-        setBackgroundImageUrl(null);
-        setBackgroundImageAssetId(null);
-      } else {
-        try {
-          const url = await getBackgroundImageUrl(selectedBackgroundId);
-
-          if (cancelled) {
-            if (url) {
-              releaseBackgroundImageUrl(selectedBackgroundId);
-            }
-            return;
-          }
-
-          setBackgroundImageUrl(url);
-          setBackgroundImageAssetId(url ? selectedBackgroundId : null);
-        } catch (error) {
-          console.error('Failed to load background image:', error);
-          if (!cancelled) {
-            setBackgroundImageUrl(null);
-            setBackgroundImageAssetId(null);
-          }
-        }
-      }
-    };
-
-    loadBackgroundImage();
-    return () => {
-      cancelled = true;
-    };
-  }, [getBackgroundImageUrl, releaseBackgroundImageUrl, selectedBackgroundId]);
-
-  const activeSlideTransition = useMemo(() => {
-    if (!activeSlideSetId) {
-      return DEFAULT_SLIDE_TRANSITION;
-    }
-
-    const set = slideSets.find((item) => item.id === activeSlideSetId);
-    return normalizeSlideTransition(set?.transition);
-  }, [activeSlideSetId, slideSets]);
-
-  const activeTransitionTimingProfile = useMemo(() => (
-    getSlideTransitionProfile(activeSlideTransition, prefersReducedMotion)
-  ), [activeSlideTransition, prefersReducedMotion]);
-
-  const {
-    currentBackgroundLayer,
-    incomingBackgroundLayer,
-    setIncomingBackgroundReady,
-    currentBackgroundLayerRef,
-    incomingBackgroundLayerRef,
-  } = useBackgroundTransitionLayers({
-    backgroundImageUrl,
-    backgroundImageAssetId,
-    videoBackgroundUrl,
-    videoBackgroundAssetId,
-    slideshowImageUrl,
-    slideshowImageAssetId,
-    slideshowVideoUrl,
-    slideshowVideoAssetId,
-    releaseBackgroundImageUrl,
-    releaseBackgroundVideoUrl,
-    crossfadeMs: activeTransitionTimingProfile.durationMs,
-  });
-
-  const activeTransitionProfile = useMemo(() => (
-    getSlideTransitionProfile(
-      activeSlideTransition,
-      prefersReducedMotion,
-      currentBackgroundLayer?.type,
-      incomingBackgroundLayer?.type,
-    )
-  ), [
-    activeSlideTransition,
-    currentBackgroundLayer?.type,
-    incomingBackgroundLayer?.type,
-    prefersReducedMotion,
-  ]);
-
-  // Use sound hook
-  const {
-    playAlarm,
-    startAmbient,
-    stopAmbient,
-    ambientAudioRef
-  } = useSound({
-    alarmType: alarmSoundType,
-    alarmVolume,
-    ambientType: ambientSoundType,
-    ambientVolume
-  });
-
-  // Helper function to get sound file from ambient sound type
-  const getSoundFile = useCallback((soundType) => {
-    if (soundType === 'None') return null;
-    
-    // Check if it's a custom music file
-    if (soundType.startsWith('custom_')) {
-      const fileId = soundType.replace('custom_', '');
-      return getCustomMusicUrl(fileId);
-    }
-    
-    // Check built-in ambient sounds
-    const soundConfig = AMBIENT_SOUNDS.find(s => s.name === soundType);
-    console.log('[getSoundFile] Looking for:', soundType, '-> Found:', soundConfig ? soundConfig.file : null, 'in list:', AMBIENT_SOUNDS.map(s => s.name));
-    return soundConfig ? soundConfig.file : null;
-  }, [getCustomMusicUrl]);
 
   // Use real active users from presence hook
   const activeUsers = realActiveUsers;
@@ -1266,166 +680,6 @@ export default function TimerApp() {
   
   const baseBackground = shouldShowScene ? SCENES[activeScene].bg : (previewTheme || theme).bg;
   const activeBackground = baseBackground;
-
-  // Per-video loop-fade state tracked without React re-renders.
-  // Each looping background video fades to transparent briefly at its loop point
-  // so the cut from end→start is invisible rather than a hard jump.
-  const videoLoopStateMap = useRef(new WeakMap());
-  const handleVideoLoopFade = useCallback((e) => {
-    const settings = videoLoopFadeRef.current;
-    if (!settings.enabled) {
-      return;
-    }
-
-    const video = e.currentTarget;
-    if (!video.duration || isNaN(video.duration) || video.duration < 2.0) {
-      return;
-    }
-
-    let state = videoLoopStateMap.current.get(video);
-    if (!state) {
-      state = { isFading: false };
-      videoLoopStateMap.current.set(video, state);
-    }
-
-    const timeLeft = video.duration - video.currentTime;
-    // minOpacity: how transparent the video gets at the loop point.
-    // settings.opacity=1 → fully transparent; settings.opacity=0 → no change.
-    const minOpacity = (1 - settings.opacity).toString();
-
-    if (timeLeft < 0.9 && !state.isFading) {
-      state.isFading = true;
-      video.style.opacity = minOpacity;
-    } else if (video.currentTime < 0.5 && state.isFading) {
-      state.isFading = false;
-      video.style.opacity = '1';
-    }
-  }, []);  // videoLoopFadeRef is a stable ref — no dep needed
-
-  const renderBackgroundLayer = useCallback((layer, key, isIncoming = false) => {
-    if (!layer || layer.type === 'none' || !layer.src) {
-      return null;
-    }
-
-    const transitionStyle = getBackgroundLayerTransitionStyle({
-      layerVisible: Boolean(layer.visible),
-      isIncoming,
-      profile: activeTransitionProfile,
-      noTransition: Boolean(layer.noTransition),
-    });
-
-    const isSlideSetVideoLayer = Boolean(
-      activeSlideSetId
-      && slideshowVideoUrl
-      && layer.type === 'video'
-      && layer.src === slideshowVideoUrl
-    );
-
-    if (layer.type === 'image') {
-      return (
-        <div
-          key={key}
-          className="app-background-layer"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundImage: `url(${layer.src})`,
-            backgroundPosition: 'center',
-            backgroundSize: 'cover',
-            backgroundRepeat: 'no-repeat',
-            ...transitionStyle,
-            zIndex: 0,
-            pointerEvents: 'none',
-          }}
-        />
-      );
-    }
-
-    // Wrap the video in a div so the crossfade transitionStyle (opacity, transform,
-    // filter, clip-path) lives on the wrapper, and the inner video element can
-    // independently manage its own opacity for the smooth loop-point fade — without
-    // the two animation systems fighting over the same CSS property.
-    // The wrapper's backgroundColor shows through when the inner video fades out.
-    const loopFadeSettings = videoLoopFadeRef.current;
-    const shouldMuteVideoLayer = isIncoming || !videoAudioEnabled;
-    const wrapperBg = (!isSlideSetVideoLayer && loopFadeSettings.enabled)
-      ? loopFadeSettings.color
-      : undefined;
-    return (
-      <div
-        key={key}
-        className="app-background-layer"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          overflow: 'hidden',
-          backgroundColor: wrapperBg,
-          ...transitionStyle,
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      >
-        <video
-          autoPlay
-          muted={shouldMuteVideoLayer}
-          defaultMuted={shouldMuteVideoLayer}
-          loop={!isSlideSetVideoLayer}
-          playsInline
-          preload="auto"
-          onLoadedMetadata={(e) => {
-            ensureBackgroundVideoLoop(e.currentTarget, !isSlideSetVideoLayer, shouldMuteVideoLayer);
-          }}
-          onCanPlay={(e) => {
-            ensureBackgroundVideoLoop(e.currentTarget, !isSlideSetVideoLayer, shouldMuteVideoLayer);
-
-            if (
-              isIncoming
-              && incomingBackgroundLayerRef.current
-              && incomingBackgroundLayerRef.current.type === 'video'
-              && incomingBackgroundLayerRef.current.src === layer.src
-            ) {
-              setIncomingBackgroundReady(true);
-            }
-          }}
-          onEnded={() => {
-            if (
-              isSlideSetVideoLayer
-              && layer.visible
-              && currentBackgroundLayerRef.current
-              && currentBackgroundLayerRef.current.type === 'video'
-              && currentBackgroundLayerRef.current.src === layer.src
-            ) {
-              advanceSlideRef.current?.();
-            }
-          }}
-          onTimeUpdate={!isSlideSetVideoLayer ? handleVideoLoopFade : undefined}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            // Separate from the crossfade opacity on the parent div.
-            // handleVideoLoopFade drives this directly via DOM to avoid re-renders.
-            opacity: 1,
-            transition: `opacity ${videoLoopFadeRef.current.duration}ms ease-in-out`,
-          }}
-          src={layer.src}
-        />
-      </div>
-    );
-  }, [
-    activeSlideSetId,
-    currentBackgroundLayerRef,
-    ensureBackgroundVideoLoop,
-    handleVideoLoopFade,
-    incomingBackgroundLayerRef,
-    setIncomingBackgroundReady,
-    slideshowVideoUrl,
-    videoAudioEnabled,
-    activeTransitionProfile,
-  ]);
 
   const normalizedThemeVisibility = Number.isFinite(Number(themeOpacity))
     ? Math.min(1, Math.max(0, Number(themeOpacity)))
