@@ -109,9 +109,9 @@ Finished when timer, rooms and media can each be changed and tested separately.
 
 - [x] **3.1 Move from Create React App to Vite.** The old tooling is abandoned and probably causes many of the app's 6 critical audit issues.
   - Done when build, tests and deployment work on Vite, and `react-scripts` is gone.
-- [ ] **3.2 Extract the timer from `App.js`.** Start here, because Phase 1 will already have given it tests.
+- [x] **3.2 Extract the timer from `App.js`.** Start here, because Phase 1 will already have given it tests.
   - Done when one timer module serves all modes.
-- [ ] **3.3 Extract rooms, then media, then settings.** `App.js` has 4,204 lines and 60 `useState` calls.
+- [x] **3.3 Extract rooms, then media, then settings.** `App.js` has 4,204 lines and 60 `useState` calls.
   - Done when `App.js` only does layout and wiring, in about 300 lines.
 - [ ] **3.4 Split `Header.js`.** It has 3,625 lines.
   - Done when each menu or dialog has its own file.
