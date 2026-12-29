@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pause, Play, RotateCcw, X } from 'lucide-react';
 import { getContrastColor } from '../../utils/colorContrast';
-import { formatTime } from './formatTime';
+import { formatTime } from '../../utils/formatters';
 
 export default function StopwatchPanel({ theme, timer }) {
   const { cancelStopwatch, isRunning, resetStopwatch, time, toggleStopwatch } = timer;

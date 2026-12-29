@@ -1,6 +1,6 @@
 import React, { lazy } from 'react';
 import { AMBIENT_SOUNDS } from '../../utils/constants';
-import { formatTime } from '../timer/formatTime';
+import { formatTime } from '../../utils/formatters';
 
 const FocusRoomsPanel = lazy(() => import('../../components/panels/FocusRoomsPanel'));
 

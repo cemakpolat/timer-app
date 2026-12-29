@@ -30,28 +30,33 @@ export const formatDate = (isoString) => {
 };
 
 /**
- * Format duration for display
- * @param {number} duration - Duration value
- * @param {string} unit - Unit (min or sec)
- * @returns {string} Formatted duration string
+ * Format a duration in seconds as a compact label, e.g. "45s", "5m", "2m 30s".
+ * @param {number} seconds
+ * @returns {string}
  */
-export const formatDuration = (duration, unit = 'min') => {
-  if (unit === 'min') {
-    if (duration < 60) {
-      return `${duration}m`;
-    }
-    const hours = Math.floor(duration / 60);
-    const mins = duration % 60;
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  }
-
-  if (duration < 60) {
-    return `${duration}s`;
-  }
-
-  const mins = Math.floor(duration / 60);
-  const secs = duration % 60;
+export const formatDuration = (seconds) => {
+  if (seconds < 60) return `${seconds}s`;
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
   return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+};
+
+/**
+ * Format a media position/length as M:SS (audio players, track lengths).
+ * Invalid or negative values render as "0:00", or "--:--" with { allowUnknown: true }.
+ * @param {number} value - Seconds
+ * @param {{ allowUnknown?: boolean }} [options]
+ * @returns {string}
+ */
+export const formatMusicTime = (value, options = {}) => {
+  const allowUnknown = options.allowUnknown || false;
+  if (!Number.isFinite(value) || value < 0) {
+    return allowUnknown ? '--:--' : '0:00';
+  }
+
+  const mins = Math.floor(value / 60);
+  const secs = String(Math.floor(value % 60)).padStart(2, '0');
+  return `${mins}:${secs}`;
 };
 
 /**
@@ -77,17 +82,6 @@ export const sanitizeInput = (input) => {
 };
 
 /**
- * Calculate total sequence duration in seconds
- * @param {Array} sequence - Array of timer objects
- * @returns {number} Total seconds
- */
-export const calculateSequenceDuration = (sequence) => {
-  return sequence.reduce((sum, timer) => {
-    return sum + (timer.unit === 'sec' ? timer.duration : timer.duration * 60);
-  }, 0);
-};
-
-/**
  * Get relative time string (e.g., "2 hours ago")
  * @param {string} isoString - ISO date string
  * @returns {string} Relative time string
@@ -106,15 +100,4 @@ export const getRelativeTime = (isoString) => {
   if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
 
   return formatDate(isoString);
-};
-
-/**
- * Truncate text with ellipsis
- * @param {string} text - Text to truncate
- * @param {number} maxLength - Maximum length
- * @returns {string} Truncated text
- */
-export const truncate = (text, maxLength = 50) => {
-  if (!text || text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + '...';
 };

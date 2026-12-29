@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import useCountdownClock from '../../hooks/useCountdownClock';
 import useTimerCompletionFlow, { COMPLETION_DELAY_MS } from '../../hooks/useTimerCompletionFlow';
 import useTimerLogic from '../../hooks/useTimerLogic';
-import { formatTime } from './formatTime';
+import { formatTime } from '../../utils/formatters';
 
 const getStepSeconds = (step) => (
   step?.unit === 'sec' || step?.unit === 'seconds' ? step?.duration || 0 : (step?.duration || 0) * 60

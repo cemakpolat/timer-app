@@ -19,17 +19,6 @@ export const getRepeatModeMeta = (mode) => {
   return { icon: <Repeat2 size={16} />, label: 'Next track', title: 'Mode: Next track' };
 };
 
-export const formatMusicTime = (value, options = {}) => {
-  const allowUnknown = options.allowUnknown || false;
-  if (!Number.isFinite(value) || value < 0) {
-    return allowUnknown ? '--:--' : '0:00';
-  }
-
-  const mins = Math.floor(value / 60);
-  const secs = String(Math.floor(value % 60)).padStart(2, '0');
-  return `${mins}:${secs}`;
-};
-
 export const resolveAudioDuration = (audioElement) => {
   if (!audioElement) {
     return 0;

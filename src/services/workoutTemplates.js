@@ -525,16 +525,6 @@ export const calculateWorkoutDuration = (exercises) => {
 };
 
 /**
- * Format duration in seconds to readable string
- */
-export const formatDuration = (seconds) => {
-  if (seconds < 60) return `${seconds}s`;
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
-};
-
-/**
  * Get exercise count by type
  */
 export const getExerciseStats = (exercises) => {

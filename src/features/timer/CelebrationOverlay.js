@@ -6,7 +6,7 @@ import {
   TimelineTimerVisualization
 } from '../../components/TimerVisualizations';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
-import { formatTime } from './formatTime';
+import { formatTime } from '../../utils/formatters';
 
 // Confetti + "Well Done!" screen shown after a timer, interval or sequence completes.
 export default function CelebrationOverlay({ theme, timer, timerVisualization }) {

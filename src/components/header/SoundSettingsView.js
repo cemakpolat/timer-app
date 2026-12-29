@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { ChevronLeft, VolumeX, Volume2, Upload, Download, Pencil, Trash, Check, SkipBack, SkipForward, Play, Pause, X } from 'lucide-react';
 import { useModal } from '../../context/ModalContext';
 import { CUSTOM_MUSIC_SOURCE, LIBRARY_MUSIC_SOURCE } from '../../utils/musicPlaylist';
-import { formatMusicTime, getNextRepeatMode, stripExtension, truncate } from './headerShared';
+import { getNextRepeatMode, stripExtension, truncate } from './headerShared';
+import { formatMusicTime } from '../../utils/formatters';
 
 const SoundSettingsView = ({
   theme,

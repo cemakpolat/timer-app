@@ -1,22 +1,13 @@
 import React, { useState } from 'react';
 import { Play, Save, ChevronUp, ChevronDown, ChevronRight, X } from 'lucide-react';
-import { WORKOUT_CATEGORIES, WORKOUT_DIFFICULTIES, COMMON_TAGS } from '../../services/routineTemplates';
+import { WORKOUT_CATEGORIES, WORKOUT_DIFFICULTIES, COMMON_TAGS } from '../../services/workoutTemplates';
+import { getTextOpacity } from '../../utils/colorContrast';
 
 const SESSION_TYPES = {
   routine: { name: 'Routine', icon: '📝', description: 'Multi-step routines and sequences' },
   timer: { name: 'Timer', icon: '⏱️', description: 'Simple countdown timers' },
   meeting: { name: 'Meeting', icon: '👥', description: 'Meeting and presentation timers' },
   focus: { name: 'Focus Session', icon: '🎯', description: 'Concentration and productivity sessions' }
-};
-
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 };
 
 /**

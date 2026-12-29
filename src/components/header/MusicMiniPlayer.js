@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pause, Play, Repeat2, Shuffle, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
-import { formatMusicTime, getNextRepeatMode } from './headerShared';
+import { getNextRepeatMode } from './headerShared';
+import { formatMusicTime } from '../../utils/formatters';
 
 // Floating bar at the bottom of the screen while a track remains selected.
 // Always mounted (renders nothing without a track) so the volume hover state survives track changes.

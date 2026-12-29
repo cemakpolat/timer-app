@@ -1,15 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { formatTime } from '../utils/formatters';
-
-// Utility function for text opacity
-const getTextOpacity = (theme, opacity) => {
-  // Extract RGB from theme.text if it's a hex color
-  const hex = theme.text.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import { getTextOpacity } from '../utils/colorContrast';
 
 // Compact Timer Visualization - Clean & Simple
 const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mode, theme, isRunning, currentRound, isWork, rounds }) => {

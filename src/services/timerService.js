@@ -1,7 +1,6 @@
 // Timer service: manages both single countdowns (Timers) and multi-step sequences (Routines)
 // Provides CRUD for custom timers, merging with built-in templates, and migration helpers.
 
-import { ROUTINE_TEMPLATES } from './routineTemplates';
 import templatesJson from '../templates/templates.json';
 
 const CUSTOM_KEY = 'customTimers';
@@ -28,10 +27,7 @@ export const setCustomTimers = (arr) => {
  * merging built-in templates and custom user items.
  */
 export const getAllTimers = () => {
-  // Prefer templates from src/templates/templates.json if available
-  const fileTemplates = Array.isArray(templatesJson) ? templatesJson : [];
-  const templatesSource = fileTemplates.length > 0 ? fileTemplates : ROUTINE_TEMPLATES;
-  const templates = templatesSource.map(t => ({
+  const templates = templatesJson.map(t => ({
     ...t,
     templateType: t.templateType || 'routine',
     metadata: {

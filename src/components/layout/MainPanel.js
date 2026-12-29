@@ -4,9 +4,8 @@ import TimerPanel from '../panels/TimerPanel';
 import IntervalPanel from '../panels/IntervalPanel';
 import StopwatchPanel from '../../features/timer/StopwatchPanel';
 import FocusRoomsSection from '../../features/rooms/FocusRoomsSection';
-import { formatTime } from '../../features/timer/formatTime';
 import { SCENES } from '../../features/timer/scenes';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, formatTime } from '../../utils/formatters';
 
 const AchievementsPanel = lazy(() => import('../panels/AchievementsPanel'));
 const RoutinesPanel = lazy(() => import('../panels/RoutinesPanel'));

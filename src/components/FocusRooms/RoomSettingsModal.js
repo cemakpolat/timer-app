@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useModal } from '../../context/ModalContext';
 import { Play, Pause, X, Repeat2, Shuffle } from 'lucide-react';
+import { getTextOpacity as getThemeTextOpacity } from '../../utils/colorContrast';
+import { formatMusicTime } from '../../utils/formatters';
 
 const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = [], AMBIENT_SOUNDS = [] }) => {
   const initialMinutes = room && typeof room.emptyRoomRemovalDelaySec === 'number' ? Math.round(room.emptyRoomRemovalDelaySec / 60) : 2;
@@ -17,14 +19,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
   const [duration, setDuration] = useState(0);
   const objectUrlRef = useRef(null);
 
-  const getTextOpacity = (opacity = 0.7) => {
-    const baseColor = theme.text;
-    const hex = baseColor.replace('#', '');
-    const r = parseInt(hex.substr(0, 2), 16);
-    const g = parseInt(hex.substr(2, 2), 16);
-    const b = parseInt(hex.substr(4, 2), 16);
-    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-  };
+  const getTextOpacity = (opacity = 0.7) => getThemeTextOpacity(theme, opacity);
 
   // Combine custom music files and built-in ambient sounds
   const allAvailableMusic = [
@@ -206,12 +201,6 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
       setIsPlaying(false);
       setCurrentTime(0);
     }
-  };
-
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const getRepeatLabel = () => {
@@ -400,7 +389,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                 {hasDuration && (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                     <div style={{ fontSize: 11, color: getTextOpacity(0.6), minWidth: 30 }}>
-                      {formatTime(currentTime)}
+                      {formatMusicTime(currentTime)}
                     </div>
                     <input
                       type="range"
@@ -425,7 +414,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                       }}
                     />
                     <div style={{ fontSize: 11, color: getTextOpacity(0.6), minWidth: 30, textAlign: 'right' }}>
-                      {formatTime(duration)}
+                      {formatMusicTime(duration)}
                     </div>
                   </div>
                 )}

@@ -3,23 +3,14 @@ import { Play, Users, Clock, TrendingUp, Filter, Search, X, Trash2, Plus, Edit3,
 import {
   WORKOUT_CATEGORIES,
   WORKOUT_DIFFICULTIES,
-  formatDuration,
+  WORKOUT_TEMPLATES,
   getExerciseStats
-} from '../../services/routineTemplates';
+} from '../../services/workoutTemplates';
 import { useTimers } from '../../hooks/useTimers';
 import { deleteCustomTimer } from '../../services/timerService';
-import { WORKOUT_TEMPLATES } from '../../services/workoutTemplates';
+import { formatDuration } from '../../utils/formatters';
 import { useModal } from '../../context/ModalContext';
-
-// Get semi-transparent text color based on theme
-const getTextOpacity = (theme, opacity = 0.7) => {
-  const baseColor = theme.text;
-  const hex = baseColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+import { getTextOpacity } from '../../utils/colorContrast';
 
 /**
  * RoutineBrowser Component

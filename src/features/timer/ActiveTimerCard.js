@@ -7,7 +7,7 @@ import {
   TimelineTimerVisualization
 } from '../../components/TimerVisualizations';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
-import { formatTime } from './formatTime';
+import { formatTime } from '../../utils/formatters';
 import { SCENES } from './scenes';
 
 // Scene badge and the running timer card with its pause/restart/cancel/repeat controls.

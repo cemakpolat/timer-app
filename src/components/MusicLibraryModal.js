@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Cloud, Database, Music, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import RemoteSourceConfigurator from './shared/RemoteSourceConfigurator';
 import RemoteSourcesPanel from './shared/RemoteSourcesPanel';
+import { formatMusicTime } from '../utils/formatters';
 
 function statusCopy(status) {
   if (status === 'missing-source') {
@@ -32,10 +33,7 @@ function formatDuration(duration) {
     return null;
   }
 
-  const totalSeconds = Math.round(duration);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  return formatMusicTime(Math.round(duration));
 }
 
 function formatBytes(bytes) {
