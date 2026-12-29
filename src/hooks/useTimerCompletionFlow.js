@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const COMPLETION_DELAY_MS = 500;
+export const COMPLETION_DELAY_MS = 500;
 const SEQUENCE_RESUME_DELAY_MS = 50;
 const ROUTINE_RETURN_DELAY_MS = 3000;
 
