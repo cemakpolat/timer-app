@@ -2,6 +2,7 @@ import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
 import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
 import { countActiveRooms } from '../../utils/roomUtils';
+import { initAppCheck } from './appCheck';
 
 /**
  * Firebase implementation of IRealtimeService
@@ -43,6 +44,8 @@ class FirebaseService extends IRealtimeService {
 
       // Initialize Firebase
       const app = initializeApp(config);
+      // App Check must be initialized before any other Firebase service is used
+      this.appCheck = await initAppCheck(app);
       this.db = getDatabase(app);
       this.auth = getAuth(app);
 

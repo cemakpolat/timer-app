@@ -51,16 +51,17 @@ Finished when a group can complete a session in background tabs without wrong ti
 
 ### Security
 
-- [ ] **1.12 Restrict who can change a room.** Any anonymous user can currently edit or delete every room. Do this after 1.7, 1.10 and 1.11, which remove writes by other members.
+- [x] **1.12 Restrict who can change a room.** Any anonymous user can currently edit or delete every room. Do this after 1.7, 1.10 and 1.11, which remove writes by other members.
   - Done when only the owner can change room settings and the timer.
-- [ ] **1.13 Restrict members and messages.**
+- [x] **1.13 Restrict members and messages.**
   - Done when people can only add or remove themselves, and only post messages under their own ID with a length limit.
-- [ ] **1.14 Make chat private.** Rooms and chat are readable without login. Move messages out of the room record.
+- [x] **1.14 Make chat private.** Rooms and chat are readable without login. Move messages out of the room record.
   - Done when only members can read a room's messages.
-- [ ] **1.15 Test the database rules** with the Firebase emulator.
+- [x] **1.15 Test the database rules** with the Firebase emulator.
   - Done when tests cover owner, member, stranger and logged-out access.
 - [ ] **1.16 Limit abuse.** Turn on Firebase App Check and restrict the web API key to the app's domains.
   - Done when requests from other sites fail.
+  - Partly done: the client turns on App Check when `REACT_APP_RECAPTCHA_SITE_KEY` is set. Registering the site key, enforcing App Check and restricting the API key are manual steps in [FIREBASE.md](FIREBASE.md#app-check-and-api-key-restrictions-abuse-protection).
 
 ### Delivery
 
