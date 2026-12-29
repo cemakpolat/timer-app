@@ -71,3 +71,141 @@ test.describe('axe accessibility checks', () => {
     }
   });
 });
+
+// Screens outside the main flow: header dialogs, settings sub-views and the media libraries
+async function openSettingsView(page, viewName) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Settings' });
+  await expect(menu).toBeVisible();
+  if (viewName) await menu.getByRole('button', { name: viewName, exact: true }).click();
+  return menu;
+}
+
+test.describe('axe accessibility checks: secondary screens', () => {
+  test('header dialogs: features, feedback, world clocks, support', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      await page.goto('/');
+      for (const [button, dialogName] of [
+        ['App Features', /Features/],
+        ['Send Feedback', /Feedback/],
+        ['World Clocks', /World Clocks/],
+        ['Support developers', /Support/],
+      ]) {
+        await page.getByRole('button', { name: button, exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: dialogName });
+        await expect(dialog).toBeVisible();
+        await expectNoViolations(page, { include: '[role="dialog"]' });
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('achievements and statistics', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Achievements', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
+      await expectNoViolations(page);
+      await page.getByRole('button', { name: /Create Time Capsule/ }).click();
+      await expectNoViolations(page);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('settings menu and sub-views', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      await openSettingsView(page);
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+      for (const view of ['Themes', 'Sound Settings', 'Scenes', 'Timer Visualization', 'Data & Backup', 'Break Reminders']) {
+        const menu = await openSettingsView(page, view);
+        await expect(menu.getByRole('button', { name: 'Back' })).toBeVisible();
+        await expectNoViolations(page, { include: '[role="dialog"]' });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('theme opacity, border radius and theme editor dialogs', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      for (const [button, dialogName] of [
+        ['Adjust Theme Opacity', /Opacity/],
+        ['Adjust Border Radius', /Border Radius/],
+        ['Create New Theme', /Theme/],
+      ]) {
+        const menu = await openSettingsView(page, 'Themes');
+        await menu.getByRole('button', { name: button }).click();
+        const dialog = page.getByRole('dialog', { name: dialogName }).last();
+        await expect(dialog).toBeVisible();
+        await expectNoViolations(page, { include: '[role="dialog"]' });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('scene customization dialog', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      const menu = await openSettingsView(page, 'Scenes');
+      await menu.getByRole('button', { name: /^Rain/ }).first().click();
+      await openSettingsView(page, 'Scenes');
+      await page.getByRole('button', { name: 'Edit Current Effect' }).click();
+      const dialog = page.getByRole('dialog', { name: /Customize/ });
+      await expect(dialog).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('music library', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      const menu = await openSettingsView(page, 'Sound Settings');
+      await menu.getByRole('button', { name: 'Open music uploads' }).click();
+      const dialog = page.getByRole('dialog', { name: /Music Library/ });
+      await expect(dialog).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('background images, slide sets, videos and media uploads', async ({ browser }) => {
+    const { context, page } = await openApp(browser);
+    try {
+      const menu = await openSettingsView(page, 'Background Images');
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+
+      await menu.getByRole('button', { name: 'Open image uploads' }).click();
+      const uploads = page.getByRole('dialog', { name: /Image/ }).last();
+      await expect(uploads).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+      await page.keyboard.press('Escape');
+      await expect(uploads).toBeHidden();
+
+      await menu.getByRole('tab', { name: /Slides/ }).click();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+
+      await menu.getByRole('tab', { name: /Video/ }).click();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+      await menu.getByRole('button', { name: 'Open video uploads' }).click();
+      const videoUploads = page.getByRole('dialog', { name: /Video/ }).last();
+      await expect(videoUploads).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+    } finally {
+      await context.close();
+    }
+  });
+});

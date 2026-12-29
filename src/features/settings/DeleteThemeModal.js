@@ -1,8 +1,10 @@
 import React from 'react';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 export default function DeleteThemeModal({ theme, settings }) {
   const { setShowDeleteThemeModal, themeToDelete, setThemeToDelete, deleteTheme } = settings;
+  const dialogRef = useDialogFocus({ onClose: () => setShowDeleteThemeModal(false) });
 
   return (
     <div
@@ -16,9 +18,14 @@ export default function DeleteThemeModal({ theme, settings }) {
         zIndex: 2000,
         padding: 20
       }}
+      role="presentation"
       onClick={() => setShowDeleteThemeModal(false)}
     >
       <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-theme-title"
         style={{
           background: theme.card,
           borderRadius: theme.borderRadius,
@@ -30,8 +37,8 @@ export default function DeleteThemeModal({ theme, settings }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <div style={{ fontSize: 28 }}>🗑️</div>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Delete Theme?</h3>
+          <div aria-hidden="true" style={{ fontSize: 28 }}>🗑️</div>
+          <h2 id="delete-theme-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Delete Theme?</h2>
         </div>
         <p style={{ color: getTextOpacity(theme, 0.7), marginBottom: 20, lineHeight: 1.5, fontSize: 14 }}>
           Are you sure you want to delete <strong style={{ color: theme.text }}>"{themeToDelete?.name}"</strong>? This action cannot be undone.

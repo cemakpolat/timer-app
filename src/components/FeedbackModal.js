@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useModal } from '../context/ModalContext';
 import { X, Send, Lightbulb } from 'lucide-react';
 import { logger } from '../utils/logger';
+import useDialogFocus from '../hooks/useDialogFocus';
 import { getContrastColor, getTextOpacity } from '../utils/colorContrast';
 
 /**
@@ -17,6 +18,7 @@ const FeedbackModal = ({ theme, onClose }) => {
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' or 'error'
 
   const { alert } = useModal();
+  const dialogRef = useDialogFocus({ onClose });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -75,9 +77,14 @@ const FeedbackModal = ({ theme, onClose }) => {
         padding: '20px 16px',
         overflowY: 'auto'
       }}
+      role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="feedback-modal-title"
         className="feedback-modal-content"
         style={{
           background: theme.card,
@@ -104,12 +111,15 @@ const FeedbackModal = ({ theme, onClose }) => {
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <Lightbulb size={24} color={theme.accent} />
+              <Lightbulb size={24} color={theme.accent} aria-hidden="true" />
             </div>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Share Your Ideas</h2>
+            <h2 id="feedback-modal-title" style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Share Your Ideas</h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
+            title="Close"
             style={{
               background: 'transparent',
               border: 'none',
@@ -124,7 +134,7 @@ const FeedbackModal = ({ theme, onClose }) => {
             onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
             onMouseLeave={(e) => e.target.style.background = 'transparent'}
           >
-            <X size={24} />
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
 
@@ -155,10 +165,11 @@ const FeedbackModal = ({ theme, onClose }) => {
           </div>
           {/* Name (Optional) */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="feedback-name" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
               Your Name (Optional)
             </label>
             <input
+              id="feedback-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -182,10 +193,11 @@ const FeedbackModal = ({ theme, onClose }) => {
 
           {/* Email (Optional) */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="feedback-email" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
               Your Email (Optional - for follow-up)
             </label>
             <input
+              id="feedback-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -209,10 +221,11 @@ const FeedbackModal = ({ theme, onClose }) => {
 
           {/* Border Feedback */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="feedback-border" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
               Border Feedback (Optional)
             </label>
             <input
+              id="feedback-border"
               type="text"
               value={borderFeedback}
               onChange={(e) => setBorderFeedback(e.target.value)}
@@ -236,10 +249,11 @@ const FeedbackModal = ({ theme, onClose }) => {
 
           {/* Interval Timer Settings */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="feedback-interval" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
               Interval Timer Settings (Optional)
             </label>
             <input
+              id="feedback-interval"
               type="text"
               value={intervalTimerSettings}
               onChange={(e) => setIntervalTimerSettings(e.target.value)}
@@ -263,10 +277,12 @@ const FeedbackModal = ({ theme, onClose }) => {
 
           {/* Suggestion */}
           <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="feedback-suggestion" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9) }}>
               Your Suggestion or Feedback *
             </label>
             <textarea
+              id="feedback-suggestion"
+              aria-describedby="feedback-suggestion-hint"
               value={suggestion}
               onChange={(e) => setSuggestion(e.target.value)}
               placeholder="I think it would be great if..."
@@ -287,7 +303,7 @@ const FeedbackModal = ({ theme, onClose }) => {
                 fontFamily: 'inherit'
               }}
             />
-            <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), marginTop: 6 }}>
+            <div id="feedback-suggestion-hint" style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), marginTop: 6 }}>
               Share your ideas, report bugs, or suggest improvements
             </div>
           </div>
@@ -302,7 +318,7 @@ const FeedbackModal = ({ theme, onClose }) => {
           }}>
           {/* Status Messages */}
           {submitStatus === 'success' && (
-            <div style={{
+            <div role="status" style={{
               background: `${theme.accent}20`,
               border: `2px solid ${theme.accent}`,
               borderRadius: theme.borderRadius,
@@ -318,7 +334,7 @@ const FeedbackModal = ({ theme, onClose }) => {
           )}
 
           {submitStatus === 'error' && (
-            <div style={{
+            <div role="alert" style={{
               background: 'rgba(255,0,0,0.1)',
               border: '2px solid rgba(255,0,0,0.5)',
               borderRadius: theme.borderRadius,
@@ -366,7 +382,7 @@ const FeedbackModal = ({ theme, onClose }) => {
               e.target.style.boxShadow = suggestion.trim() ? `0 4px 12px ${theme.accent}40` : 'none';
             }}
           >
-            <Send size={18} />
+            <Send size={18} aria-hidden="true" />
             {isSubmitting ? 'Opening Email...' : 'Send Suggestion'}
           </button>
 

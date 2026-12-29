@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Users, Clock, Zap, Gift, Award, Music, Palette, Eye } from 'lucide-react';
 import { getContrastColor, getTextOpacity } from '../utils/colorContrast';
+import useDialogFocus from '../hooks/useDialogFocus';
 
 /**
  * InfoModal Component
@@ -13,6 +14,7 @@ import { getContrastColor, getTextOpacity } from '../utils/colorContrast';
  * - Custom Music & Scenes
  */
 export default function InfoModal({ theme, onClose }) {
+	const dialogRef = useDialogFocus({ onClose });
 	const features = [
 		{
 			icon: Clock,
@@ -69,9 +71,14 @@ export default function InfoModal({ theme, onClose }) {
 				padding: '20px 16px',
 				overflowY: 'auto'
 			}}
+			role="presentation"
 			onClick={onClose}
 		>
 			<div
+				ref={dialogRef}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="info-modal-title"
 				className="info-modal-content"
 				style={{
 					background: theme.card,
@@ -93,6 +100,8 @@ export default function InfoModal({ theme, onClose }) {
 				{/* Close Button */}
 				<button
 					onClick={onClose}
+					aria-label="Close"
+					title="Close"
 					style={{
 						position: 'absolute',
 						top: 16,
@@ -112,13 +121,14 @@ export default function InfoModal({ theme, onClose }) {
 					onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.15)'}
 					onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
 				>
-					<X size={20} />
+					<X size={20} aria-hidden="true" />
 				</button>
 
 				{/* Scrollable Content */}
 				<div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 12 }}>
 				{/* Header */}
 				<h2
+					id="info-modal-title"
 					style={{
 						margin: 0,
 						marginBottom: 12,
@@ -145,18 +155,21 @@ export default function InfoModal({ theme, onClose }) {
 				</p>
 
 				{/* Features Grid */}
-				<div
+				<ul
 					style={{
 						display: 'grid',
 						gridTemplateColumns: window.innerWidth <= 600 ? '1fr' : 'repeat(2, 1fr)',
 						gap: 20,
-						marginBottom: 24
+						marginBottom: 24,
+						listStyle: 'none',
+						padding: 0,
+						marginTop: 0
 					}}
 				>
 					{features.map((feature, idx) => {
 						const Icon = feature.icon;
 						return (
-							<div
+							<li
 								key={idx}
 								style={{
 									background: 'rgba(255,255,255,0.03)',
@@ -187,7 +200,7 @@ export default function InfoModal({ theme, onClose }) {
 											color: theme.accent
 										}}
 									>
-										<Icon size={20} />
+										<Icon size={20} aria-hidden="true" />
 									</div>
 									<div style={{ flex: 1 }}>
 										<h3
@@ -212,10 +225,10 @@ export default function InfoModal({ theme, onClose }) {
 										</p>
 									</div>
 								</div>
-							</div>
+							</li>
 						);
 					})}
-				</div>
+				</ul>
 
 				{/* Footer */}
 				<div

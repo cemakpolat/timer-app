@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Cloud, Database, Music, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import RemoteSourceConfigurator from './shared/RemoteSourceConfigurator';
 import RemoteSourcesPanel from './shared/RemoteSourcesPanel';
 import { formatMusicTime } from '../utils/formatters';
+import useDialogFocus from '../hooks/useDialogFocus';
+import { handleTabListKeyDown, tabPanelProps, tabProps } from './shared/tabs';
 
 function statusCopy(status) {
   if (status === 'missing-source') {
@@ -95,7 +97,7 @@ function StorageBadge({ item }) {
         whiteSpace: 'nowrap',
       }}
     >
-      <Database size={11} />
+      <Database size={11} aria-hidden="true" />
       {storageState.label}
     </span>
   );
@@ -126,6 +128,8 @@ export default function MusicLibraryModal({
   const [showRemoteConfigurator, setShowRemoteConfigurator] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const uploadInputRef = useRef(null);
+  const dialogRef = useDialogFocus({ onClose });
 
   const queuedAssetIds = useMemo(() => new Set(selectedQueue.map((item) => `${item.sourceId}:${item.assetId}`)), [selectedQueue]);
 
@@ -195,9 +199,15 @@ export default function MusicLibraryModal({
           zIndex: 2200,
           padding: 12,
         }}
+        role="presentation"
         onClick={onClose}
       >
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="music-library-title"
+          aria-describedby="music-library-description"
           style={{
             width: 'min(1040px, 96vw)',
             maxHeight: 'min(90vh, 960px)',
@@ -220,10 +230,10 @@ export default function MusicLibraryModal({
             borderBottom: `1px solid ${getTextOpacity(theme, 0.08)}`,
           }}>
             <div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+              <h2 id="music-library-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                 Music Library
-              </div>
-              <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
+              </h2>
+              <div id="music-library-description" style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
                 Connect local folders or cloud sources, then curate the exact track order that playback should follow.
               </div>
             </div>
@@ -243,8 +253,9 @@ export default function MusicLibraryModal({
                 flexShrink: 0,
               }}
               title="Close"
+              aria-label="Close"
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -252,26 +263,26 @@ export default function MusicLibraryModal({
             padding: '12px 16px 0',
             borderBottom: `1px solid ${getTextOpacity(theme, 0.08)}`,
           }}>
-            <div style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4 }}>
+            <div role="tablist" aria-label="Music library sections" onKeyDown={handleTabListKeyDown} style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4 }}>
               <button
-                type="button"
+                {...tabProps('music-library', 'library', activeTab)}
                 onClick={() => setActiveTab('library')}
                 style={tabStyle('library')}
               >
-                <Music size={14} /> Library
+                <Music size={14} aria-hidden="true" /> Library
               </button>
               <button
-                type="button"
+                {...tabProps('music-library', 'connections', activeTab)}
                 onClick={() => setActiveTab('connections')}
                 style={tabStyle('connections')}
               >
-                <Cloud size={14} /> Connections
+                <Cloud size={14} aria-hidden="true" /> Connections
               </button>
             </div>
           </div>
 
           {activeTab === 'library' && (
-            <div style={{
+            <div {...tabPanelProps('music-library', 'library')} style={{
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1.15fr) minmax(320px, 0.85fr)',
             gap: 0,
@@ -288,15 +299,17 @@ export default function MusicLibraryModal({
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+                    <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Uploaded to Browser
-                    </div>
+                    </h3>
                     <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
                       Upload tracks into browser storage, then select them directly from the sound settings list.
                     </div>
                   </div>
-                  <label
-                    htmlFor="music-library-upload"
+                  <button
+                    type="button"
+                    onClick={() => uploadInputRef.current?.click()}
+                    disabled={isUploading}
                     style={{
                       background: isUploading ? 'rgba(255,255,255,0.08)' : theme.accent,
                       border: 'none',
@@ -311,11 +324,14 @@ export default function MusicLibraryModal({
                       gap: 6,
                     }}
                   >
-                    <Upload size={13} /> {isUploading ? 'Uploading…' : 'Upload Music'}
-                  </label>
+                    <Upload size={13} aria-hidden="true" /> {isUploading ? 'Uploading…' : 'Upload Music'}
+                  </button>
                 </div>
                 <input
+                  ref={uploadInputRef}
                   id="music-library-upload"
+                  aria-label="Music file to upload"
+                  tabIndex={-1}
                   type="file"
                   accept="audio/*"
                   onChange={handleUpload}
@@ -324,7 +340,7 @@ export default function MusicLibraryModal({
                 />
 
                 {uploadError && (
-                  <div style={{
+                  <div role="alert" style={{
                     background: 'rgba(239,68,68,0.12)',
                     border: '1px solid rgba(239,68,68,0.35)',
                     borderRadius: theme.borderRadius,
@@ -337,9 +353,10 @@ export default function MusicLibraryModal({
                   </div>
                 )}
 
-                <div style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
+                <div role="list" aria-label="Uploaded tracks" style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
                   {customMusicFiles.map((file) => (
                     <div
+                      role="listitem"
                       key={file.id}
                       style={{
                         display: 'flex',
@@ -414,15 +431,17 @@ export default function MusicLibraryModal({
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+                    <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Available Tracks
-                    </div>
+                    </h3>
                     <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
                       Browse approved tracks from connected sources and add them to the saved queue.
                     </div>
                   </div>
                   <div style={{ position: 'relative', minWidth: 220, flex: '1 1 220px', maxWidth: 320 }}>
                     <input
+                      type="search"
+                      aria-label="Search tracks or sources"
                       value={searchValue}
                       onChange={(event) => setSearchValue(event.target.value)}
                       placeholder="Search tracks or sources"
@@ -440,12 +459,13 @@ export default function MusicLibraryModal({
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gap: 8, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
+                <div role="list" aria-label="Available tracks" style={{ display: 'grid', gap: 8, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
                   {filteredAssets.map((asset) => {
                     const alreadyQueued = queuedAssetIds.has(`${asset.sourceId}:${asset.id}`);
 
                     return (
                       <div
+                        role="listitem"
                         key={`${asset.sourceId}:${asset.id}`}
                         style={{
                           display: 'flex',
@@ -485,6 +505,7 @@ export default function MusicLibraryModal({
                         <button
                           onClick={() => onAddSelection(asset)}
                           disabled={alreadyQueued}
+                          aria-label={alreadyQueued ? `${asset.name} is in the queue` : `Add ${asset.name} to the queue`}
                           style={{
                             background: alreadyQueued ? 'rgba(255,255,255,0.08)' : theme.accent,
                             border: 'none',
@@ -500,7 +521,7 @@ export default function MusicLibraryModal({
                             flexShrink: 0,
                           }}
                         >
-                          <Plus size={12} /> {alreadyQueued ? 'Added' : 'Add'}
+                          <Plus size={12} aria-hidden="true" /> {alreadyQueued ? 'Added' : 'Add'}
                         </button>
                       </div>
                     );
@@ -533,9 +554,9 @@ export default function MusicLibraryModal({
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+                    <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Saved Playback Queue
-                    </div>
+                    </h3>
                     <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
                       The player uses this order for selected music sources and streams each track on demand.
                     </div>
@@ -552,17 +573,18 @@ export default function MusicLibraryModal({
                     fontSize: 11,
                     fontWeight: 700,
                   }}>
-                    {selectedQueue.length}
+                    <span aria-hidden="true">{selectedQueue.length}</span>
+                    <span className="sr-only">{selectedQueue.length} {selectedQueue.length === 1 ? 'track' : 'tracks'} in the queue</span>
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gap: 8, maxHeight: 500, overflowY: 'auto', paddingRight: 4 }}>
+                <ol aria-label="Saved playback queue" style={{ display: 'grid', gap: 8, maxHeight: 500, overflowY: 'auto', paddingRight: 4, listStyle: 'none', margin: 0, paddingLeft: 0 }}>
                   {selectedQueue.map((selection, index) => {
                     const selectionStatus = getSelectionStatus(selection);
                     const copy = statusCopy(selectionStatus);
 
                     return (
-                      <div
+                      <li
                         key={selection.selectionId}
                         style={{
                           display: 'grid',
@@ -586,154 +608,7 @@ export default function MusicLibraryModal({
                           justifyContent: 'center',
                           flexShrink: 0,
                         }}>
-                          {selectionStatus === 'ready' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
-                        </div>
-
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {selection.name}
-                          </div>
-                          <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
-                            {copy.label}
-                            {formatDuration(selection.duration) ? ` · ${formatDuration(selection.duration)}` : ''}
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            onClick={() => onMoveSelection(index, index - 1)}
-                            disabled={index === 0}
-                            style={{
-                              background: 'rgba(255,255,255,0.08)',
-                              border: 'none',
-                              borderRadius: theme.borderRadius,
-                              color: index === 0 ? getTextOpacity(theme, 0.35) : theme.text,
-                              padding: 6,
-                              cursor: index === 0 ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                            }}
-                            title="Move up"
-                          >
-                            <ChevronUp size={14} />
-                          </button>
-                          <button
-                            onClick={() => onMoveSelection(index, index + 1)}
-                            disabled={index === selectedQueue.length - 1}
-                            style={{
-                              background: 'rgba(255,255,255,0.08)',
-                              border: 'none',
-                              borderRadius: theme.borderRadius,
-                              color: index === selectedQueue.length - 1 ? getTextOpacity(theme, 0.35) : theme.text,
-                              padding: 6,
-                              cursor: index === selectedQueue.length - 1 ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                            }}
-                            title="Move down"
-                          >
-                            <ChevronDown size={14} />
-                          </button>
-                          <button
-                            onClick={() => onRemoveSelection(selection.selectionId)}
-                            style={{
-                              background: 'rgba(239,68,68,0.12)',
-                              border: 'none',
-                              borderRadius: theme.borderRadius,
-                              color: '#ef4444',
-                              padding: 6,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                            }}
-                            title="Remove from queue"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {selectedQueue.length === 0 && (
-                    <div style={{
-                      borderRadius: theme.borderRadius,
-                      padding: '22px 12px',
-                      fontSize: 12,
-                      color: getTextOpacity(theme, 0.48),
-                      background: 'rgba(255,255,255,0.03)',
-                      textAlign: 'center',
-                    }}>
-                      Add tracks from the left pane to build the saved music queue.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ padding: 16, overflowY: 'auto' }}>
-              <div style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: `1px solid ${getTextOpacity(theme, 0.08)}`,
-                borderRadius: theme.borderRadius,
-                padding: 12,
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
-                      Saved Playback Queue
-                    </div>
-                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
-                      The player uses this order for selected music sources and streams each track on demand.
-                    </div>
-                  </div>
-                  <div style={{
-                    minWidth: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    background: `${theme.accent}20`,
-                    color: theme.accent,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}>
-                    {selectedQueue.length}
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gap: 8, maxHeight: 500, overflowY: 'auto', paddingRight: 4 }}>
-                  {selectedQueue.map((selection, index) => {
-                    const selectionStatus = getSelectionStatus(selection);
-                    const copy = statusCopy(selectionStatus);
-
-                    return (
-                      <div
-                        key={selection.selectionId}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'auto 1fr auto',
-                          gap: 10,
-                          alignItems: 'center',
-                          padding: '10px 12px',
-                          borderRadius: theme.borderRadius,
-                          background: 'rgba(255,255,255,0.03)',
-                          border: `1px solid ${getTextOpacity(theme, 0.08)}`,
-                        }}
-                      >
-                        <div style={{
-                          width: 30,
-                          height: 30,
-                          borderRadius: '50%',
-                          background: copy.background,
-                          color: copy.color,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}>
-                          {selectionStatus === 'ready' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+                          {selectionStatus === 'ready' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
                         </div>
 
                         <div style={{ minWidth: 0 }}>
@@ -764,8 +639,9 @@ export default function MusicLibraryModal({
                               alignItems: 'center',
                             }}
                             title="Move up"
+                            aria-label={`Move ${selection.name} up`}
                           >
-                            <ChevronUp size={14} />
+                            <ChevronUp size={14} aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => onMoveSelection(index, index + 1)}
@@ -781,8 +657,9 @@ export default function MusicLibraryModal({
                               alignItems: 'center',
                             }}
                             title="Move down"
+                            aria-label={`Move ${selection.name} down`}
                           >
-                            <ChevronDown size={14} />
+                            <ChevronDown size={14} aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => onRemoveSelection(selection.selectionId)}
@@ -797,13 +674,15 @@ export default function MusicLibraryModal({
                               alignItems: 'center',
                             }}
                             title="Remove from queue"
+                            aria-label={`Remove ${selection.name} from the queue`}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} aria-hidden="true" />
                           </button>
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
+                </ol>
 
                   {selectedQueue.length === 0 && (
                     <div style={{
@@ -817,14 +696,13 @@ export default function MusicLibraryModal({
                       Add tracks from the left pane to build the saved music queue.
                     </div>
                   )}
-                </div>
               </div>
             </div>
           </div>
           )}
 
           {activeTab === 'connections' && (
-            <div style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
+            <div {...tabPanelProps('music-library', 'connections')} style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
               <RemoteSourcesPanel
                 theme={theme}
                 getTextOpacity={getTextOpacity}
@@ -876,9 +754,9 @@ export default function MusicLibraryModal({
                 borderRadius: theme.borderRadius,
                 padding: 12,
               }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 6 }}>
+                <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 6 }}>
                   Storage behavior
-                </div>
+                </h3>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <StorageBadge item={{ isStored: true }} />
                   <StorageBadge item={{ isLocal: true }} />
@@ -916,7 +794,7 @@ export default function MusicLibraryModal({
                 gap: 6,
               }}
             >
-              <RefreshCw size={14} /> Done
+              <RefreshCw size={14} aria-hidden="true" /> Done
             </button>
           </div>
         </div>

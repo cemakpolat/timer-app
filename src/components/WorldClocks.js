@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, Maximize, Minimize, Clock, Zap } from 'lucide-react';
 import WeatherEffect from './WeatherEffect';
+import useDialogFocus from '../hooks/useDialogFocus';
 
 const COMMON_TIMEZONES = [
   { city: 'New York', tz: 'America/New_York' },
@@ -47,7 +48,7 @@ const COMMON_TIMEZONES = [
   { city: 'Nairobi', tz: 'Africa/Nairobi' }
 ];
 
-const AnalogClock = ({ time }) => {
+const AnalogClock = ({ time, label }) => {
   const seconds = time.getSeconds();
   const minutes = time.getMinutes();
   const hours = time.getHours() % 12;
@@ -57,7 +58,7 @@ const AnalogClock = ({ time }) => {
   const hourAngle = (hours * 30) + (minutes * 0.5);
 
   return (
-    <svg width="80" height="80" viewBox="0 0 100 100">
+    <svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label={label}>
       <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2"/>
       {/* Hour markers */}
       {[...Array(12)].map((_, i) => (
@@ -99,6 +100,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
   });
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [currentTimes, setCurrentTimes] = useState({});
+  const dialogRef = useDialogFocus({ onClose });
 
   // Save clocks to localStorage whenever they change
   useEffect(() => {
@@ -147,7 +149,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
       zIndex: 10000,
       padding: isFullScreen ? '0' : '20px'
     }}>
-      <div style={{
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="world-clocks-title" style={{
         background: 'rgba(255,255,255,0.15)',
         backdropFilter: 'blur(25px) saturate(1.2)',
         borderRadius: isFullScreen ? 0 : theme.borderRadius,
@@ -163,7 +165,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
       }}>
         {/* Weather Effect Background - full screen in modal */}
         {weatherEffect !== 'none' && (
-          <div style={{
+          <div aria-hidden="true" style={{
             position: 'absolute',
             top: 0,
             left: 0,
@@ -194,13 +196,15 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
           alignItems: 'center',
           marginBottom: '20px'
         }}>
-          <h2 style={{ margin: 0, color: theme.text }}>World Clocks</h2>
+          <h2 id="world-clocks-title" style={{ margin: 0, color: theme.text }}>World Clocks</h2>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
             {/* Clock Type Toggle */}
-            <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: '2px' }}>
+            <div role="group" aria-label="Clock style" style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: '2px' }}>
               <button
                 onClick={() => setClockType('analog')}
                 title="Analog Clock"
+                aria-label="Analog Clock"
+                aria-pressed={clockType === 'analog'}
                 style={{
                   background: clockType === 'analog' ? theme.accent : 'transparent',
                   border: 'none',
@@ -216,11 +220,13 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                   justifyContent: 'center'
                 }}
               >
-                <Clock size={16} />
+                <Clock size={16} aria-hidden="true" />
               </button>
               <button
                 onClick={() => setClockType('digital')}
                 title="Digital Clock"
+                aria-label="Digital Clock"
+                aria-pressed={clockType === 'digital'}
                 style={{
                   background: clockType === 'digital' ? theme.accent : 'transparent',
                   border: 'none',
@@ -236,7 +242,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                   justifyContent: 'center'
                 }}
               >
-                <Zap size={16} />
+                <Zap size={16} aria-hidden="true" />
               </button>
             </div>
             <button
@@ -250,11 +256,14 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                 borderRadius: theme.borderRadius
               }}
               title={isFullScreen ? 'Exit full screen' : 'Enter full screen'}
+              aria-label={isFullScreen ? 'Exit full screen' : 'Enter full screen'}
             >
-              {isFullScreen ? <Minimize size={20} /> : <Maximize size={20} />}
+              {isFullScreen ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />}
             </button>
             <button
               onClick={onClose}
+              aria-label="Close"
+              title="Close"
               style={{
                 background: 'transparent',
                 border: 'none',
@@ -264,20 +273,23 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                 borderRadius: theme.borderRadius
               }}
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Clocks Grid */}
-        <div style={{
+        <ul style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '20px',
-          marginBottom: '20px'
+          marginBottom: '20px',
+          listStyle: 'none',
+          padding: 0,
+          marginTop: 0
         }}>
           {clocks.map(clock => (
-            <div key={clock.city} style={{
+            <li key={clock.city} style={{
               background: 'rgba(255,255,255,0.05)',
               borderRadius: theme.borderRadius,
               padding: '16px',
@@ -297,30 +309,34 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                   padding: '4px'
                 }}
                 title="Remove clock"
+                aria-label={`Remove ${clock.city} clock`}
               >
-                <Minus size={16} />
+                <Minus size={16} aria-hidden="true" />
               </button>
               <h3 style={{ margin: '0 0 8px 0', color: theme.text, fontSize: '16px' }}>{clock.city}</h3>
               <div style={{ color: theme.accent, marginBottom: '8px' }}>
                 {currentTimes[clock.city]?.toLocaleDateString()}
               </div>
               {clockType === 'analog' ? (
-                <AnalogClock time={currentTimes[clock.city] || new Date()} />
+                <AnalogClock
+                  time={currentTimes[clock.city] || new Date()}
+                  label={`${clock.city}: ${(currentTimes[clock.city] || new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                />
               ) : (
                 <DigitalClock time={currentTimes[clock.city] || new Date()} />
               )}
               <div style={{ color: theme.text, opacity: 0.7, fontSize: '12px', marginTop: '8px' }}>
                 {clock.tz}
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
         {/* Add Clock */}
         {availableTimezones.length > 0 && (
           <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '20px' }}>
             <h3 style={{ margin: '0 0 12px 0', color: theme.text }}>Add Clock</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div role="group" aria-label="Add clock" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {availableTimezones.map(tz => (
                 <button
                   key={tz.tz}
@@ -338,7 +354,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                     gap: '4px'
                   }}
                 >
-                  <Plus size={14} />
+                  <Plus size={14} aria-hidden="true" />
                   {tz.city}
                 </button>
               ))}

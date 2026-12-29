@@ -1,9 +1,11 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { getWeatherEffectLabel } from '../../utils/weatherEffects';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 export default function WeatherCustomizationModal({ theme, settings }) {
   const { editingWeather, setEditingWeather, weatherConfig, setWeatherConfig } = settings;
+  const dialogRef = useDialogFocus({ onClose: () => setEditingWeather(null) });
 
   return (
     <div style={{
@@ -15,8 +17,8 @@ export default function WeatherCustomizationModal({ theme, settings }) {
       justifyContent: 'center',
       zIndex: 1000,
       backdropFilter: 'blur(5px)'
-    }} onClick={() => setEditingWeather(null)}>
-      <div style={{
+    }} role="presentation" onClick={() => setEditingWeather(null)}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="weather-customization-title" style={{
         background: theme.card,
         borderRadius: theme.borderRadius,
         padding: 24,
@@ -26,24 +28,27 @@ export default function WeatherCustomizationModal({ theme, settings }) {
         boxShadow: '0 20px 50px rgba(0,0,0,0.5)'
       }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
+          <h2 id="weather-customization-title" style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
             Customize {getWeatherEffectLabel(editingWeather)}
-          </h3>
+          </h2>
           <button
             onClick={() => setEditingWeather(null)}
+            aria-label="Close"
+            title="Close"
             style={{ background: 'none', border: 'none', color: theme.text, cursor: 'pointer', opacity: 0.7 }}
           >
-            <X size={24} />
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div>
-            <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
+            <label htmlFor="weather-customization-color" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
               Color
             </label>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <input
+                id="weather-customization-color"
                 type="color"
                 value={weatherConfig[editingWeather]?.color || '#ffffff'}
                 onChange={(e) => setWeatherConfig(prev => ({
@@ -60,18 +65,20 @@ export default function WeatherCustomizationModal({ theme, settings }) {
                   background: 'none'
                 }}
               />
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 12px', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, color: theme.text, fontSize: 14 }}>
+              <div aria-hidden="true" style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 12px', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, color: theme.text, fontSize: 14 }}>
                 {weatherConfig[editingWeather]?.color || '#ffffff'}
               </div>
             </div>
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
+            <label htmlFor="weather-customization-opacity" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
               Opacity ({Math.round((weatherConfig[editingWeather]?.opacity ?? 1) * 100)}%)
             </label>
             <input
+              id="weather-customization-opacity"
               type="range"
+              aria-valuetext={`${Math.round((weatherConfig[editingWeather]?.opacity ?? 1) * 100)}%`}
               min="0"
               max="1"
               step="0.1"
@@ -88,11 +95,14 @@ export default function WeatherCustomizationModal({ theme, settings }) {
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
+            <label htmlFor="weather-customization-velocity" style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
               Velocity ({Math.round((weatherConfig[editingWeather]?.velocity ?? 1) * 100)}%)
             </label>
             <input
+              id="weather-customization-velocity"
               type="range"
+              aria-valuetext={`${Math.round((weatherConfig[editingWeather]?.velocity ?? 1) * 100)}%`}
+              aria-describedby="weather-customization-velocity-hint"
               min="0.1"
               max="3"
               step="0.1"
@@ -106,7 +116,7 @@ export default function WeatherCustomizationModal({ theme, settings }) {
                 accentColor: theme.accent
               }}
             />
-            <div style={{ fontSize: 12, color: theme.text, opacity: 0.6, marginTop: 4 }}>
+            <div id="weather-customization-velocity-hint" style={{ fontSize: 12, color: theme.text, opacity: 0.6, marginTop: 4 }}>
               Slow ← | → Fast
             </div>
           </div>

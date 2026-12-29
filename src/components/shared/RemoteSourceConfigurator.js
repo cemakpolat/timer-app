@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Film, Globe, Image as ImageIcon, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { previewRemoteMediaSource } from '../../services/remoteMediaLibraryService';
 
@@ -99,6 +99,7 @@ export default function RemoteSourceConfigurator({
   embedded = false,
 }) {
   const [form, setForm] = useState(INITIAL_FORM);
+  const idPrefix = useId();
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [preview, setPreview] = useState({
     status: 'idle',
@@ -154,7 +155,8 @@ export default function RemoteSourceConfigurator({
   };
 
   return (
-    <div
+    <section
+      aria-labelledby={`${idPrefix}-title`}
       style={{
         width: '100%',
         maxHeight: embedded ? 'none' : 'min(88vh, 920px)',
@@ -166,7 +168,6 @@ export default function RemoteSourceConfigurator({
         flexDirection: 'column',
         overflow: 'hidden',
       }}
-      onClick={(event) => event.stopPropagation()}
     >
       <div style={{
         display: 'flex',
@@ -177,16 +178,18 @@ export default function RemoteSourceConfigurator({
         borderBottom: `1px solid ${getTextOpacity(theme, 0.08)}`,
       }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+          <h3 id={`${idPrefix}-title`} style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
             {titleLabel}
-          </div>
+          </h3>
           <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
             Choose a source provider, fill in only the fields it needs, preview approved assets, and connect the source once it passes policy.
           </div>
         </div>
         {typeof onCancel === 'function' && (
           <button
+            type="button"
             onClick={onCancel}
+            aria-label={`Close ${titleLabel.toLowerCase()} form`}
             style={{
               background: 'rgba(255,255,255,0.06)',
               border: 'none',
@@ -202,7 +205,7 @@ export default function RemoteSourceConfigurator({
             }}
             title="Close"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -221,8 +224,9 @@ export default function RemoteSourceConfigurator({
           overflowY: 'auto',
         }}>
           <div style={{ marginBottom: 14 }}>
-            <label style={labelStyle}>Provider</label>
+            <label htmlFor={`${idPrefix}-provider`} style={labelStyle}>Provider</label>
             <select
+              id={`${idPrefix}-provider`}
               value={form.provider}
               onChange={(event) => setForm((current) => ({ ...current, provider: event.target.value }))}
               style={selectStyle(theme, getTextOpacity)}
@@ -236,8 +240,9 @@ export default function RemoteSourceConfigurator({
           </div>
 
           <div style={{ marginBottom: 12 }}>
-            <label style={labelStyle}>Source name</label>
+            <label htmlFor={`${idPrefix}-name`} style={labelStyle}>Source name</label>
             <input
+              id={`${idPrefix}-name`}
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
               placeholder={assetType === 'video' ? 'Calm loop videos' : assetType === 'audio' ? 'Focus music library' : 'Focus image library'}
@@ -248,8 +253,9 @@ export default function RemoteSourceConfigurator({
           {form.provider === 'generic-manifest' && (
             <>
               <div style={{ marginBottom: 12 }}>
-                <label style={labelStyle}>Manifest URL</label>
+                <label htmlFor={`${idPrefix}-manifest-url`} style={labelStyle}>Manifest URL</label>
                 <input
+                  id={`${idPrefix}-manifest-url`}
                   value={form.manifestUrl}
                   onChange={(event) => setForm((current) => ({ ...current, manifestUrl: event.target.value }))}
                   placeholder="https://cdn.example.com/catalog/manifest.json"
@@ -257,8 +263,9 @@ export default function RemoteSourceConfigurator({
                 />
               </div>
               <div style={{ marginBottom: 12 }}>
-                <label style={labelStyle}>Extra asset hostnames</label>
+                <label htmlFor={`${idPrefix}-hostnames`} style={labelStyle}>Extra asset hostnames</label>
                 <input
+                  id={`${idPrefix}-hostnames`}
                   value={form.allowedHostnames}
                   onChange={(event) => setForm((current) => ({ ...current, allowedHostnames: event.target.value }))}
                   placeholder="cdn.example.com, images.example.com"
@@ -272,8 +279,9 @@ export default function RemoteSourceConfigurator({
             <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
                 <div>
-                  <label style={labelStyle}>Owner</label>
+                  <label htmlFor={`${idPrefix}-owner`} style={labelStyle}>Owner</label>
                   <input
+                    id={`${idPrefix}-owner`}
                     value={form.owner}
                     onChange={(event) => setForm((current) => ({ ...current, owner: event.target.value }))}
                     placeholder="acme"
@@ -281,8 +289,9 @@ export default function RemoteSourceConfigurator({
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Repository</label>
+                  <label htmlFor={`${idPrefix}-repo`} style={labelStyle}>Repository</label>
                   <input
+                    id={`${idPrefix}-repo`}
                     value={form.repo}
                     onChange={(event) => setForm((current) => ({ ...current, repo: event.target.value }))}
                     placeholder="media-library"
@@ -292,8 +301,9 @@ export default function RemoteSourceConfigurator({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
                 <div>
-                  <label style={labelStyle}>Branch or ref</label>
+                  <label htmlFor={`${idPrefix}-ref`} style={labelStyle}>Branch or ref</label>
                   <input
+                    id={`${idPrefix}-ref`}
                     value={form.ref}
                     onChange={(event) => setForm((current) => ({ ...current, ref: event.target.value }))}
                     placeholder="main"
@@ -301,8 +311,9 @@ export default function RemoteSourceConfigurator({
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Manifest path</label>
+                  <label htmlFor={`${idPrefix}-path`} style={labelStyle}>Manifest path</label>
                   <input
+                    id={`${idPrefix}-path`}
                     value={form.path}
                     onChange={(event) => setForm((current) => ({ ...current, path: event.target.value }))}
                     placeholder="catalog/manifest.json"
@@ -323,7 +334,7 @@ export default function RemoteSourceConfigurator({
             lineHeight: 1.45,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: theme.text, fontWeight: 700, marginBottom: 6 }}>
-              <ShieldCheck size={13} /> Policy preview
+              <ShieldCheck size={13} aria-hidden="true" /> Policy preview
             </div>
             Only approved {assetType === 'video' ? 'videos' : assetType === 'audio' ? 'tracks' : 'images'} appear in the preview. Blocked files stay hidden and are summarized below.
           </div>
@@ -356,7 +367,7 @@ export default function RemoteSourceConfigurator({
                 gap: 6,
               }}
             >
-              {isPreviewing ? <LoaderCircle size={14} className="spin" /> : (assetType === 'video' ? <Film size={14} /> : assetType === 'audio' ? <Globe size={14} /> : <ImageIcon size={14} />)}
+              {isPreviewing ? <LoaderCircle size={14} className="spin" aria-hidden="true" /> : (assetType === 'video' ? <Film size={14} aria-hidden="true" /> : assetType === 'audio' ? <Globe size={14} aria-hidden="true" /> : <ImageIcon size={14} aria-hidden="true" />)}
               {isPreviewing ? 'Checking…' : 'Preview'}
             </button>
           </div>
@@ -371,7 +382,7 @@ export default function RemoteSourceConfigurator({
               marginBottom: 12,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 6 }}>
-                <AlertCircle size={14} /> Source check failed
+                <AlertCircle size={14} aria-hidden="true" /> Source check failed
               </div>
               <div style={{ fontSize: 12, lineHeight: 1.45 }}>
                 {preview.errors.join(' ')}
@@ -394,7 +405,7 @@ export default function RemoteSourceConfigurator({
                   alignItems: 'center',
                   gap: 6,
                 }}>
-                  <CheckCircle2 size={12} /> {preview.approvedAssets.length} approved
+                  <CheckCircle2 size={12} aria-hidden="true" /> {preview.approvedAssets.length} approved
                 </div>
                 <div style={{
                   background: 'rgba(239,68,68,0.12)',
@@ -408,7 +419,7 @@ export default function RemoteSourceConfigurator({
                   alignItems: 'center',
                   gap: 6,
                 }}>
-                  <AlertCircle size={12} /> {preview.rejectedAssets.length} blocked
+                  <AlertCircle size={12} aria-hidden="true" /> {preview.rejectedAssets.length} blocked
                 </div>
               </div>
 
@@ -478,7 +489,7 @@ export default function RemoteSourceConfigurator({
                       flexDirection: 'column',
                       gap: 8,
                     }}>
-                      <Globe size={24} />
+                      <Globe size={24} aria-hidden="true" />
                       <span style={{ fontSize: 11 }}>Streamed audio</span>
                     </div>
                   ) : asset.posterUrl ? (
@@ -498,7 +509,7 @@ export default function RemoteSourceConfigurator({
                       flexDirection: 'column',
                       gap: 8,
                     }}>
-                      <Film size={24} />
+                      <Film size={24} aria-hidden="true" />
                       <span style={{ fontSize: 11 }}>Poster not provided</span>
                     </div>
                   )}
@@ -575,6 +586,7 @@ export default function RemoteSourceConfigurator({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {typeof onCancel === 'function' && (
             <button
+              type="button"
               onClick={onCancel}
               style={{
                 background: 'transparent',
@@ -591,6 +603,7 @@ export default function RemoteSourceConfigurator({
             </button>
           )}
           <button
+            type="button"
             onClick={handleConnect}
             disabled={preview.status !== 'ready' || preview.approvedAssets.length === 0}
             style={{
@@ -608,6 +621,6 @@ export default function RemoteSourceConfigurator({
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

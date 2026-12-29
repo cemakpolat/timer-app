@@ -40,9 +40,9 @@ export default function RemoteSourcesPanel({
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, color: theme.text, fontSize: 12, fontWeight: 700 }}>
-            <Link2 size={14} /> {title}
-          </div>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, marginBottom: 4, color: theme.text, fontSize: 12, fontWeight: 700 }}>
+            <Link2 size={14} aria-hidden="true" /> {title}
+          </h3>
           <div style={{ color: getTextOpacity(theme, 0.5), fontSize: 11, lineHeight: 1.4 }}>
             {description}
           </div>
@@ -50,6 +50,7 @@ export default function RemoteSourcesPanel({
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           {typeof onRefreshSources === 'function' && (
             <button
+              type="button"
               onClick={onRefreshSources}
               style={{
                 background: 'rgba(255,255,255,0.08)',
@@ -66,11 +67,12 @@ export default function RemoteSourcesPanel({
               }}
               title="Refresh remote sources"
             >
-              <RefreshCw size={12} /> Refresh
+              <RefreshCw size={12} aria-hidden="true" /> Refresh
             </button>
           )}
           {typeof onAddSource === 'function' && (
             <button
+              type="button"
               onClick={onAddSource}
               style={{
                 background: theme.accent,
@@ -87,11 +89,12 @@ export default function RemoteSourcesPanel({
               }}
               title="Add remote source"
             >
-              <Plus size={12} /> {addRemoteLabel}
+              <Plus size={12} aria-hidden="true" /> {addRemoteLabel}
             </button>
           )}
           {typeof onAddLocalSource === 'function' && (
             <button
+              type="button"
               onClick={onAddLocalSource}
               style={{
                 background: 'rgba(255,255,255,0.08)',
@@ -108,7 +111,7 @@ export default function RemoteSourcesPanel({
               }}
               title="Add local folder source"
             >
-              <Plus size={12} /> {addLocalLabel}
+              <Plus size={12} aria-hidden="true" /> {addLocalLabel}
             </button>
           )}
         </div>
@@ -126,6 +129,8 @@ export default function RemoteSourcesPanel({
         </div>
       )}
 
+      {sources.length > 0 && (
+      <ul aria-label={`${title} list`} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {sources.map((source) => {
         const status = statusBySourceId.get(source.id);
         const statusColor = getStatusColor(status?.status, theme);
@@ -134,7 +139,7 @@ export default function RemoteSourcesPanel({
           : status?.errors?.[0] || 'Pending refresh';
 
         return (
-          <div
+          <li
             key={source.id}
             style={{
               display: 'flex',
@@ -148,7 +153,7 @@ export default function RemoteSourcesPanel({
             }}
           >
             <div style={{ flexShrink: 0, color: statusColor, paddingTop: 1 }}>
-              {status?.status === 'ready' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+              {status?.status === 'ready' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
@@ -171,7 +176,9 @@ export default function RemoteSourcesPanel({
             </div>
             {typeof onRemoveSource === 'function' && (
               <button
+                type="button"
                 onClick={() => onRemoveSource(source.id)}
+                aria-label={`Remove source ${source.name}`}
                 style={{
                   background: 'rgba(239,68,68,0.12)',
                   border: 'none',
@@ -184,12 +191,14 @@ export default function RemoteSourcesPanel({
                 }}
                 title="Remove source"
               >
-                <Trash2 size={12} />
+                <Trash2 size={12} aria-hidden="true" />
               </button>
             )}
-          </div>
+          </li>
         );
       })}
+      </ul>
+      )}
     </div>
   );
 }

@@ -254,7 +254,7 @@ const WeatherSettingsView = ({
       </div>
 
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Scenes</label>
+        <h3 style={{ margin: 0, fontSize: 11, fontWeight: 400, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Scenes</h3>
         <div style={{ position: 'relative', marginBottom: 8 }}>
           <Search
             size={14}

@@ -32,7 +32,7 @@ test('embeds remote source configuration inside the media uploads modal', () => 
     />
   );
 
-  fireEvent.click(screen.getByRole('button', { name: /connections/i }));
+  fireEvent.click(screen.getByRole('tab', { name: /connections/i }));
   fireEvent.click(screen.getByRole('button', { name: /add remote/i }));
 
   expect(screen.getByRole('combobox')).toBeInTheDocument();

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Cloud, Database, Film, Image as ImageIcon, Upload, X } from 'lucide-react';
 import RemoteSourcesPanel from './RemoteSourcesPanel';
 import RemoteSourceConfigurator from './RemoteSourceConfigurator';
+import useDialogFocus from '../../hooks/useDialogFocus';
+import { handleTabListKeyDown, tabPanelProps, tabProps } from './tabs';
 
 function formatBytes(bytes) {
   if (!bytes) {
@@ -88,7 +90,7 @@ function StorageBadge({ item }) {
         whiteSpace: 'nowrap',
       }}
     >
-      <Database size={11} />
+      <Database size={11} aria-hidden="true" />
       {storageState.label}
     </span>
   );
@@ -115,6 +117,9 @@ export default function MediaUploadsModal({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showRemoteConfigurator, setShowRemoteConfigurator] = useState(false);
+  const uploadInputRef = useRef(null);
+  const dialogRef = useDialogFocus({ onClose });
+  const idPrefix = `media-uploads-${assetType}`;
 
   const tabStyle = (tab) => ({
     flex: 1,
@@ -171,9 +176,15 @@ export default function MediaUploadsModal({
         zIndex: 2250,
         padding: 12,
       }}
+      role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${idPrefix}-title`}
+        aria-describedby={`${idPrefix}-description`}
         style={{
           width: 'min(860px, 96vw)',
           maxHeight: 'min(88vh, 920px)',
@@ -196,15 +207,17 @@ export default function MediaUploadsModal({
           borderBottom: `1px solid ${getTextOpacity(theme, 0.08)}`,
         }}>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+            <h2 id={`${idPrefix}-title`} style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
               {assetCopy.title}
-            </div>
-            <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
+            </h2>
+            <div id={`${idPrefix}-description`} style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
               Upload files into browser storage or manage local-folder and remote-source connections from one place.
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
             style={{
               background: 'rgba(255,255,255,0.06)',
               border: 'none',
@@ -220,23 +233,23 @@ export default function MediaUploadsModal({
             }}
             title="Close"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         <div style={{ padding: '12px 16px 0', borderBottom: `1px solid ${getTextOpacity(theme, 0.08)}` }}>
-          <div style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4 }}>
-            <button type="button" onClick={() => setActiveTab('stored')} style={tabStyle('stored')}>
-              <TitleIcon size={14} /> Stored
+          <div role="tablist" aria-label={`${assetCopy.title} sections`} onKeyDown={handleTabListKeyDown} style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4 }}>
+            <button {...tabProps(idPrefix, 'stored', activeTab)} onClick={() => setActiveTab('stored')} style={tabStyle('stored')}>
+              <TitleIcon size={14} aria-hidden="true" /> Stored
             </button>
-            <button type="button" onClick={() => setActiveTab('connections')} style={tabStyle('connections')}>
-              <Cloud size={14} /> Connections
+            <button {...tabProps(idPrefix, 'connections', activeTab)} onClick={() => setActiveTab('connections')} style={tabStyle('connections')}>
+              <Cloud size={14} aria-hidden="true" /> Connections
             </button>
           </div>
         </div>
 
         {activeTab === 'stored' && (
-          <div style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
+          <div {...tabPanelProps(idPrefix, 'stored')} style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
             <div style={{
               background: 'rgba(255,255,255,0.04)',
               border: `1px solid ${getTextOpacity(theme, 0.08)}`,
@@ -245,15 +258,17 @@ export default function MediaUploadsModal({
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
+                  <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                     Browser-stored {assetCopy.plural}
-                  </div>
+                  </h3>
                   <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
                     These files live in browser storage and stay available even when the original file is gone.
                   </div>
                 </div>
-                <label
-                  htmlFor={`media-upload-${assetType}`}
+                <button
+                  type="button"
+                  onClick={() => uploadInputRef.current?.click()}
+                  disabled={isUploading}
                   style={{
                     background: isUploading ? 'rgba(255,255,255,0.08)' : theme.accent,
                     border: 'none',
@@ -268,10 +283,13 @@ export default function MediaUploadsModal({
                     gap: 6,
                   }}
                 >
-                  <Upload size={13} /> {isUploading ? 'Uploading…' : `Upload ${assetCopy.singular}`}
-                </label>
+                  <Upload size={13} aria-hidden="true" /> {isUploading ? 'Uploading…' : `Upload ${assetCopy.singular}`}
+                </button>
               </div>
               <input
+                ref={uploadInputRef}
+                aria-label={`${assetCopy.singular} file to upload`}
+                tabIndex={-1}
                 id={`media-upload-${assetType}`}
                 type="file"
                 accept={assetCopy.accept}
@@ -281,7 +299,7 @@ export default function MediaUploadsModal({
               />
 
               {uploadError && (
-                <div style={{
+                <div role="alert" style={{
                   background: 'rgba(239,68,68,0.12)',
                   border: '1px solid rgba(239,68,68,0.35)',
                   borderRadius: theme.borderRadius,
@@ -294,9 +312,10 @@ export default function MediaUploadsModal({
                 </div>
               )}
 
-              <div style={{ display: 'grid', gap: 8, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
+              <div role="list" aria-label={`Browser-stored ${assetCopy.plural}`} style={{ display: 'grid', gap: 8, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
                 {uploadedItems.map((item) => (
                   <div
+                    role="listitem"
                     key={item.id}
                     style={{
                       display: 'flex',
@@ -319,7 +338,7 @@ export default function MediaUploadsModal({
                       justifyContent: 'center',
                       flexShrink: 0,
                     }}>
-                      <TitleIcon size={16} />
+                      <TitleIcon size={16} aria-hidden="true" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -351,7 +370,7 @@ export default function MediaUploadsModal({
         )}
 
         {activeTab === 'connections' && (
-          <div style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
+          <div {...tabPanelProps(idPrefix, 'connections')} style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
             <RemoteSourcesPanel
               theme={theme}
               getTextOpacity={getTextOpacity}
@@ -403,9 +422,9 @@ export default function MediaUploadsModal({
               borderRadius: theme.borderRadius,
               padding: 12,
             }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 8 }}>
                 Storage legend
-              </div>
+              </h3>
               <div style={{ display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.55) }}>Uploaded into browser storage</span>
@@ -437,6 +456,7 @@ export default function MediaUploadsModal({
             Browser uploads use IndexedDB. Local folders and remote manifests stay outside browser storage and load on demand.
           </div>
           <button
+            type="button"
             onClick={onClose}
             style={{
               background: theme.accent,

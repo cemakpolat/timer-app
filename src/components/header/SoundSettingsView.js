@@ -5,6 +5,7 @@ import { CUSTOM_MUSIC_SOURCE, LIBRARY_MUSIC_SOURCE } from '../../utils/musicPlay
 import { getNextRepeatMode, stripExtension, truncate } from './headerShared';
 import { formatMusicTime } from '../../utils/formatters';
 import { prefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import MusicSeekBar from './MusicSeekBar';
 
 const SoundSettingsView = ({
   theme,
@@ -181,10 +182,13 @@ const SoundSettingsView = ({
       </button>
 
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Alarm Volume</label>
+        <label htmlFor="sound-settings-alarm-volume" style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 6 }}>Alarm Volume</label>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <VolumeX size={16} color={getTextOpacity(theme, 0.5)} />
+          <VolumeX size={16} color={getTextOpacity(theme, 0.5)} aria-hidden="true" />
           <input
+            id="sound-settings-alarm-volume"
+            aria-describedby="sound-settings-alarm-volume-hint"
+            aria-valuetext={`${Math.round((alarmVolume ?? 0.5) * 100)}%`}
             type="range"
             min="0"
             max="1"
@@ -196,9 +200,9 @@ const SoundSettingsView = ({
               accentColor: theme.accent
             }}
           />
-          <Volume2 size={16} color={getTextOpacity(theme, 0.5)} />
+          <Volume2 size={16} color={getTextOpacity(theme, 0.5)} aria-hidden="true" />
         </div>
-        <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
+        <p id="sound-settings-alarm-volume-hint" style={{ fontSize: 11, color: getTextOpacity(theme, 0.4), marginTop: 6 }}>
           Adjust the volume of timer completion sounds
         </p>
       </div>
@@ -206,7 +210,7 @@ const SoundSettingsView = ({
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <label style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>Music & Ambient Sources</label>
+            <h3 id="sound-settings-sources-title" style={{ margin: 0, fontSize: 11, fontWeight: 400, color: getTextOpacity(theme, 0.5) }}>Music & Ambient Sources</h3>
           </div>
           {/* Global Action Buttons for Custom Music */}
           <div style={{ display: 'flex', gap: 0, alignItems: 'center' }}>
@@ -247,7 +251,7 @@ const SoundSettingsView = ({
           </div>
         </div>
 
-        <div style={{ 
+        <div role="group" aria-labelledby="sound-settings-sources-title" style={{ 
           display: 'grid', 
           gridTemplateColumns: 'repeat(1, 1fr)', 
           gap: 6,
@@ -262,6 +266,8 @@ const SoundSettingsView = ({
             <button
               ref={ambientSound === sound.name ? selectedSoundButtonRef : null}
               key={sound.name}
+              type="button"
+              aria-pressed={ambientSound === sound.name}
               onClick={async () => {
                 setSelectedMusicId(null);
                 await selectAndPlayAmbientValue(sound.name);
@@ -308,6 +314,9 @@ const SoundSettingsView = ({
               <button
                 ref={isSelected ? selectedSoundButtonRef : null}
                 key={entry.key}
+                type="button"
+                aria-pressed={isSelected}
+                title={entry.name}
                 onClick={async () => {
                   if (!entry.isReady) {
                     return;
@@ -336,7 +345,7 @@ const SoundSettingsView = ({
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   {isSelected && <Check size={12} color="#fff" />}
-                  <span>🎵 {truncate(entry.name, 24)}</span>
+                  <span><span aria-hidden="true">🎵 </span>{truncate(entry.name, 24)}</span>
                 </span>
                 <span style={{
                   flexShrink: 0,
@@ -359,42 +368,21 @@ const SoundSettingsView = ({
       {/* Music Playback Controls */}
       {(customMusicFiles.length > 0 || musicSelections.length > 0 || AMBIENT_SOUNDS.filter(s => s.name !== 'None').length > 0) && (
         <div style={{ marginTop: 16, borderTop: `1px solid rgba(255,255,255,0.1)`, paddingTop: 12 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8, color: theme.text }}>🎵 Music Playback</label>
+          <h3 style={{ margin: 0, display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8, color: theme.text }}><span aria-hidden="true">🎵 </span>Music Playback</h3>
 
           {/* Progress Bar */}
           <div style={{ marginBottom: 12 }}>
-            <div style={{
-              position: 'relative',
-              width: '100%',
-              height: 4,
-              background: 'rgba(255,255,255,0.1)',
-              borderRadius: 2,
-              overflow: 'hidden',
-              cursor: 'pointer'
-            }} onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const percent = (e.clientX - rect.left) / rect.width;
-              seekMusicToPercent(percent);
-            }}>
-              {hasKnownMusicDuration ? (
-                <div style={{
-                  height: '100%',
-                  width: musicProgressWidth,
-                  background: theme.accent,
-                  transition: 'width 0.2s ease-out'
-                }} />
-              ) : showIndeterminateMusicProgress ? (
-                <div style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: indeterminateProgressLeft,
-                  height: '100%',
-                  width: '22%',
-                  background: `${theme.accent}cc`,
-                  transition: 'left 0.35s linear'
-                }} />
-              ) : null}
-            </div>
+            <MusicSeekBar
+              theme={theme}
+              musicCurrentTime={musicCurrentTime}
+              musicDuration={musicDuration}
+              hasKnownMusicDuration={hasKnownMusicDuration}
+              musicProgressWidth={musicProgressWidth}
+              showIndeterminateMusicProgress={showIndeterminateMusicProgress}
+              indeterminateProgressLeft={indeterminateProgressLeft}
+              seekMusicToPercent={seekMusicToPercent}
+              style={{ width: '100%' }}
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 10, color: getTextOpacity(theme, 0.6) }}>
               <span>{formatMusicTime(musicCurrentTime)}</span>
               <span>{formatMusicTime(musicDuration, { allowUnknown: true })}</span>

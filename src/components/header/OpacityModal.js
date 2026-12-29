@@ -1,9 +1,11 @@
 import React, { useCallback } from 'react';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, onClose }) => {
   const normalizedThemeOpacity = Number.isFinite(Number(themeOpacity))
     ? Math.min(1, Math.max(0, Number(themeOpacity)))
     : 1;
+  const dialogRef = useDialogFocus({ onClose });
 
   const handleThemeOpacityChange = useCallback((rawValue) => {
     const parsed = Number(rawValue);
@@ -27,9 +29,14 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
         justifyContent: 'center',
         zIndex: 2000
       }}
+      role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="opacity-modal-title"
         style={{
           background: theme.card,
           borderRadius: theme.borderRadius,
@@ -40,7 +47,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 style={{ margin: '0 0 20px 0', fontSize: 18, fontWeight: 600, color: theme.text }}>
+        <h2 id="opacity-modal-title" style={{ margin: '0 0 20px 0', fontSize: 18, fontWeight: 600, color: theme.text }}>
           Theme Opacity
         </h2>
 
@@ -52,6 +59,8 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
         <div style={{ marginBottom: 24 }}>
           <input
             type="range"
+            aria-label="Theme opacity"
+            aria-valuetext={`${Math.round(normalizedThemeOpacity * 100)}%`}
             min="0"
             max="100"
             step="5"
@@ -67,7 +76,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
               accentColor: theme.accent
             }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
+          <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
             <span>Hidden</span>
             <span>50%</span>
             <span>Visible</span>
@@ -75,7 +84,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
         </div>
 
         {/* Preset Buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
+        <div role="group" aria-label="Opacity presets" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
           {[
             { label: 'Low', value: 0.5 },
             { label: 'Medium', value: 0.75 },
@@ -83,6 +92,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
           ].map(preset => (
             <button
               key={preset.label}
+              aria-pressed={Math.abs(normalizedThemeOpacity - preset.value) < 0.01}
               onClick={() => setThemeOpacity(Math.min(1, Math.max(0, preset.value)))}
               style={{
                 background: Math.abs(normalizedThemeOpacity - preset.value) < 0.01 ? theme.accent : 'rgba(255,255,255,0.05)',

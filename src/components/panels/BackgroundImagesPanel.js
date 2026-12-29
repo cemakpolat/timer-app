@@ -5,6 +5,7 @@ import BackgroundVideosPanel from './BackgroundVideosPanel';
 import MediaUploadsModal from '../shared/MediaUploadsModal';
 import { saveLocalMediaSourceHandle, supportsLocalMediaLibrary } from '../../services/localMediaLibraryService';
 import { createLocalFolderSource } from '../../services/remoteMediaSourcesService';
+import { handleTabListKeyDown, tabPanelProps, tabProps } from '../shared/tabs';
 
 function getOriginCopy(item = {}) {
   if (item.isBuiltIn || item.id === 'None') {
@@ -492,6 +493,7 @@ export default function BackgroundImagesPanel({
 
       {/* Back Button */}
       <button
+        type="button"
         onClick={onBack}
         style={{
           background: 'rgba(255,255,255,0.05)',
@@ -513,31 +515,34 @@ export default function BackgroundImagesPanel({
         onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
         onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={16} aria-hidden="true" />
         Back
       </button>
 
       {/* Tabs: Images | Slide Sets | Videos */}
-      <div style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4, marginBottom: 14 }}>
-        <button style={tabStyle('images')} onClick={() => setActiveTab('images')}>
-          <ImageIcon size={13} /> Images
+      <div role="tablist" aria-label="Background type" onKeyDown={handleTabListKeyDown} style={{ display: 'flex', gap: 4, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 4, marginBottom: 14 }}>
+        <button {...tabProps('background', 'images', activeTab)} style={tabStyle('images')} onClick={() => setActiveTab('images')}>
+          <ImageIcon size={13} aria-hidden="true" /> Images
         </button>
-        <button style={tabStyle('slidesets')} onClick={() => setActiveTab('slidesets')}>
-          <Images size={13} /> Slides
+        <button {...tabProps('background', 'slidesets', activeTab)} style={tabStyle('slidesets')} onClick={() => setActiveTab('slidesets')}>
+          <Images size={13} aria-hidden="true" /> Slides
           {activeSlideSetId && (
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Slideshow active" />
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Slideshow active" aria-hidden="true" />
           )}
+          {activeSlideSetId && <span className="sr-only">(active)</span>}
         </button>
-        <button style={tabStyle('videos')} onClick={() => setActiveTab('videos')}>
-          <Film size={13} /> Video
+        <button {...tabProps('background', 'videos', activeTab)} style={tabStyle('videos')} onClick={() => setActiveTab('videos')}>
+          <Film size={13} aria-hidden="true" /> Video
           {selectedVideoId && selectedVideoId !== 'None' && (
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Video background active" />
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', marginLeft: 2 }} title="Video background active" aria-hidden="true" />
           )}
+          {selectedVideoId && selectedVideoId !== 'None' && <span className="sr-only">(active)</span>}
         </button>
       </div>
 
       {/* Videos tab */}
       {activeTab === 'videos' && (
+        <div {...tabPanelProps('background', 'videos')}>
         <BackgroundVideosPanel
           theme={theme}
           getTextOpacity={getTextOpacity}
@@ -582,10 +587,12 @@ export default function BackgroundImagesPanel({
           videoAudioEnabled={videoAudioEnabled}
           setVideoAudioEnabled={setVideoAudioEnabled}
         />
+        </div>
       )}
 
       {/* Slide Sets tab */}
       {activeTab === 'slidesets' && (
+        <div {...tabPanelProps('background', 'slidesets')}>
         <SlideSetPanel
           theme={theme}
           getTextOpacity={getTextOpacity}
@@ -608,10 +615,11 @@ export default function BackgroundImagesPanel({
           getBackgroundVideoUrl={getBackgroundVideoUrl}
           releaseBackgroundVideoUrl={releaseBackgroundVideoUrl}
         />
+        </div>
       )}
 
       {/* Images tab content below */}
-      {activeTab === 'images' && (<>
+      {activeTab === 'images' && (<div {...tabPanelProps('background', 'images')}>
 
       {/* Title and Add/Delete buttons */}
       <div style={{
@@ -630,7 +638,7 @@ export default function BackgroundImagesPanel({
           alignItems: 'center',
           gap: 8
         }}>
-          <ImageIcon size={16} /> Background Images
+          <ImageIcon size={16} aria-hidden="true" /> Background Images
         </h3>
 
         {/* Add and Delete buttons */}
@@ -658,13 +666,15 @@ export default function BackgroundImagesPanel({
             title="Open image uploads"
             aria-label="Open image uploads"
           >
-            <Plus size={14} />
+            <Plus size={14} aria-hidden="true" />
             Upload
           </button>
 
           {/* Delete Button */}
           <button
+            type="button"
             onClick={handleDelete}
+            aria-label={isDeleteDisabled ? 'Delete image (select a custom image first)' : `Delete ${featuredImage?.name || 'selected image'}`}
             disabled={isDeleteDisabled}
             style={{
               background: isDeleteDisabled ? 'rgba(255,255,255,0.1)' : '#ef4444',
@@ -685,7 +695,7 @@ export default function BackgroundImagesPanel({
             onMouseLeave={(e) => !isDeleteDisabled && (e.target.style.opacity = '1')}
             title={isDeleteDisabled ? "Select a custom image to delete" : "Delete selected image"}
           >
-            <Trash size={14} />
+            <Trash size={14} aria-hidden="true" />
             Delete
           </button>
         </div>
@@ -737,7 +747,7 @@ export default function BackgroundImagesPanel({
       )}
 
       {/* Scrollable thumbnails */}
-      <div style={{
+      <div role="group" aria-label="Background image choices" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fill, minmax(68px, 1fr))',
         gap: 6,
@@ -751,11 +761,17 @@ export default function BackgroundImagesPanel({
           const storageCopy = getStorageCopy(img);
 
           return (
-            <div
+            <button
+              type="button"
               key={img.id}
               onClick={() => handleSelectBackground(img.id)}
+              aria-pressed={selectedBackgroundId === img.id}
+              aria-label={img.id === 'None' ? 'No background image' : [img.name, originCopy?.label, storageCopy?.title].filter(Boolean).join(', ')}
               style={{
                 position: 'relative',
+                padding: 0,
+                width: '100%',
+                font: 'inherit',
                 borderRadius: theme.borderRadius,
                 overflow: 'hidden',
                 cursor: 'pointer',
@@ -832,7 +848,7 @@ export default function BackgroundImagesPanel({
                   )}
                   <img
                     src={imageUrls[img.id]}
-                    alt={img.name}
+                    alt=""
                     style={{
                       width: '100%',
                       height: '100%',
@@ -870,7 +886,7 @@ export default function BackgroundImagesPanel({
                   Loading...
                 </div>
               )}
-            </div>
+            </button>
           );
         })}
       </div>
@@ -884,7 +900,7 @@ export default function BackgroundImagesPanel({
       }}>
         Click an image to select it as your background. Uploads stay on this device. Remote images are validated before they appear here.
       </div>
-      </>)}
+      </div>)}
     </div>
   );
 }

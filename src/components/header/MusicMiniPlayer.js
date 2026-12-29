@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pause, Play, Repeat2, Shuffle, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { getNextRepeatMode } from './headerShared';
 import { formatMusicTime } from '../../utils/formatters';
+import MusicSeekBar from './MusicSeekBar';
 
 // Floating bar at the bottom of the screen while a track remains selected.
 // Always mounted (renders nothing without a track) so the volume hover state survives track changes.
@@ -33,7 +34,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
   }
 
   return (
-    <div style={{
+    <section aria-label="Music player" style={{
       position: 'fixed',
       bottom: 0,
       left: 0,
@@ -59,23 +60,18 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
       </div>
 
       {/* Progress bar */}
-      <div
-        style={{ width: 80, height: 4, background: 'rgba(255,255,255,0.15)', borderRadius: 2, cursor: hasKnownMusicDuration ? 'pointer' : 'default', flexShrink: 0, position: 'relative', overflow: 'hidden' }}
-        onClick={(e) => {
-          if (!hasKnownMusicDuration) {
-            return;
-          }
-          const rect = e.currentTarget.getBoundingClientRect();
-          const percent = (e.clientX - rect.left) / rect.width;
-          seekMusicToPercent(percent);
-        }}
-      >
-        {hasKnownMusicDuration ? (
-          <div style={{ height: '100%', width: musicProgressWidth, background: theme.accent, borderRadius: 2, transition: 'width 0.2s ease-out' }} />
-        ) : showIndeterminateMusicProgress ? (
-          <div style={{ position: 'absolute', top: 0, left: indeterminateProgressLeft, height: '100%', width: '22%', background: `${theme.accent}cc`, transition: 'left 0.35s linear' }} />
-        ) : null}
-      </div>
+      <MusicSeekBar
+        theme={theme}
+        musicCurrentTime={musicCurrentTime}
+        musicDuration={musicDuration}
+        hasKnownMusicDuration={hasKnownMusicDuration}
+        musicProgressWidth={musicProgressWidth}
+        showIndeterminateMusicProgress={showIndeterminateMusicProgress}
+        indeterminateProgressLeft={indeterminateProgressLeft}
+        seekMusicToPercent={seekMusicToPercent}
+        trackBackground="rgba(255,255,255,0.15)"
+        style={{ width: 80, flexShrink: 0 }}
+      />
 
       {/* Previous */}
       <button
@@ -100,6 +96,8 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
 
       {/* Play/Pause */}
       <button
+        type="button"
+        aria-label={isHeaderMusicPlaying ? 'Pause music' : 'Play music'}
         onClick={async () => {
           if (isHeaderMusicPlaying) {
             pauseCurrentPlayback();
@@ -121,7 +119,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
           flexShrink: 0,
         }}
       >
-        {isHeaderMusicPlaying ? <Pause size={14} /> : <Play size={14} />}
+        {isHeaderMusicPlaying ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
       </button>
 
       {/* Next */}
@@ -146,8 +144,16 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
       </button>
 
       <div
+        role="group"
+        aria-label="Music volume"
         onMouseEnter={() => setIsFooterVolumeVisible(true)}
         onMouseLeave={() => setIsFooterVolumeVisible(false)}
+        onFocus={() => setIsFooterVolumeVisible(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setIsFooterVolumeVisible(false);
+          }
+        }}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -166,8 +172,8 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
         <button
           type="button"
           aria-label="Toggle music volume controls"
-          onFocus={() => setIsFooterVolumeVisible(true)}
-          onBlur={() => setIsFooterVolumeVisible(false)}
+          aria-expanded={isFooterVolumeVisible}
+          onClick={() => setIsFooterVolumeVisible((visible) => !visible)}
           style={{
             background: 'rgba(255,255,255,0.06)',
             border: 'none',
@@ -182,13 +188,14 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
             flexShrink: 0,
           }}
         >
-          {(ambientVolume ?? 0.3) > 0 ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          {(ambientVolume ?? 0.3) > 0 ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
         </button>
 
         {isFooterVolumeVisible && (
           <>
             <input
               aria-label="Music volume"
+              aria-valuetext={`${Math.round((ambientVolume ?? 0.3) * 100)}%`}
               type="range"
               min="0"
               max="1"
@@ -201,7 +208,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
                 cursor: 'pointer',
               }}
             />
-            <div style={{
+            <div aria-hidden="true" style={{
               minWidth: 38,
               textAlign: 'right',
               fontSize: 11,
@@ -276,7 +283,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
       >
         {headerMusicRepeatMode === 'random' ? <Shuffle size={14} /> : <Repeat2 size={14} />}
       </button>
-    </div>
+    </section>
   );
 };
 

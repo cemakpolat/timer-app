@@ -7,6 +7,7 @@ import {
   SUPPORT_DEFAULT_AMOUNTS,
   SUPPORT_PREFERENCES_KEY,
 } from '../../config/supportPayments.config';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 // Always mounted so the payment-return toast and saved preferences are handled on page load.
 const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
@@ -16,6 +17,7 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
   );
   const [selectedAmount, setSelectedAmount] = useState(SUPPORT_DEFAULT_AMOUNTS[0]);
   const [customAmount, setCustomAmount] = useState('');
+  const dialogRef = useDialogFocus({ isOpen, onClose });
 
   const customAmountValue = Number(customAmount);
   const resolvedSupportAmount = Number.isFinite(customAmountValue) && customAmountValue > 0
@@ -156,9 +158,15 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
         zIndex: 2500,
         padding: 16,
       }}
+      role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="support-modal-title"
+        aria-describedby="support-modal-description"
         style={{
           background: theme.card,
           borderRadius: theme.borderRadius,
@@ -172,8 +180,8 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
           <div>
-            <h3 style={{ margin: 0, color: theme.text, fontSize: 18, fontWeight: 700 }}>Support This App</h3>
-            <p style={{ margin: '6px 0 0', color: getTextOpacity(theme, 0.65), fontSize: 13 }}>
+            <h2 id="support-modal-title" style={{ margin: 0, color: theme.text, fontSize: 18, fontWeight: 700 }}>Support This App</h2>
+            <p id="support-modal-description" style={{ margin: '6px 0 0', color: getTextOpacity(theme, 0.65), fontSize: 13 }}>
               Buy a beer and keep development moving.
             </p>
           </div>
@@ -190,14 +198,16 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
               padding: 6,
             }}
             title="Close"
+            aria-label="Close"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose payment method</div>
+          <label htmlFor="support-payment-method" style={{ display: 'block', fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose payment method</label>
           <select
+            id="support-payment-method"
             value={configuredPaymentOptions.length ? selectedPaymentOptionId : ''}
             onChange={(event) => setSelectedPaymentOptionId(event.target.value)}
             disabled={!configuredPaymentOptions.length}
@@ -227,11 +237,12 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose amount</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          <div id="support-amount-label" style={{ fontSize: 12, color: getTextOpacity(theme, 0.65), marginBottom: 8 }}>Choose amount</div>
+          <div role="group" aria-labelledby="support-amount-label" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
             {SUPPORT_DEFAULT_AMOUNTS.map((amount) => (
               <button
                 key={amount}
+                aria-pressed={selectedAmount === amount && !customAmount}
                 onClick={() => {
                   setSelectedAmount(amount);
                   setCustomAmount('');
@@ -255,6 +266,7 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
             type="number"
             min="1"
             placeholder="Custom amount (USD)"
+            aria-label="Custom amount (USD)"
             value={customAmount}
             onChange={(event) => setCustomAmount(event.target.value)}
             style={{

@@ -72,9 +72,9 @@ export default function BackgroundVideosPanel({
     <div style={{ width: '100%' }}>
       {/* Header row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: theme.text, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Film size={15} /> Background Videos
-        </span>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: theme.text, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Film size={15} aria-hidden="true" /> Background Videos
+        </h3>
         <button
           type="button"
           onClick={onOpenUploadModal}
@@ -128,12 +128,13 @@ export default function BackgroundVideosPanel({
       </p>
 
       {/* None option */}
-      <div
-        style={rowStyle(selectedVideoId === 'None')}
+      <div role="group" aria-label="Background video choices">
+      <button
+        type="button"
+        style={{ ...rowStyle(selectedVideoId === 'None'), width: '100%', font: 'inherit', textAlign: 'left' }}
         onClick={() => setSelectedVideoId('None')}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && setSelectedVideoId('None')}
+        aria-pressed={selectedVideoId === 'None'}
+        aria-label="No background video"
       >
         <div style={{
           width: 32, height: 24, borderRadius: 4,
@@ -147,7 +148,7 @@ export default function BackgroundVideosPanel({
         {selectedVideoId === 'None' && (
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent, flexShrink: 0 }} />
         )}
-      </div>
+      </button>
 
       {/* Video list */}
       {videos.filter(v => v.id !== 'None').map(video => {
@@ -155,14 +156,21 @@ export default function BackgroundVideosPanel({
         const storageCopy = getVideoStorageCopy(video);
 
         return (
-          <div key={video.id} style={rowStyle(isSelected)} onClick={() => setSelectedVideoId(video.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSelectedVideoId(video.id)}>
+          <div key={video.id} style={{ ...rowStyle(isSelected), cursor: 'default' }}>
+            <button
+              type="button"
+              onClick={() => setSelectedVideoId(video.id)}
+              aria-pressed={isSelected}
+              aria-label={`${video.name}, ${storageCopy.title}`}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, background: 'transparent', border: 'none', padding: 0, margin: 0, cursor: 'pointer', font: 'inherit', textAlign: 'left' }}
+            >
             <div style={{
               width: 32, height: 24, borderRadius: 4,
               background: isSelected ? `${theme.accent}30` : 'rgba(255,255,255,0.08)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
             }}>
-              <Play size={10} style={{ color: isSelected ? theme.accent : getTextOpacity(theme, 0.4) }} />
+              <Play size={10} aria-hidden="true" style={{ color: isSelected ? theme.accent : getTextOpacity(theme, 0.4) }} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 11, fontWeight: 500, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -186,14 +194,17 @@ export default function BackgroundVideosPanel({
                 flexShrink: 0,
               }}
             >
-              <Database size={11} />
+              <Database size={11} aria-hidden="true" />
             </div>
             {isSelected && (
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent, flexShrink: 0 }} />
             )}
+            </button>
             {!video.isRemote && (
               <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); handleDelete(video.id); }}
+                aria-label={`Delete video ${video.name}`}
                 style={{
                   background: 'rgba(239,68,68,0.12)',
                   border: 'none',
@@ -207,12 +218,14 @@ export default function BackgroundVideosPanel({
                 }}
                 title="Delete video"
               >
-                <Trash2 size={10} />
+                <Trash2 size={10} aria-hidden="true" />
               </button>
             )}
           </div>
         );
       })}
+
+      </div>
 
       {videos.filter(v => v.id !== 'None').length === 0 && (
         <div style={{ textAlign: 'center', padding: '20px 0', color: getTextOpacity(theme, 0.35), fontSize: 12 }}>
@@ -241,7 +254,7 @@ export default function BackgroundVideosPanel({
               justifyContent: 'center',
               flexShrink: 0,
             }}>
-              {videoAudioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              {videoAudioEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
             </div>
 
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -253,18 +266,12 @@ export default function BackgroundVideosPanel({
               </div>
             </div>
 
-            <div
+            <button
+              type="button"
               role="switch"
               aria-checked={videoAudioEnabled}
               aria-label="Background video audio"
               onClick={() => setVideoAudioEnabled(!videoAudioEnabled)}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  setVideoAudioEnabled(!videoAudioEnabled);
-                }
-              }}
-              tabIndex={0}
               title={videoAudioEnabled ? 'Video audio on' : 'Video audio off'}
               style={{
                 width: 36,
@@ -275,9 +282,11 @@ export default function BackgroundVideosPanel({
                 cursor: 'pointer',
                 transition: 'background 0.2s',
                 flexShrink: 0,
+                border: 'none',
+                padding: 0,
               }}
             >
-              <span style={{
+              <span aria-hidden="true" style={{
                 position: 'absolute',
                 top: 3,
                 left: videoAudioEnabled ? 18 : 3,
@@ -287,7 +296,7 @@ export default function BackgroundVideosPanel({
                 background: '#fff',
                 transition: 'left 0.2s',
               }} />
-            </div>
+            </button>
           </div>
         </div>
       )}
@@ -301,55 +310,57 @@ export default function BackgroundVideosPanel({
           overflow: 'hidden',
         }}>
           {/* Collapsible header row */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.04)', paddingRight: 12 }}>
           <button
             type="button"
             onClick={() => setLoopFadeOpen((v) => !v)}
             style={{
-              width: '100%',
+              flex: 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '8px 12px',
-              background: 'rgba(255,255,255,0.04)',
+              background: 'transparent',
               border: 'none',
               cursor: 'pointer',
               gap: 8,
+              font: 'inherit',
             }}
             aria-expanded={loopFadeOpen}
           >
             <span style={{ fontSize: 12, fontWeight: 600, color: theme.text }}>Loop Transition Fade</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <svg
+                aria-hidden="true"
+                width="12" height="12" viewBox="0 0 12 12" fill="none"
+                style={{ transform: loopFadeOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', flexShrink: 0 }}
+              >
+                <path d="M2 4l4 4 4-4" stroke={getTextOpacity(theme, 0.5)} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+          </button>
               {/* On/off toggle */}
-              <div
+              <button
+                type="button"
                 role="switch"
                 aria-checked={videoLoopFade.enabled}
-                onClick={(e) => { e.stopPropagation(); setVideoLoopFade((s) => ({ ...s, enabled: !s.enabled })); }}
-                onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); setVideoLoopFade((s) => ({ ...s, enabled: !s.enabled })); } }}
-                tabIndex={0}
+                aria-label="Loop transition fade"
+                onClick={() => setVideoLoopFade((s) => ({ ...s, enabled: !s.enabled }))}
                 title={videoLoopFade.enabled ? 'Loop fade on' : 'Loop fade off'}
                 style={{
                   width: 36, height: 20, borderRadius: 10,
                   background: videoLoopFade.enabled ? theme.accent : 'rgba(255,255,255,0.15)',
                   position: 'relative', cursor: 'pointer',
                   transition: 'background 0.2s', flexShrink: 0,
+                  border: 'none', padding: 0,
                 }}
               >
-                <span style={{
+                <span aria-hidden="true" style={{
                   position: 'absolute', top: 3,
                   left: videoLoopFade.enabled ? 18 : 3,
                   width: 14, height: 14, borderRadius: '50%',
                   background: '#fff', transition: 'left 0.2s',
                 }} />
-              </div>
-              {/* Chevron */}
-              <svg
-                width="12" height="12" viewBox="0 0 12 12" fill="none"
-                style={{ transform: loopFadeOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', flexShrink: 0 }}
-              >
-                <path d="M2 4l4 4 4-4" stroke={getTextOpacity(theme, 0.5)} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          </button>
+              </button>
+          </div>
 
           {/* Collapsible body */}
           {loopFadeOpen && (

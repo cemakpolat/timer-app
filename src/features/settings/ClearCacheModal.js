@@ -1,7 +1,10 @@
 import React from 'react';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 export default function ClearCacheModal({ theme, onClose, onConfirm }) {
+  const dialogRef = useDialogFocus({ onClose });
+
   return (
     <div
       style={{
@@ -14,9 +17,14 @@ export default function ClearCacheModal({ theme, onClose, onConfirm }) {
         zIndex: 2000,
         padding: 20
       }}
+      role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="clear-cache-title"
         style={{
           background: theme.card,
           borderRadius: theme.borderRadius,
@@ -29,10 +37,10 @@ export default function ClearCacheModal({ theme, onClose, onConfirm }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <div style={{ fontSize: 32 }}>⚠️</div>
-          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
+          <div aria-hidden="true" style={{ fontSize: 32 }}>⚠️</div>
+          <h2 id="clear-cache-title" style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
             Clear All Cache?
-          </h3>
+          </h2>
         </div>
         <p style={{ color: getTextOpacity(theme, 0.7), marginBottom: 24, lineHeight: 1.6 }}>
           This action will permanently delete all your data, including:
