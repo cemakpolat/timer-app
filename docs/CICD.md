@@ -237,7 +237,12 @@ openssl rand -base64 32
 5. Click Add secret
 ```
 
-#### 3. FIREBASE_TOKEN
+#### 3. FIREBASE_TOKEN (no longer used)
+
+> CI now deploys to Firebase with the Workload Identity Federation credentials from
+> `google-github-actions/auth` (see `infrastructure/README.md`). The `FIREBASE_DEPLOY_TOKEN`
+> secret is not used any more: delete it from the repository secrets and revoke the token
+> (`firebase logout --token <token>`). The steps below are kept for reference only.
 
 **Purpose**: Firebase CLI authentication token
 

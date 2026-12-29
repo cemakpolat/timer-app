@@ -163,6 +163,18 @@ Notes:
   deploy functions that run as it), so a dedicated runtime service account with only RTDB access
   (set via `serviceAccount` in `setGlobalOptions`) would reduce this further.
 
+## Firebase CLI authentication in CI
+
+The deploy job authenticates with `google-github-actions/auth` (Workload Identity Federation,
+`create_credentials_file: true`). The action exports `GOOGLE_APPLICATION_CREDENTIALS`, which the
+Firebase CLI uses as Application Default Credentials, so `firebase deploy` runs without
+`--token`. The old long-lived `FIREBASE_DEPLOY_TOKEN` secret is no longer used:
+
+1. Revoke the token: `firebase logout --token <token>` (or remove the "Firebase CLI" access at
+   <https://myaccount.google.com/permissions> for the account that ran `firebase login:ci`).
+2. Delete the `FIREBASE_DEPLOY_TOKEN` secret under
+   <https://github.com/cemakpolat/timer-app/settings/secrets/actions>.
+
 ## Local usage
 
 ```bash
