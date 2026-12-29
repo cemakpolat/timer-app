@@ -1,55 +1,65 @@
-# Timer App Cloud Functions
+# Cloud Functions
 
-This folder contains a scheduled Cloud Function that cleans up finished/empty focus rooms.
+Scheduled Cloud Functions (2nd gen, Node.js 22) for the Realtime Database. Entry point:
+`index.js`. The decision logic is in `lib/roomCleanup.js` as pure functions, tested in
+`test/roomCleanup.test.js`.
 
-How it works
+| Function | Default schedule | Purpose |
+|----------|------------------|---------|
+| `activateScheduledRooms` | every 15 minutes (`CLEANUP_SCHEDULE`) | Activate scheduled rooms whose `scheduledFor` has passed |
+| `scheduledRoomCleanup` | every 15 minutes (`CLEANUP_SCHEDULE`) | Remove inactive members and dead, empty or abandoned rooms |
+| `scheduledUserCleanup` | every 6 hours (`USER_CLEANUP_SCHEDULE`) | Remove old `users` and `presence` entries |
 
-- `scheduledRoomCleanup` (default: every 15 minutes, `CLEANUP_SCHEDULE`) is the only place that removes other people from rooms. For each room in `/focusRooms`:
-  - Dead rooms (missing a valid `createdAt`, `name` or `createdBy`, e.g. a stub holding only `completed`) are deleted.
-  - Scheduled rooms are skipped until `activateScheduledRooms` activates them.
-  - Members whose `/presence/{uid}.lastSeen` is older than `STALE_THRESHOLD_MS` (5 min) are removed, and their `userRooms/{uid}` entry is cleared when it points to that room. If the owner is removed, `ownerDisconnected` is set.
-  - Rooms that are empty past their grace period, or whose remaining members were all inactive for `PRESENCE_INACTIVE_THRESHOLD_MS` (2 min), are deleted together with their members' `userRooms` entries.
-  - `userRooms` entries pointing at rooms that no longer exist are cleared.
-- The empty-room grace period is, in order of precedence: `focusRooms/{roomId}/emptyRoomRemovalDelaySec`, the `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment variable, then 120 seconds.
-- `activateScheduledRooms` starts scheduled rooms when `scheduledFor` arrives; `scheduledUserCleanup` removes old `users` and `presence` entries.
-- The decision logic lives in `lib/roomCleanup.js` as pure functions; run its tests with `npm test`.
+## Room cleanup
 
-Deployment
+`scheduledRoomCleanup` is the only place that removes *other* people from rooms. For each room
+in `/focusRooms`:
 
-1. Install Firebase CLI and log in:
+- Dead rooms (missing a valid `createdAt`, `name` or `createdBy`, e.g. a stub holding only
+  `completed`) are deleted.
+- Scheduled rooms are skipped until `activateScheduledRooms` activates them.
+- Members whose `/presence/{uid}.lastSeen` is older than `STALE_THRESHOLD_MS` (5 min) are
+  removed, and their `userRooms/{uid}` entry is cleared when it points to that room. If the
+  owner is removed, `ownerDisconnected` is set.
+- Rooms that are empty past their grace period, or whose remaining members were all inactive
+  for `PRESENCE_INACTIVE_THRESHOLD_MS` (2 min), are deleted together with their members'
+  `userRooms` entries.
+- `userRooms` entries pointing at rooms that no longer exist are cleared.
 
-   npm install -g firebase-tools
-   firebase login
+The empty-room grace period is, in order of precedence:
+`focusRooms/{roomId}/emptyRoomRemovalDelaySec`, the `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment
+variable, then 120 seconds. Each room's changes are written as one multi-path update, so a
+failure in one room doesn't block the others.
 
-2. From this `functions` folder, install dependencies and deploy the function:
+## User cleanup
 
-   cd functions
-   npm install
-   firebase deploy --only functions:scheduledRoomCleanup
+`scheduledUserCleanup` deletes `users/{uid}` entries whose `createdAt` is older than
+`USER_CLEANUP_AGE_MS` (24 h) and `presence/{uid}` entries whose `lastSeen` is older than that.
 
-Cost & budget recommendations
+## Tests
 
-- Schedule frequency: the function is configured to run every 15 minutes by default to balance responsiveness and cost. If you don't need aggressive cleanup, consider increasing this to every 30 minutes.
-- Budget & alerts: enable a billing budget in the GCP Console to get notified if spend approaches a threshold. Steps:
-   1. Open the Google Cloud Console for your Firebase project.
-   2. Go to Billing → Budgets & alerts.
-   3. Create a budget for the project and set a low amount (for example, $5/month) to get early warnings.
-   4. Configure alert thresholds (50%, 80%, 100%) and add email recipients.
+```bash
+npm ci
+npm test        # node --test test/*.test.js
+```
 
-- Monitoring: use Firebase Console → Usage and billing and GCP Monitoring to watch function invocations, execution time, and Realtime Database bandwidth.
+CI runs these tests before every deployment.
 
-Deploying after changes
+## Deployment
 
-1. From the `functions` folder:
-    npm install
-    firebase deploy --only functions:scheduledRoomCleanup
+CI deploys the functions on every push to `main` (`firebase deploy --only functions`); see
+[docs/CICD.md](../docs/CICD.md). To deploy by hand as a project member:
 
-2. After deploy, check Logs in the Firebase Console → Functions to verify the scheduled runs and any deletions.
-Local testing
+```bash
+npm ci --prefix functions
+firebase deploy --only functions --project timerapp-2997d
+```
 
-- To test locally, set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key JSON file with Realtime Database access and run a one-off script or use the emulator. The function uses the Admin SDK and requires appropriate permissions.
+Configuration (schedules and thresholds): [CLOUD_FUNCTIONS_CONFIG.md](CLOUD_FUNCTIONS_CONFIG.md).
 
-Notes
+## Notes
 
-- This function performs multi-path updates to remove the room and associated `userRooms/{uid}` entries.
-- It intentionally does a full scan of `focusRooms` for simplicity; if your dataset grows large, we should convert rooms to smaller indexable shapes or use Firestore for better query support.
+- Each run reads all of `/focusRooms`, `/presence` and `/userRooms`. That is fine at the
+  current scale (at most 100 active rooms) but would need indexing if the data grows.
+- Set a billing budget with alerts in the Google Cloud console (Billing → Budgets & alerts) and
+  watch invocations in the Firebase console (Functions → Logs).

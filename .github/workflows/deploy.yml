@@ -36,6 +36,15 @@ jobs:
         env:
           CI: 'true'
 
+      - name: Setup Java (database emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Database Rules Tests
+        run: npm run test:rules
+
       - name: Cloud Functions Tests
         run: |
           if node -e "process.exit(require('./functions/package.json').scripts?.test ? 0 : 1)"; then
@@ -305,6 +314,8 @@ jobs:
           REACT_APP_FIREBASE_STORAGE_BUCKET: ${{ env.REACT_APP_FIREBASE_STORAGE_BUCKET }}
           REACT_APP_FIREBASE_MESSAGING_SENDER_ID: ${{ env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID }}
           REACT_APP_FIREBASE_APP_ID: ${{ env.REACT_APP_FIREBASE_APP_ID }}
+          # Optional App Check (reCAPTCHA v3 site key, public)
+          REACT_APP_RECAPTCHA_SITE_KEY: ${{ secrets.REACT_APP_RECAPTCHA_SITE_KEY }}
           # Optional support payment links
           REACT_APP_SUPPORT_PAYPAL_URL: ${{ secrets.REACT_APP_SUPPORT_PAYPAL_URL }}
         run: |
