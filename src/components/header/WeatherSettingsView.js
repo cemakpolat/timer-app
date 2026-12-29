@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Edit, Search, Star, X } from 'lucide-react';
 import { SettingsBackButton } from './headerShared';
 import { WEATHER_ART_DIRECTIONS, getWeatherArtDirectionLabel, getWeatherEffectsByCategory } from '../../utils/weatherEffects';
@@ -12,9 +12,12 @@ const WeatherSettingsView = ({
   weatherEffectFavorites,
   setWeatherEffectFavorites,
   setEditingWeather,
+  // Search and filter are owned by Header so they survive closing and reopening this view
+  weatherSceneSearch,
+  setWeatherSceneSearch,
+  activeWeatherArtDirection,
+  setActiveWeatherArtDirection,
 }) => {
-  const [weatherSceneSearch, setWeatherSceneSearch] = useState('');
-  const [activeWeatherArtDirection, setActiveWeatherArtDirection] = useState('all');
   const weatherEffectGroups = useMemo(() => getWeatherEffectsByCategory(), []);
   const weatherEffectArtDirectionCounts = useMemo(() => {
     const counts = {

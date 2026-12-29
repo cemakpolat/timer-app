@@ -139,6 +139,8 @@ const Header = ({
   const [showBorderRadiusModal, setShowBorderRadiusModal] = useState(false);
   const [showMusicLibraryModal, setShowMusicLibraryModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [weatherSceneSearch, setWeatherSceneSearch] = useState('');
+  const [activeWeatherArtDirection, setActiveWeatherArtDirection] = useState('all');
 
   const player = useHeaderMusicPlayer({
     AMBIENT_SOUNDS,
@@ -336,6 +338,10 @@ const Header = ({
                   weatherEffectFavorites={weatherEffectFavorites}
                   setWeatherEffectFavorites={setWeatherEffectFavorites}
                   setEditingWeather={setEditingWeather}
+                  weatherSceneSearch={weatherSceneSearch}
+                  setWeatherSceneSearch={setWeatherSceneSearch}
+                  activeWeatherArtDirection={activeWeatherArtDirection}
+                  setActiveWeatherArtDirection={setActiveWeatherArtDirection}
                 />
               )}
 

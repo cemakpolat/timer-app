@@ -382,3 +382,26 @@ test('filters weather scenes by art direction chips', () => {
   expect(screen.getByText('Watercolor Bloom')).toBeInTheDocument();
   expect(screen.queryByText('Rain')).not.toBeInTheDocument();
 });
+test('keeps the weather search when the weather view is closed and reopened', () => {
+  const props = createProps({ settingsView: 'weather' });
+  const { rerender } = render(
+    <ModalProvider theme={theme}>
+      <Header {...props} />
+    </ModalProvider>
+  );
+
+  fireEvent.change(screen.getByLabelText('Search scenes'), { target: { value: 'neon grid' } });
+
+  rerender(
+    <ModalProvider theme={theme}>
+      <Header {...props} settingsView="sound" />
+    </ModalProvider>
+  );
+  rerender(
+    <ModalProvider theme={theme}>
+      <Header {...props} settingsView="weather" />
+    </ModalProvider>
+  );
+
+  expect(screen.getByLabelText('Search scenes')).toHaveValue('neon grid');
+});
