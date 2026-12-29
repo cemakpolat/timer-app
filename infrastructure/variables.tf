@@ -1,12 +1,12 @@
 variable "project_id" {
   description = "GCP project id"
-  type = string
+  type        = string
 }
 
 variable "region" {
   description = "GCP region"
-  type = string
-  default = "us-central1"
+  type        = string
+  default     = "us-central1"
 }
 
 variable "github_repo_owner" {
@@ -30,4 +30,3 @@ variable "enable_firebase" {
   type        = bool
   default     = true
 }
-
