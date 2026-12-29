@@ -111,6 +111,7 @@ export default function TimerApp() {
   return (
     <AppShell
       background={activeBackground}
+      isSceneBackground={Boolean(shouldShowScene)}
       textColor={(previewTheme || theme).text || 'white'}
       effectiveTheme={effectiveTheme}
       isMusicFooterVisible={media.isMusicFooterVisible}

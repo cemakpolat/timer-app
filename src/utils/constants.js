@@ -46,7 +46,7 @@ export const THEMES = [
   { name: "Dubai Gold", bg: "#7c2d12", card: "#9a3412", accent: "#fbbf24", text: "#fef3c7" }, // Luxurious gold
   { name: "Amsterdam Canal", bg: "#0c4a6e", card: "#075985", accent: "#fb923c", text: "#f0f9ff" }, // Canal blue & orange
   { name: "Singapore Garden", bg: "#14532d", card: "#166534", accent: "#86efac", text: "#f0fdf4" }, // Garden city green
-  { name: "Sydney Beach", bg: "#0ea5e9", card: "#38bdf8", accent: "#fbbf24", text: "#0c4a6e" }, // Beach blue & sand
+  { name: "Sydney Beach", bg: "#0ea5e9", card: "#38bdf8", accent: "#fbbf24", text: "#031d2b" }, // Beach blue & sand
   { name: "Rio Colors", bg: "#fef3c7", card: "#fde68a", accent: "#16a34a", text: "#14532d" }, // Brazilian yellow & green
   { name: "Mumbai Spice", bg: "#7c2d12", card: "#9a3412", accent: "#fb923c", text: "#fed7aa"  }, // Spice market colors
   { name: "Moscow Winter", bg: "#f0f9ff", card: "#e0f2fe", accent: "#dc2626", text: "#1e293b" }, // Snow white & Russian red
@@ -69,7 +69,7 @@ export const THEMES = [
   { name: "Clean Mode", bg: "#000000", card: "#1a1a1a", accent: "#3b82f6", text: "#ffffff", isCleanMode: true },  // Clean mode - only header and focus
 
   // New theme additions (from feature brainstorming)
-  { name: "Aurora", bg: "linear-gradient(135deg,#062743 0%,#0b3954 40%,#2a7aa1 100%)", card: "rgba(10,25,40,0.4)", accent: "#6dd3ff", text: "#e6f7ff", description: "Dynamic aurora gradient with soft particles", previewConfig: { animation: 'aurora' } },
+  { name: "Aurora", bg: "linear-gradient(135deg,#062743 0%,#0b3954 40%,#1f6a8f 100%)", card: "rgba(10,25,40,0.4)", accent: "#6dd3ff", text: "#e6f7ff", description: "Dynamic aurora gradient with soft particles", previewConfig: { animation: 'aurora' } },
   { name: "Paper Notebook", bg: "#fbf6ee", card: "#fffaf5", accent: "#c75b39", text: "#2b2b2b", description: "Warm paper texture with hand-drawn accents", previewConfig: { texture: true } },
   { name: "Cinematic", bg: "#070707", card: "#0f0f0f", accent: "#ffd166", text: "#f8f7f3", description: "Vignette and spotlight with letterbox option" },
   { name: "Synthwave", bg: "#0a0a0f", card: "#151522", accent: "#ff3cac", text: "#f0f0f0", description: "Neon grid and retro glow" },
@@ -131,6 +131,7 @@ export const COLOR_OPTIONS = [
 export const STORAGE_KEYS = {
   CUSTOM_TIMERS: 'customTimers',
   LAST_ROUTINE_SOURCE: 'lastRoutineSource',
+  SELECTED_THEME_NAME: 'selectedThemeName',
   USER_DISPLAY_NAME: 'userDisplayName'
 };
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronUp, ChevronDown, ChevronRight } from 'lucide-react';
 import { getTotalDurationSec } from '../utils/duration';
 import useDialogFocus from '../hooks/useDialogFocus';
-import { getContrastColor } from '../utils/colorContrast';
+import { getContrastColor, getTextOpacity } from '../utils/colorContrast';
 
 const inputStyleSimple = (theme, accentColor, textColor = '#ffffff') => ({
   width: '100%',
@@ -134,7 +134,7 @@ const EditTimerModal = ({ theme, timer, onSave, onClose }) => {
                         style={{ 
                           background: 'transparent', 
                           border: 'none', 
-                          color: idx === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', 
+                          color: idx === 0 ? getTextOpacity(theme, 0.2) : getTextOpacity(theme, 0.6), 
                           cursor: idx === 0 ? 'default' : 'pointer', 
                           padding: '2px',
                           display: 'flex',
@@ -152,7 +152,7 @@ const EditTimerModal = ({ theme, timer, onSave, onClose }) => {
                         style={{ 
                           background: 'transparent', 
                           border: 'none', 
-                          color: idx === (local.exercises || []).length - 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', 
+                          color: idx === (local.exercises || []).length - 1 ? getTextOpacity(theme, 0.2) : getTextOpacity(theme, 0.6), 
                           cursor: idx === (local.exercises || []).length - 1 ? 'default' : 'pointer', 
                           padding: '2px',
                           display: 'flex',
@@ -166,7 +166,7 @@ const EditTimerModal = ({ theme, timer, onSave, onClose }) => {
 
                     {/* Step number and color indicator */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginRight: 12 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem', minWidth: '20px' }}>{idx + 1}.</span>
+                      <span style={{ color: getTextOpacity(theme, 0.7), fontSize: '0.9rem', minWidth: '20px' }}>{idx + 1}.</span>
                       <div style={{ width: 12, height: 12, borderRadius: '50%', background: step.color || '#ef4444' }} />
                     </div>
 
@@ -174,13 +174,13 @@ const EditTimerModal = ({ theme, timer, onSave, onClose }) => {
                     <button type="button" aria-expanded={isOpen} aria-controls={`edit-timer-step-${idx}`} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'transparent', border: 'none', padding: 0, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
                       <span style={{ color: theme.text, fontWeight: 500 }}>{step.name || 'Unnamed Step'}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem' }}>
+                        <span style={{ color: getTextOpacity(theme, 0.7), fontSize: '0.85rem' }}>
                           {step.duration || 0} {step.unit || 'sec'} • {step.type || 'work'}
                         </span>
                         <ChevronRight 
                           size={16} 
                           style={{ 
-                            color: 'rgba(255,255,255,0.4)', 
+                            color: getTextOpacity(theme, 0.4), 
                             transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
                             transition: 'transform 0.2s ease'
                           }} 

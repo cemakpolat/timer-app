@@ -7,6 +7,7 @@ import {
   SUPPORT_DEFAULT_AMOUNTS,
   SUPPORT_PREFERENCES_KEY,
 } from '../../config/supportPayments.config';
+import { getContrastColor } from '../../utils/colorContrast';
 
 // Always mounted so the payment-return toast and saved preferences are handled on page load.
 const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
@@ -288,7 +289,7 @@ const SupportModal = ({ isOpen, onClose, theme, getTextOpacity }) => {
             borderRadius: theme.borderRadius,
             padding: '12px 14px',
             background: isPaymentOptionConfigured ? theme.accent : 'rgba(255,255,255,0.16)',
-            color: '#ffffff',
+            color: isPaymentOptionConfigured ? getContrastColor(theme.accent) : theme.text,
             cursor: isPaymentOptionConfigured ? 'pointer' : 'not-allowed',
             fontSize: 14,
             fontWeight: 700,
