@@ -1,5 +1,6 @@
 import React from 'react';
 import { Award, Sparkles, Target, Mail, History } from 'lucide-react';
+import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 
 /**
  * AchievementsPanel Component
@@ -55,7 +56,7 @@ function AchievementsPanel({
               <div key={ach.id} style={{ padding: 16, background: isUnlocked ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', borderRadius: theme.borderRadius, textAlign: 'center', opacity: isUnlocked ? 1 : 0.5, border: isUnlocked ? `2px solid ${theme.accent}40` : 'none', transition: 'all 0.3s' }}>
                 <div style={{ fontSize: 32, marginBottom: 8, filter: isUnlocked ? 'none' : 'grayscale(100%)' }}>{ach.icon}</div>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{ach.name}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>{ach.description}</div>
+                <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>{ach.description}</div>
               </div>
             );
           })}
@@ -76,7 +77,7 @@ function AchievementsPanel({
               {suggestions.map((sug, idx) => (
                 <div key={idx} style={{ padding: 16, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ fontSize: 24 }}>{sug.icon}</div>
-                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)' }}>{sug.text}</div>
+                  <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.9) }}>{sug.text}</div>
                 </div>
               ))}
             </div>
@@ -94,7 +95,7 @@ function AchievementsPanel({
             <div style={{ fontSize: 32 }}>{dailyChallenge?.icon || '🎯'}</div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{dailyChallenge?.text || 'No challenge today'}</div>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>
+              <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.6) }}>
                 Progress: {dailyChallenge?.progress || 0} / {dailyChallenge?.target || 0}
                 {dailyChallenge?.progress >= dailyChallenge?.target && ' ✅'}
               </div>
@@ -111,13 +112,13 @@ function AchievementsPanel({
         <h2 style={{ fontSize: 18, margin: 0, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Mail size={18} /> Time Capsule
         </h2>
-        <div style={{ marginBottom: 16, fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
+        <div style={{ marginBottom: 16, fontSize: 14, color: getTextOpacity(theme, 0.7) }}>
           Write a message to your future self. You'll see it in 30 days!
         </div>
         {!showCapsuleInput ? (
           <button
             onClick={() => setShowCapsuleInput(true)}
-            style={{ width: '100%', background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 16, color: 'white', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
+            style={{ width: '100%', background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 16, color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
           >
             📩 Create Time Capsule
           </button>
@@ -133,7 +134,7 @@ function AchievementsPanel({
               <button
                 onClick={createTimeCapsule}
                 disabled={!capsuleMessage.trim()}
-                style={{ flex: 1, background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 12, color: 'white', cursor: capsuleMessage.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 600, opacity: capsuleMessage.trim() ? 1 : 0.5 }}
+                style={{ flex: 1, background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 12, color: getContrastColor(theme.accent), cursor: capsuleMessage.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 600, opacity: capsuleMessage.trim() ? 1 : 0.5 }}
               >
                 Send to Future
               </button>
@@ -164,14 +165,14 @@ function AchievementsPanel({
           {history?.length > 0 && (
             <button 
               onClick={() => setHistory([])} 
-              style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+              style={{ background: 'transparent', border: 'none', color: getTextOpacity(theme, 0.5), cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
             >
               Clear
             </button>
           )}
         </div>
         {!history || history.length === 0 ? (
-          <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, textAlign: 'center', padding: 20 }}>
+          <div style={{ color: getTextOpacity(theme, 0.5), fontSize: 14, textAlign: 'center', padding: 20 }}>
             No recently completed timers.
           </div>
         ) : (
@@ -180,9 +181,9 @@ function AchievementsPanel({
               <div key={entry.id} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ flexGrow: 1, minWidth: '150px' }}>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>{entry.name || entry.type}</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>{entry.details}</div>
+                  <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5) }}>{entry.details}</div>
                 </div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', flexShrink: 0, marginTop: typeof window !== 'undefined' && window.innerWidth <= 480 ? 4 : 0 }}>
+                <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.3), flexShrink: 0, marginTop: typeof window !== 'undefined' && window.innerWidth <= 480 ? 4 : 0 }}>
                   {formatDate(entry.completedAt)}
                 </div>
               </div>

@@ -497,9 +497,18 @@ jobs:
           fi
 
       - name: Deploy Cloud Functions
+        env:
+          FUNCTIONS_RUNTIME_SERVICE_ACCOUNT: ${{ vars.FUNCTIONS_RUNTIME_SERVICE_ACCOUNT }}
         run: |
           echo "🚀 Installing Cloud Functions dependencies (node_modules is not tracked in git)..."
           npm ci --prefix functions
+
+          # Run the functions as the dedicated runtime service account once it exists
+          # (terraform output functions_runtime_service_account_email)
+          if [ -n "$FUNCTIONS_RUNTIME_SERVICE_ACCOUNT" ]; then
+            echo "RUNTIME_SERVICE_ACCOUNT=$FUNCTIONS_RUNTIME_SERVICE_ACCOUNT" >> functions/.env
+            echo "Functions will run as $FUNCTIONS_RUNTIME_SERVICE_ACCOUNT"
+          fi
           
           echo "🚀 Deploying Cloud Functions (2nd Generation with latest SDK)..."
           firebase deploy \

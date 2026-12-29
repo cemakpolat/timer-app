@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Share, Zap } from 'lucide-react';
+import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 
 /**
  * IntervalPanel Component
@@ -80,7 +81,7 @@ const IntervalPanel = ({
         className="grid-col-sm-3-to-1"
       >
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 4 }}>
             Work (sec)
           </label>
           <input 
@@ -103,7 +104,7 @@ const IntervalPanel = ({
           />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 4 }}>
             Rest (sec)
           </label>
           <input 
@@ -126,7 +127,7 @@ const IntervalPanel = ({
           />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', display: 'block', marginBottom: 4 }}>
+          <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), display: 'block', marginBottom: 4 }}>
             Rounds
           </label>
           <input 
@@ -158,7 +159,7 @@ const IntervalPanel = ({
           border: 'none', 
           borderRadius: theme.borderRadius, 
           padding: 15, 
-          color: 'white', 
+          color: getContrastColor(theme.accent), 
           cursor: 'pointer', 
           fontSize: 16, 
           fontWeight: 600, 

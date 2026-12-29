@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getReadableTextColor } from '../utils/colorContrast';
+import { STORAGE_KEYS } from '../utils/constants';
 
 const DEFAULT_THEME_DRAFT = {
   name: '',
@@ -47,7 +49,7 @@ export default function useThemeManager(defaultThemes) {
 
   const [theme, setTheme] = useState(() => {
     try {
-      const storedThemeName = localStorage.getItem('selectedThemeName');
+      const storedThemeName = localStorage.getItem(STORAGE_KEYS.SELECTED_THEME_NAME);
       return storedThemeName ? themes.find((item) => item.name === storedThemeName) || themes[0] : themes[0];
     } catch (error) {
       console.error('Failed to load theme from localStorage:', error);
@@ -101,7 +103,7 @@ export default function useThemeManager(defaultThemes) {
 
   useEffect(() => {
     if (theme?.name) {
-      localStorage.setItem('selectedThemeName', theme.name);
+      localStorage.setItem(STORAGE_KEYS.SELECTED_THEME_NAME, theme.name);
     }
   }, [theme?.name]);
 
@@ -145,10 +147,17 @@ export default function useThemeManager(defaultThemes) {
     localStorage.setItem('themeOpacity', normalizedThemeOpacity.toString());
   }, [themeOpacity]);
 
+  // Custom themes can pick a text colour that disappears on their background
+  const readableTheme = useMemo(() => {
+    if (!theme) return theme;
+    const text = getReadableTextColor(theme);
+    return text === theme.text ? theme : { ...theme, text };
+  }, [theme]);
+
   const effectiveTheme = useMemo(() => ({
-    ...theme,
-    borderRadius: customBorderRadius !== null ? customBorderRadius : (theme?.borderRadius !== undefined ? theme.borderRadius : 12),
-  }), [theme, customBorderRadius]);
+    ...readableTheme,
+    borderRadius: customBorderRadius !== null ? customBorderRadius : (readableTheme?.borderRadius !== undefined ? readableTheme.borderRadius : 12),
+  }), [readableTheme, customBorderRadius]);
 
   const resetThemeDraft = () => {
     setNewThemeName(DEFAULT_THEME_DRAFT.name);
@@ -196,7 +205,7 @@ export default function useThemeManager(defaultThemes) {
 
           if (theme?.name === editingTheme.name) {
             setTheme(themeData);
-            localStorage.setItem('selectedThemeName', themeData.name);
+            localStorage.setItem(STORAGE_KEYS.SELECTED_THEME_NAME, themeData.name);
           }
 
           dispatchThemeToast('Theme updated!', 'success');
@@ -238,7 +247,7 @@ export default function useThemeManager(defaultThemes) {
       if (theme?.name === themeItem.name) {
         const midnight = themes.find((item) => item.name === 'Midnight') || defaultThemes[0];
         setTheme(midnight);
-        localStorage.setItem('selectedThemeName', midnight.name);
+        localStorage.setItem(STORAGE_KEYS.SELECTED_THEME_NAME, midnight.name);
       }
 
       setShowDeleteThemeModal(false);
@@ -253,7 +262,7 @@ export default function useThemeManager(defaultThemes) {
   return {
     themes,
     setThemes,
-    theme,
+    theme: readableTheme,
     setTheme,
     customBorderRadius,
     setCustomBorderRadius,

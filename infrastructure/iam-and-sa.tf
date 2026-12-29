@@ -67,3 +67,44 @@ moved {
   from = google_project_iam_member.github_actions_scheduler
   to   = google_project_iam_member.github_actions_roles["roles/cloudscheduler.admin"]
 }
+
+# Dedicated runtime identity for the Cloud Functions. The default compute service account
+# often has roles/editor; this one can only use the Realtime Database, write logs and be
+# invoked by Cloud Scheduler / Eventarc. Functions switch to it when the repository variable
+# FUNCTIONS_RUNTIME_SERVICE_ACCOUNT is set (see README.md, "Functions runtime account").
+resource "google_service_account" "functions_runtime" {
+  account_id   = "timer-functions-runtime"
+  display_name = "Timer app Cloud Functions runtime"
+  project      = var.project_id
+}
+
+locals {
+  functions_runtime_member = "serviceAccount:${google_service_account.functions_runtime.email}"
+
+  functions_runtime_roles = toset([
+    "roles/firebasedatabase.admin", # Admin SDK access to the Realtime Database
+    "roles/logging.logWriter",
+    "roles/eventarc.eventReceiver", # onValueCreated / onValueDeleted triggers
+    "roles/run.invoker",            # Scheduler jobs and Eventarc triggers call the functions as this account
+  ])
+}
+
+resource "google_project_iam_member" "functions_runtime_roles" {
+  for_each = local.functions_runtime_roles
+
+  project = var.project_id
+  role    = each.value
+  member  = local.functions_runtime_member
+}
+
+# CI deploys functions (and their scheduler jobs) that run as this account.
+resource "google_service_account_iam_member" "github_actions_act_as_dedicated_runtime" {
+  service_account_id = google_service_account.functions_runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = local.ci_member
+}
+
+output "functions_runtime_service_account_email" {
+  description = "Set as the GitHub repository variable FUNCTIONS_RUNTIME_SERVICE_ACCOUNT"
+  value       = google_service_account.functions_runtime.email
+}

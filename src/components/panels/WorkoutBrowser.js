@@ -10,7 +10,7 @@ import { useTimers } from '../../hooks/useTimers';
 import { deleteCustomTimer } from '../../services/timerService';
 import { formatDuration } from '../../utils/formatters';
 import { useModal } from '../../context/ModalContext';
-import { getTextOpacity } from '../../utils/colorContrast';
+import { getTextOpacity, getContrastColor } from '../../utils/colorContrast';
 
 /**
  * RoutineBrowser Component
@@ -210,7 +210,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                 border: 'none',
                 borderRadius: theme.borderRadius,
                 padding: '10px',
-                color: showSource === tab.value ? '#ffffff' : theme.text,
+                color: showSource === tab.value ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 13,
                 fontWeight: 600,
@@ -262,7 +262,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
               border: 'none',
               borderRadius: theme.borderRadius,
               padding: '12px 16px',
-              color: showFilters ? '#ffffff' : theme.text,
+              color: showFilters ? getContrastColor(theme.accent) : theme.text,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -287,7 +287,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
               border: 'none',
               borderRadius: theme.borderRadius,
               padding: '12px 16px',
-              color: '#ffffff',
+              color: getContrastColor(theme.accent),
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: 600,
@@ -324,7 +324,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                     border: 'none',
                     borderRadius: theme.borderRadius,
                     padding: '8px 12px',
-                    color: selectedCategory === 'all' ? '#ffffff' : theme.text,
+                    color: selectedCategory === 'all' ? getContrastColor(theme.accent) : theme.text,
                     cursor: 'pointer',
                     fontSize: 13
                   }}
@@ -340,7 +340,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                       border: 'none',
                       borderRadius: theme.borderRadius,
                       padding: '8px 12px',
-                      color: selectedCategory === key ? '#ffffff' : theme.text,
+                      color: selectedCategory === key ? getContrastColor(cat.color) : theme.text,
                       cursor: 'pointer',
                       fontSize: 13,
                       display: 'flex',
@@ -367,7 +367,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                     border: 'none',
                     borderRadius: theme.borderRadius,
                     padding: '8px 12px',
-                    color: selectedDifficulty === 'all' ? '#ffffff' : theme.text,
+                    color: selectedDifficulty === 'all' ? getContrastColor(theme.accent) : theme.text,
                     cursor: 'pointer',
                     fontSize: 13
                   }}
@@ -383,7 +383,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                       border: 'none',
                       borderRadius: theme.borderRadius,
                       padding: '8px 12px',
-                      color: selectedDifficulty === key ? '#ffffff' : theme.text,
+                      color: selectedDifficulty === key ? getContrastColor(diff.color) : theme.text,
                       cursor: 'pointer',
                       fontSize: 13,
                       display: 'flex',
@@ -421,7 +421,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                           border: 'none',
                           borderRadius: theme.borderRadius,
                           padding: '8px 12px',
-                          color: isSelected ? '#ffffff' : theme.text,
+                          color: isSelected ? getContrastColor(theme.accent) : theme.text,
                           cursor: 'pointer',
                           fontSize: 13
                         }}
@@ -481,7 +481,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
               border: 'none',
               borderRadius: theme.borderRadius,
               padding: '10px 16px',
-              color: '#ffffff',
+              color: getContrastColor(theme.accent),
               cursor: 'pointer',
               fontSize: 14,
               fontWeight: 500
@@ -532,7 +532,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                     <span
                       style={{
                         background: category.color,
-                        color: '#ffffff',
+                        color: getContrastColor(category.color),
                         padding: '4px 8px',
                         borderRadius: theme.borderRadius,
                         fontSize: 11,
@@ -547,7 +547,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                     <span
                       style={{
                         background: difficulty.color,
-                        color: '#ffffff',
+                        color: getContrastColor(difficulty.color),
                         padding: '4px 8px',
                         borderRadius: theme.borderRadius,
                         fontSize: 11,
@@ -591,7 +591,7 @@ const RoutineBrowser = ({ theme, savedSequences, savedTimers = [], onStartRoutin
                       border: 'none',
                       borderRadius: theme.borderRadius,
                       padding: '10px',
-                      color: '#ffffff',
+                      color: getContrastColor(theme.accent),
                       cursor: 'pointer',
                       fontSize: 13,
                       fontWeight: 600,

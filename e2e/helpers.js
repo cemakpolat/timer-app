@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { STORAGE_KEYS } from '../src/utils/constants.js';
 
 // A short saved timer so a room session really runs to completion in a few seconds
 // (the "New Timer" presets in the create dialog are whole minutes).
@@ -14,7 +15,7 @@ export const ROOM_NAME_PLACEHOLDER = 'e.g., Deep Work Session, Study Together...
 export const USER_NAME_PLACEHOLDER = "Enter your name (we'll make it unique)...";
 
 // Each browser context is a separate anonymous Firebase user
-export async function openApp(browser, { seedTimer = false, reducedMotion } = {}) {
+export async function openApp(browser, { seedTimer = false, reducedMotion, themeName } = {}) {
   const context = await browser.newContext(reducedMotion ? { reducedMotion } : {});
   // Keep the run hermetic: participant avatars are fetched from a third-party service
   await context.route('https://api.dicebear.com/**', (route) => route.abort());
@@ -22,6 +23,11 @@ export async function openApp(browser, { seedTimer = false, reducedMotion } = {}
     await context.addInitScript((timer) => {
       window.localStorage.setItem('customTimers', JSON.stringify([timer]));
     }, SHORT_TIMER);
+  }
+  if (themeName) {
+    await context.addInitScript(([key, name]) => {
+      window.localStorage.setItem(key, name);
+    }, [STORAGE_KEYS.SELECTED_THEME_NAME, themeName]);
   }
   const page = await context.newPage();
   return { context, page };

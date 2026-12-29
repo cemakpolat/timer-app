@@ -6,6 +6,7 @@ import { getNextRepeatMode, stripExtension, truncate } from './headerShared';
 import { formatMusicTime } from '../../utils/formatters';
 import { prefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import MusicSeekBar from './MusicSeekBar';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const SoundSettingsView = ({
   theme,
@@ -277,7 +278,7 @@ const SoundSettingsView = ({
                 border: `1px solid ${getTextOpacity(theme, 0.1)}`,
                 borderRadius: theme.borderRadius,
                 padding: '8px 12px',
-                color: ambientSound === sound.name ? '#fff' : theme.text,
+                color: ambientSound === sound.name ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 12,
                 textAlign: 'left',
@@ -331,7 +332,7 @@ const SoundSettingsView = ({
                   border: `1px solid ${getTextOpacity(theme, 0.1)}`,
                   borderRadius: theme.borderRadius,
                   padding: '8px 12px',
-                  color: isSelected ? '#fff' : entry.isReady ? theme.text : getTextOpacity(theme, 0.4),
+                  color: isSelected ? getContrastColor(theme.accent) : entry.isReady ? theme.text : getTextOpacity(theme, 0.4),
                   cursor: entry.isReady ? 'pointer' : 'not-allowed',
                   fontSize: 12,
                   textAlign: 'left',
@@ -437,7 +438,7 @@ const SoundSettingsView = ({
                 borderRadius: '50%',
                 border: 'none',
                 background: isHeaderMusicPlaying ? theme.accent : 'rgba(255,255,255,0.08)',
-                color: isHeaderMusicPlaying ? '#ffffff' : theme.text,
+                color: isHeaderMusicPlaying ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 16,
                 opacity: 1,

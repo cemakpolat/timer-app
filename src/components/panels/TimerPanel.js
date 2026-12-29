@@ -1,6 +1,6 @@
 import React from 'react';
 import { Play, Share } from 'lucide-react';
-import { getContrastColor } from '../../utils/colorContrast';
+import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 
 /**
  * TimerPanel Component
@@ -77,7 +77,7 @@ const TimerPanel = ({
           </button>
         )}
       </div>
-      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 10 ,borderRadius: timerBorderRadius}}>
+      <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7), marginBottom: 10 ,borderRadius: timerBorderRadius}}>
         <span>
           <b>Timer</b>: A simple countdown for focused work, exercise, or any single activity. For multi-step routines, use the <b>Routines</b> tab.
         </span>
@@ -116,7 +116,7 @@ const TimerPanel = ({
               fontWeight: 600
             }}
           />
-          <span aria-hidden="true" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
+          <span aria-hidden="true" style={{ color: getTextOpacity(theme, 0.6), fontSize: 18 }}>:</span>
           <input
             type="number"
             placeholder="MM"
@@ -137,7 +137,7 @@ const TimerPanel = ({
               fontWeight: 600
             }}
           />
-          <span aria-hidden="true" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
+          <span aria-hidden="true" style={{ color: getTextOpacity(theme, 0.6), fontSize: 18 }}>:</span>
           <input
             type="number"
             placeholder="SS"
@@ -183,7 +183,7 @@ const TimerPanel = ({
       </div>
 
       {/* Quick Presets */}
-      <div id="timer-quick-presets-label" style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginBottom: 8 , borderRadius: timerBorderRadius}}>
+      <div id="timer-quick-presets-label" style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), marginBottom: 8 , borderRadius: timerBorderRadius}}>
         Quick presets:
       </div>
       <div role="group" aria-labelledby="timer-quick-presets-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8, borderRadius: timerBorderRadius }}>

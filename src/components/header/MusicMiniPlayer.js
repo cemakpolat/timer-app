@@ -3,6 +3,7 @@ import { Pause, Play, Repeat2, Shuffle, SkipBack, SkipForward, Square, Volume2, 
 import { getNextRepeatMode } from './headerShared';
 import { formatMusicTime } from '../../utils/formatters';
 import MusicSeekBar from './MusicSeekBar';
+import { getContrastColor } from '../../utils/colorContrast';
 
 // Floating bar at the bottom of the screen while a track remains selected.
 // Always mounted (renders nothing without a track) so the volume hover state survives track changes.
@@ -115,7 +116,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          color: isHeaderMusicPlaying ? '#fff' : theme.text,
+          color: isHeaderMusicPlaying ? getContrastColor(theme.accent) : theme.text,
           flexShrink: 0,
         }}
       >

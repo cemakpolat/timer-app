@@ -1,4 +1,5 @@
 import React from 'react';
+import { getContrastColor } from '../../utils/colorContrast';
 
 export default function BreakReminderBanner({ effectiveTheme, breakReminders }) {
   const { pendingReminder, resetReminder, dismissReminder } = breakReminders;
@@ -40,7 +41,7 @@ export default function BreakReminderBanner({ effectiveTheme, breakReminders }) 
             border: 'none',
             borderRadius: effectiveTheme.borderRadius,
             padding: '7px 12px',
-            color: '#fff',
+            color: getContrastColor(effectiveTheme.accent),
             cursor: 'pointer',
             fontSize: 12,
             fontWeight: 600,

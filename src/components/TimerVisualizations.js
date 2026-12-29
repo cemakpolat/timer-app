@@ -73,7 +73,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {mode === 'sequence' && sequence?.length > 1 && (
               <div style={{ 
                 fontSize: 11, 
-                color: 'rgba(255,255,255,0.6)', 
+                color: getTextOpacity(theme, 0.6), 
                 marginTop: 4
               }}>
                 {currentStep + 1}/{sequence.length}
@@ -82,7 +82,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {mode === 'interval' && rounds > 1 && (
               <div style={{ 
                 fontSize: 11, 
-                color: 'rgba(255,255,255,0.6)', 
+                color: getTextOpacity(theme, 0.6), 
                 marginTop: 4
               }}>
                 R{currentRound}/{rounds}
@@ -114,7 +114,7 @@ const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
             {sequence.length > currentStep + 1 && (
               <div style={{
                 fontSize: 10,
-                color: 'rgba(255,255,255,0.4)',
+                color: getTextOpacity(theme, 0.4),
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis'
@@ -236,7 +236,7 @@ const MinimalTimerVisualization = ({ time, totalTime, sequence, currentStep, mod
       {/* Below Center: Next session info - Smaller, dimmer */}
       <div style={{
         fontSize: 14,
-        color: 'rgba(255,255,255,0.5)',
+        color: getTextOpacity(theme, 0.5),
         textAlign: 'center',
         fontWeight: 400
       }}>
@@ -275,7 +275,7 @@ const CardStackTimerVisualization = ({ time, totalTime, sequence, currentStep, m
         <div style={{
           fontSize: 72,
           fontWeight: 300,
-          color: 'white',
+          color: theme.text,
           fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace',
           textAlign: 'center',
           letterSpacing: '-1px'
@@ -385,7 +385,7 @@ const CardStackTimerVisualization = ({ time, totalTime, sequence, currentStep, m
           <div style={{
             fontSize: 24,
             fontWeight: 300,
-            color: 'rgba(255,255,255,0.7)',
+            color: getTextOpacity(theme, 0.7),
             textAlign: 'center',
             fontFamily: '"SF Mono", "Monaco", "Inconsolata", "Roboto Mono", monospace',
             letterSpacing: '0.5px'

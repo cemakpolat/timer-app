@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, Maximize, Minimize, Clock, Zap } from 'lucide-react';
 import WeatherEffect from './WeatherEffect';
 import useDialogFocus from '../hooks/useDialogFocus';
+import { getContrastColor } from '../utils/colorContrast';
 
 const COMMON_TIMEZONES = [
   { city: 'New York', tz: 'America/New_York' },
@@ -210,7 +211,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                   border: 'none',
                   borderRadius: theme.borderRadius,
                   padding: '6px 12px',
-                  color: clockType === 'analog' ? '#fff' : theme.text,
+                  color: clockType === 'analog' ? getContrastColor(theme.accent) : theme.text,
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: 500,
@@ -232,7 +233,7 @@ const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
                   border: 'none',
                   borderRadius: theme.borderRadius,
                   padding: '6px 12px',
-                  color: clockType === 'digital' ? '#fff' : theme.text,
+                  color: clockType === 'digital' ? getContrastColor(theme.accent) : theme.text,
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: 500,

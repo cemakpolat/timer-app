@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openApp, openRoomsTab, createRoom, waitForAnimationsToSettle } from './helpers';
+import { THEMES } from '../src/utils/constants.js';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa'];
 
@@ -204,6 +205,49 @@ test.describe('axe accessibility checks: secondary screens', () => {
       const videoUploads = page.getByRole('dialog', { name: /Video/ }).last();
       await expect(videoUploads).toBeVisible();
       await expectNoViolations(page, { include: '[role="dialog"]' });
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+// Built-in themes the default-theme checks above don't cover: light backgrounds with dark
+// text, a mid-tone background and pale accents
+const EXTRA_THEMES = ['Spring', 'Sydney Beach', 'Snowfall', 'London Fog'];
+
+async function expectThemeApplied(page, themeName) {
+  const { bg } = THEMES.find((theme) => theme.name === themeName);
+  const rgb = bg.match(/[0-9a-f]{2}/gi).map((channel) => parseInt(channel, 16));
+  await expect(page.locator('.app-container')).toHaveCSS('background-color', `rgb(${rgb.join(', ')})`);
+}
+
+test.describe('colour contrast in other themes', () => {
+  for (const themeName of EXTRA_THEMES) {
+    test(`${themeName}: home page and Timer tab with a running timer`, async ({ browser }) => {
+      const { context, page } = await openApp(browser, { themeName });
+      try {
+        await page.goto('/');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectThemeApplied(page, themeName);
+        await expectNoViolations(page);
+
+        await page.getByRole('button', { name: 'Timer', exact: true }).click();
+        await expectNoViolations(page);
+        await page.getByRole('button', { name: '5m', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
+        await expectNoViolations(page);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test('Spring: inside a room', async ({ browser }) => {
+    const { context, page } = await openApp(browser, { seedTimer: true, themeName: 'Spring' });
+    try {
+      await createRoom(page, `A11y Spring Room ${Date.now()}`);
+      await expectThemeApplied(page, 'Spring');
+      await expectNoViolations(page);
     } finally {
       await context.close();
     }

@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Edit, Search, Star, X } from 'lucide-react';
 import { SettingsBackButton } from './headerShared';
 import { WEATHER_ART_DIRECTIONS, getWeatherArtDirectionLabel, getWeatherEffectsByCategory } from '../../utils/weatherEffects';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const WeatherSettingsView = ({
   theme,
@@ -12,9 +13,12 @@ const WeatherSettingsView = ({
   weatherEffectFavorites,
   setWeatherEffectFavorites,
   setEditingWeather,
+  // Search and filter are owned by Header so they survive closing and reopening this view
+  weatherSceneSearch,
+  setWeatherSceneSearch,
+  activeWeatherArtDirection,
+  setActiveWeatherArtDirection,
 }) => {
-  const [weatherSceneSearch, setWeatherSceneSearch] = useState('');
-  const [activeWeatherArtDirection, setActiveWeatherArtDirection] = useState('all');
   const weatherEffectGroups = useMemo(() => getWeatherEffectsByCategory(), []);
   const weatherEffectArtDirectionCounts = useMemo(() => {
     const counts = {
@@ -123,7 +127,7 @@ const WeatherSettingsView = ({
             border: `1px solid ${getTextOpacity(theme, 0.1)}`,
             borderRadius: theme.borderRadius,
             padding: '12px 8px',
-            color: weatherEffect === effect.id ? '#fff' : theme.text,
+            color: weatherEffect === effect.id ? getContrastColor(theme.accent) : theme.text,
             cursor: 'pointer',
             fontSize: 12,
             display: 'flex',
@@ -174,7 +178,7 @@ const WeatherSettingsView = ({
               position: 'absolute',
               top: 4,
               right: 4,
-              color: '#fff',
+              color: getContrastColor(theme.accent),
               fontSize: 14
             }}>✓</div>
           )}
@@ -331,7 +335,7 @@ const WeatherSettingsView = ({
                   borderRadius: 999,
                   padding: '6px 10px',
                   background: isActive ? theme.accent : 'rgba(255,255,255,0.06)',
-                  color: isActive ? '#fff' : theme.text,
+                  color: isActive ? getContrastColor(theme.accent) : theme.text,
                   cursor: 'pointer',
                   fontSize: 11,
                   fontWeight: 600,

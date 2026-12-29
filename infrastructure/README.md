@@ -159,9 +159,24 @@ Notes:
   the Firebase CLI set the Cloud Run invoker policy (`run.services.setIamPolicy`), which
   `roles/run.developer` does not allow. Deploy a new function once as an owner, or temporarily
   grant `roles/run.admin`.
-- The default compute service account often has `roles/editor`. CI can act as it (needed to
-  deploy functions that run as it), so a dedicated runtime service account with only RTDB access
-  (set via `serviceAccount` in `setGlobalOptions`) would reduce this further.
+- The default compute service account often has `roles/editor`. See "Functions runtime
+  account" below to move the functions to a dedicated least-privilege account.
+
+## Functions runtime account
+
+`iam-and-sa.tf` creates `timer-functions-runtime@…` with only `roles/firebasedatabase.admin`,
+`roles/logging.logWriter`, `roles/eventarc.eventReceiver` and `roles/run.invoker`, and lets CI act
+as it. The functions keep running as the default compute service account until you opt in:
+
+1. Apply Terraform as an owner (above) and note the output
+   `functions_runtime_service_account_email`.
+2. Add it as the GitHub repository **variable** (not secret) `FUNCTIONS_RUNTIME_SERVICE_ACCOUNT`.
+   The deploy job writes it to `functions/.env` as `RUNTIME_SERVICE_ACCOUNT`, and
+   `functions/index.js` passes it to `setGlobalOptions({ serviceAccount })`.
+3. After the next deploy has succeeded, remove `roles/editor` from the default compute service
+   account if nothing else in the project needs it (Cloud Build still uses that account to build
+   2nd gen functions; it needs `roles/cloudbuild.builds.builder`, `roles/logging.logWriter` and
+   `roles/artifactregistry.writer`).
 
 ## Firebase CLI authentication in CI
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, BellRing, BellOff, Clock } from 'lucide-react';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const BreakRemindersSettingsView = ({
   theme,
@@ -32,7 +33,7 @@ const BreakRemindersSettingsView = ({
           border: 'none',
           borderRadius: theme.borderRadius,
           padding: '6px 12px',
-          color: breakReminderSettings?.enabled ? '#fff' : getTextOpacity(theme, 0.7),
+          color: breakReminderSettings?.enabled ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.7),
           cursor: 'pointer',
           fontSize: 11,
           fontWeight: 700,
@@ -54,7 +55,7 @@ const BreakRemindersSettingsView = ({
         <div style={{ color: getTextOpacity(theme, 0.65), marginBottom: 6 }}>Without permission, reminders appear as in-app banners only.</div>
         <button
           onClick={requestNotificationPermission}
-          style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '5px 10px', color: '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+          style={{ background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '5px 10px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
         >
           Allow notifications
         </button>
