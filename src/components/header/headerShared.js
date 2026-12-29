@@ -60,10 +60,6 @@ export const stripExtension = (name) => {
   return idx > 0 ? name.slice(0, idx) : name;
 };
 
-export const dispatchToast = (detail) => {
-  window.dispatchEvent(new CustomEvent('app-toast', { detail }));
-};
-
 const SUBTLE_BACKGROUND = 'rgba(255,255,255,0.05)';
 const SUBTLE_HOVER_BACKGROUND = 'rgba(255,255,255,0.1)';
 
