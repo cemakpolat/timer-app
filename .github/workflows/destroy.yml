@@ -68,17 +68,17 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.5.0
+          terraform_version: 1.13.5
 
       - name: Terraform Init
         working-directory: ./infrastructure
-        run: terraform init
+        run: terraform init -input=false
 
       - name: Show Terraform Plan (Destroy)
         working-directory: ./infrastructure
         run: |
           echo "🔍 Reviewing what will be DESTROYED..."
-          terraform plan -destroy -var-file=terraform.tfvars -out=tfplan.destroy
+          terraform plan -destroy -input=false -lock-timeout=300s -var-file=terraform.tfvars -out=tfplan.destroy
           echo ""
           echo "⚠️  DESTRUCTION PLAN ABOVE ⚠️"
           echo ""
@@ -108,7 +108,7 @@ jobs:
         working-directory: ./infrastructure
         run: |
           echo "🔥 DESTROYING INFRASTRUCTURE..."
-          terraform destroy -auto-approve -var-file=terraform.tfvars
+          terraform destroy -auto-approve -input=false -lock-timeout=300s -var-file=terraform.tfvars
           echo ""
           echo "✅ Infrastructure destroyed"
 

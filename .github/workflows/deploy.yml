@@ -70,11 +70,12 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.5.0
+          terraform_version: 1.13.5
 
       - name: Terraform Init
         working-directory: ./infrastructure
-        run: terraform init
+        # State is stored in gs://timerapp-2997d-tfstate (backend "gcs" in providers.tf)
+        run: terraform init -input=false
 
       - name: Terraform Validate
         working-directory: ./infrastructure
@@ -82,27 +83,13 @@ jobs:
 
       - name: Terraform Plan
         working-directory: ./infrastructure
-        run: terraform plan -var-file=terraform.tfvars -out=tfplan
+        run: terraform plan -input=false -lock-timeout=300s -var-file=terraform.tfvars -out=tfplan
         # ✅ Plan output will NOT show sensitive values due to 'sensitive = true'
-
-      - name: Verify Terraform State
-        working-directory: ./infrastructure
-        run: |
-          echo "📋 Checking Terraform state..."
-          if [ -f terraform.tfstate ]; then
-            echo "✅ terraform.tfstate exists"
-            echo "  Size: $(du -h terraform.tfstate | cut -f1)"
-            echo "  Resources in state:"
-            terraform state list | head -10 || echo "  (state list command failed)"
-          else
-            echo "❌ WARNING: terraform.tfstate not found!"
-            echo "  This will cause resource conflicts on second deployment"
-          fi
 
       - name: Terraform Apply (main branch only)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         working-directory: ./infrastructure
-        run: terraform apply -auto-approve tfplan
+        run: terraform apply -input=false -lock-timeout=300s -auto-approve tfplan
         # ✅ Apply output will NOT show sensitive values due to 'sensitive = true'
 
       - name: List All Terraform Outputs
