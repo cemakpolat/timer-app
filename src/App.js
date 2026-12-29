@@ -19,7 +19,8 @@ import useCompletionTracking from './hooks/useCompletionTracking';
 import useAppDataManagement from './hooks/useAppDataManagement';
 import useTimerLogic from './hooks/useTimerLogic';
 import useTimerLibraryManagement from './hooks/useTimerLibraryManagement';
-import useTimerCompletionFlow from './hooks/useTimerCompletionFlow';
+import useTimerCompletionFlow, { COMPLETION_DELAY_MS } from './hooks/useTimerCompletionFlow';
+import useCountdownClock from './hooks/useCountdownClock';
 import usePersistentAppState from './hooks/usePersistentAppState';
 import { useNotifications } from './hooks/useNotifications';
 import { performMigration, migrateLegacySavedTimers } from './services/migrationService';
@@ -1367,8 +1368,6 @@ export default function TimerApp() {
   const filteredGroups = groups
     .filter(g => g !== 'Sequences')
     .filter(g => g.toLowerCase().includes(newTimerGroup.toLowerCase()));
-  const intervalRef = useRef(null);
-  const lastActiveTimeRef = useRef(null);
   const handleCompleteRef = useRef(null);
   const chatInputRef = useRef(null);
   const currentStepRef = useRef(0);
@@ -1441,53 +1440,16 @@ export default function TimerApp() {
     }
   }, [handleJoinRoom]);
 
-  // Page Visibility API - Handle tab switching correctly
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        // Store timestamp when tab becomes hidden
-        lastActiveTimeRef.current = Date.now();
-      } else if (isRunning && lastActiveTimeRef.current) {
-        // Calculate elapsed time while tab was hidden
-        const elapsed = Math.floor((Date.now() - lastActiveTimeRef.current) / 1000);
-
-        if (mode === 'stopwatch') {
-          // For stopwatch, add elapsed time
-          setTime(prev => prev + elapsed);
-        } else {
-          // For countdown timers, subtract elapsed time
-          setTime(prev => Math.max(0, prev - elapsed));
-        }
-
-        lastActiveTimeRef.current = null;
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isRunning, mode]);
-
-  useEffect(() => {
-    if (isRunning) {
-      intervalRef.current = setInterval(() => {
-        setTime(prev => {
-          if (mode === 'stopwatch') return prev + 1;
-          if (prev <= 0) {
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(intervalRef.current);
-  }, [isRunning, mode]);
-
-  useEffect(() => {
-    if (time === 0 && isRunning && mode !== 'stopwatch') {
-      // Call the latest handleComplete via ref to avoid adding the function to deps
-      if (handleCompleteRef.current) handleCompleteRef.current();
-    }
-  }, [time, isRunning, mode]);
+  // Countdown, interval, sequence and stopwatch all derive their displayed time
+  // from the wall clock, so hidden tabs and pause/resume stay accurate.
+  useCountdownClock({
+    time,
+    setTime,
+    isRunning,
+    mode,
+    onComplete: () => handleCompleteRef.current?.(),
+    phaseGapMs: COMPLETION_DELAY_MS,
+  });
 
   // useEffect to manage confetti visibility based on duration
   useEffect(() => {

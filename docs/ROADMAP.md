@@ -23,9 +23,9 @@ Finished when a group can complete a session in background tabs without wrong ti
 
 ### Timer
 
-- [ ] **1.1 Fix double counting in background tabs.** In `src/App.js`, 60 real seconds in a hidden tab can count as 120. Store the end time (or the start time for the stopwatch) and calculate the remaining time from the clock.
+- [x] **1.1 Fix double counting in background tabs.** In `src/App.js`, 60 real seconds in a hidden tab can count as 120. Store the end time (or the start time for the stopwatch) and calculate the remaining time from the clock.
   - Done when a hidden-tab test counts 60 seconds as 60 seconds.
-- [ ] **1.2 Cover pause, resume, intervals and sequences.** They share the same countdown.
+- [x] **1.2 Cover pause, resume, intervals and sequences.** They share the same countdown.
   - Done when each has a test that includes time in a hidden tab.
 
 ### Rooms
