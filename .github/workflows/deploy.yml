@@ -150,7 +150,6 @@ jobs:
 
       - name: Extract Firebase Credentials (Using Individual Outputs)
         id: extract-creds
-        if: always()  # Always run this step to populate env (even if empty)
         working-directory: ./infrastructure
         run: |
           echo "📥 Extracting Firebase credentials from individual Terraform outputs..."
