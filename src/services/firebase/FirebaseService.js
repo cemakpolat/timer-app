@@ -2,6 +2,7 @@ import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
 import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
 import { getTotalDurationSec } from '../../utils/duration';
+import { STORAGE_KEYS } from '../../utils/constants';
 import { countActiveRooms } from '../../utils/roomUtils';
 import { initAppCheck } from './appCheck';
 import { ACTIVE_USERS_PATH, normalizeActiveUsersCount } from '../../utils/presenceCount';
@@ -89,10 +90,10 @@ class FirebaseService extends IRealtimeService {
           this.currentUserProfile = snap.val();
         } else {
           // Prefer a client-saved display name if available
-          const stored = typeof window !== 'undefined' ? window.localStorage.getItem('userDisplayName') : null;
+          const stored = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEYS.USER_DISPLAY_NAME) : null;
           const displayName = stored || `User ${this.currentUserId.substr(0, 6)}`;
           await set(userRef, { displayName, createdAt: Date.now() });
-          if (typeof window !== 'undefined') window.localStorage.setItem('userDisplayName', displayName);
+          if (typeof window !== 'undefined') window.localStorage.setItem(STORAGE_KEYS.USER_DISPLAY_NAME, displayName);
           this.currentUserProfile = { displayName, createdAt: Date.now() };
         }
       } catch (e) {

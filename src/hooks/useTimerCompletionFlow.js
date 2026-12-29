@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
+import { STORAGE_KEYS } from '../utils/constants';
 
 export const COMPLETION_DELAY_MS = 500;
 const SEQUENCE_RESUME_DELAY_MS = 50;
@@ -207,7 +208,7 @@ export default function useTimerCompletionFlow({
 
         finishCompletedSession(completionData);
 
-        if (window.localStorage.getItem('lastRoutineSource') === 'routines') {
+        if (window.localStorage.getItem(STORAGE_KEYS.LAST_ROUTINE_SOURCE) === 'routines') {
           if (routineReturnTimeoutRef.current) {
             clearTimeout(routineReturnTimeoutRef.current);
           }
@@ -215,7 +216,7 @@ export default function useTimerCompletionFlow({
           routineReturnTimeoutRef.current = setTimeout(() => {
             setActiveMainTab('routines');
             setActiveFeatureTab(null);
-            window.localStorage.removeItem('lastRoutineSource');
+            window.localStorage.removeItem(STORAGE_KEYS.LAST_ROUTINE_SOURCE);
             routineReturnTimeoutRef.current = null;
           }, ROUTINE_RETURN_DELAY_MS);
         }

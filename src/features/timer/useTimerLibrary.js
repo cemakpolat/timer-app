@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import useTimerLibraryManagement from '../../hooks/useTimerLibraryManagement';
-
-const COLOR_OPTIONS = ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f43f5e'];
+import { COLOR_OPTIONS } from '../../utils/constants';
 
 /**
  * Saved timers library: create/edit/delete timers and sequences plus the UI

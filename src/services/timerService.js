@@ -2,9 +2,10 @@
 // Provides CRUD for custom timers, merging with built-in templates, and migration helpers.
 
 import templatesJson from '../templates/templates.json';
+import { STORAGE_KEYS } from '../utils/constants';
 import { getStepDurationSec, getTotalDurationSec } from '../utils/duration';
 
-const CUSTOM_KEY = 'customTimers';
+const CUSTOM_KEY = STORAGE_KEYS.CUSTOM_TIMERS;
 
 const safeParse = (s, fallback) => {
   try {

@@ -18,6 +18,7 @@
  */
 
 import { logger } from '../utils/logger';
+import { STORAGE_KEYS } from '../utils/constants';
 
 
 
@@ -104,7 +105,7 @@ export const isMigrationNeeded = (savedSequences = []) => {
   }
 
   // Check if customTimers already exist
-  const customTimersStr = localStorage.getItem('customTimers');
+  const customTimersStr = localStorage.getItem(STORAGE_KEYS.CUSTOM_TIMERS);
   const existingCustomTimers = customTimersStr ? JSON.parse(customTimersStr) : [];
 
   return existingCustomTimers.length === 0;
@@ -129,11 +130,11 @@ export const performMigration = (savedSequences = []) => {
     }
 
     // Save migrated timers to localStorage
-    const customTimersStr = localStorage.getItem('customTimers') || '[]';
+    const customTimersStr = localStorage.getItem(STORAGE_KEYS.CUSTOM_TIMERS) || '[]';
     const existingCustomTimers = JSON.parse(customTimersStr);
     const combinedTimers = [...existingCustomTimers, ...migratedTimers];
 
-    localStorage.setItem('customTimers', JSON.stringify(combinedTimers));
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_TIMERS, JSON.stringify(combinedTimers));
 
     logger.info(`Migration complete: ${migratedTimers.length} sequences migrated to customTimers`);
 
@@ -161,7 +162,7 @@ export const performMigration = (savedSequences = []) => {
 export const migrateLegacySavedTimers = (savedItems = []) => {
   if (!Array.isArray(savedItems) || savedItems.length === 0) return { migrated: 0 };
 
-  const customTimersStr = localStorage.getItem('customTimers') || '[]';
+  const customTimersStr = localStorage.getItem(STORAGE_KEYS.CUSTOM_TIMERS) || '[]';
   const existingCustom = JSON.parse(customTimersStr);
 
   let migrated = 0;
@@ -199,7 +200,7 @@ export const migrateLegacySavedTimers = (savedItems = []) => {
     migrated += 1;
   });
 
-  if (migrated > 0) localStorage.setItem('customTimers', JSON.stringify(existingCustom));
+  if (migrated > 0) localStorage.setItem(STORAGE_KEYS.CUSTOM_TIMERS, JSON.stringify(existingCustom));
   return { migrated };
 };
 

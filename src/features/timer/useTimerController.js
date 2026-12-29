@@ -4,6 +4,7 @@ import useTimerCompletionFlow, { COMPLETION_DELAY_MS } from '../../hooks/useTime
 import useTimerLogic from '../../hooks/useTimerLogic';
 import { formatTime } from '../../utils/formatters';
 import { getStepDurationSec } from '../../utils/duration';
+import { STORAGE_KEYS } from '../../utils/constants';
 
 const toast = (message, type, ttl) => {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -208,7 +209,7 @@ export default function useTimerController({
 
   const returnToRoutinesIfNeeded = () => {
     // If we came from routines, return to routines tab
-    if (seqName && window.localStorage.getItem('lastRoutineSource') === 'routines') {
+    if (seqName && window.localStorage.getItem(STORAGE_KEYS.LAST_ROUTINE_SOURCE) === 'routines') {
       setActiveMainTab('routines');
       setActiveFeatureTab(null);
     }
@@ -293,7 +294,7 @@ export default function useTimerController({
 
   const startRoutine = (workout) => {
     // Mark that we came from routines tab
-    window.localStorage.setItem('lastRoutineSource', 'routines');
+    window.localStorage.setItem(STORAGE_KEYS.LAST_ROUTINE_SOURCE, 'routines');
     // If workout has exercises (composite/sequence), start as sequence
     if (workout.exercises && workout.exercises.length > 0) {
       const workoutSequence = workout.exercises.map(step => ({ ...step, accent: step.accent || step.color }));

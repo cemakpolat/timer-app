@@ -3,6 +3,7 @@ import RealtimeServiceFactory, { ServiceType } from '../services/RealtimeService
 import firebaseConfig from '../config/firebase.config';
 import { logger } from '../utils/logger';
 import { deriveRoomTimerView } from '../utils/roomTimerSteps';
+import { STORAGE_KEYS } from '../utils/constants';
 
 /**
  * Hook for managing focus rooms
@@ -299,7 +300,7 @@ const useFocusRoom = () => {
       // Auto-join the created room only if it's not scheduled
       if (room.status !== 'scheduled') {
         // Get or generate display name for the creator
-        let displayName = localStorage.getItem('userDisplayName');
+        let displayName = localStorage.getItem(STORAGE_KEYS.USER_DISPLAY_NAME);
         if (!displayName || roomData.creatorName) {
           // Use the creatorName from roomData if provided, otherwise generate one
           if (roomData.creatorName) {
@@ -309,7 +310,7 @@ const useFocusRoom = () => {
             const userId = service?.currentUserId || 'anonymous';
             displayName = `User ${userId.substring(0, 5)}`;
           }
-          localStorage.setItem('userDisplayName', displayName);
+          localStorage.setItem(STORAGE_KEYS.USER_DISPLAY_NAME, displayName);
         }
         
         await joinRoom(room.id, { displayName });

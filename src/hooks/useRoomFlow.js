@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { getStepDurationSec } from '../utils/duration';
+import { STORAGE_KEYS } from '../utils/constants';
 
 function dispatchRoomToast(message, type = 'info', ttl = 3000) {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -14,7 +15,7 @@ function getCompositeTimerDuration(sequence) {
 }
 
 function getOrCreateDisplayName() {
-  let displayName = localStorage.getItem('userDisplayName');
+  let displayName = localStorage.getItem(STORAGE_KEYS.USER_DISPLAY_NAME);
   if (displayName) {
     return displayName;
   }
@@ -25,7 +26,7 @@ function getOrCreateDisplayName() {
   const noun = nouns[Math.floor(Math.random() * nouns.length)];
   const suffix = Math.random().toString(36).substring(2, 5);
   displayName = `${adj}${noun}${suffix}`;
-  localStorage.setItem('userDisplayName', displayName);
+  localStorage.setItem(STORAGE_KEYS.USER_DISPLAY_NAME, displayName);
   return displayName;
 }
 

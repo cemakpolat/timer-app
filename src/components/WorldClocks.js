@@ -91,11 +91,7 @@ const DigitalClock = ({ time }) => {
 const WorldClocks = ({ theme, onClose, weatherEffect, weatherConfig }) => {
   const [clocks, setClocks] = useState(() => {
     const saved = localStorage.getItem('worldClocks');
-    return saved ? JSON.parse(saved) : [
-      { city: 'New York', tz: 'America/New_York' },
-      { city: 'London', tz: 'Europe/London' },
-      { city: 'Tokyo', tz: 'Asia/Tokyo' }
-    ];
+    return saved ? JSON.parse(saved) : COMMON_TIMEZONES.slice(0, 3);
   });
   const [clockType, setClockType] = useState(() => {
     const saved = localStorage.getItem('worldClockType');
