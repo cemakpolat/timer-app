@@ -2,8 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import MediaUploadsModal from '../components/shared/MediaUploadsModal';
 
-jest.mock('../services/remoteMediaLibraryService', () => ({
-  previewRemoteMediaSource: jest.fn(),
+vi.mock('../services/remoteMediaLibraryService', () => ({
+  previewRemoteMediaSource: vi.fn(),
 }));
 
 const theme = {
@@ -19,15 +19,15 @@ test('embeds remote source configuration inside the media uploads modal', () => 
       theme={theme}
       getTextOpacity={(_theme, opacity = 1) => `rgba(255, 255, 255, ${opacity})`}
       assetType="image"
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       uploadedItems={[]}
-      onUploadFile={jest.fn()}
+      onUploadFile={vi.fn()}
       sources={[]}
       sourceStatuses={[]}
-      onAddRemoteSource={jest.fn()}
-      onAddLocalSource={jest.fn()}
-      onRefreshSources={jest.fn()}
-      onRemoveSource={jest.fn()}
+      onAddRemoteSource={vi.fn()}
+      onAddLocalSource={vi.fn()}
+      onRefreshSources={vi.fn()}
+      onRemoveSource={vi.fn()}
       supportsLocalFolders
     />
   );

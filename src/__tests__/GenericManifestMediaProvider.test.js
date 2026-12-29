@@ -10,7 +10,7 @@ function createResponse(data, status = 200) {
 
 describe('GenericManifestMediaProvider', () => {
   test('parses images and videos from a manifest with relative URLs', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(createResponse({
+    const fetchImpl = vi.fn().mockResolvedValue(createResponse({
       images: [
         {
           name: 'Desk',
@@ -63,7 +63,7 @@ describe('GenericManifestMediaProvider', () => {
   });
 
   test('accepts a flat assets manifest', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(createResponse({
+    const fetchImpl = vi.fn().mockResolvedValue(createResponse({
       assets: [
         {
           id: 'forest-loop',
@@ -88,7 +88,7 @@ describe('GenericManifestMediaProvider', () => {
   });
 
   test('throws when the manifest has no asset collections', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(createResponse({ version: 1 }));
+    const fetchImpl = vi.fn().mockResolvedValue(createResponse({ version: 1 }));
     const provider = new GenericManifestMediaProvider(fetchImpl);
 
     await expect(provider.listAssets({
@@ -99,7 +99,7 @@ describe('GenericManifestMediaProvider', () => {
   });
 
   test('parses audio collections from a manifest', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(createResponse({
+    const fetchImpl = vi.fn().mockResolvedValue(createResponse({
       audios: [
         {
           name: 'Focus Loop',

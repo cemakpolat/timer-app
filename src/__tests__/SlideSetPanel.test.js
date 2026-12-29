@@ -19,26 +19,26 @@ describe('SlideSetPanel', () => {
       },
     ],
     activeSlideSetId: null,
-    getAllBackgroundImages: jest.fn(() => []),
-    getAllBackgroundVideos: jest.fn(() => [
+    getAllBackgroundImages: vi.fn(() => []),
+    getAllBackgroundVideos: vi.fn(() => [
       { id: 'video-1', name: 'Ocean Loop', size: 1024 },
     ]),
-    getBackgroundImageUrl: jest.fn().mockResolvedValue(null),
-    getBackgroundVideoUrl: jest.fn().mockResolvedValue(null),
-    createSlideSet: jest.fn(),
-    deleteSlideSet: jest.fn(),
-    renameSlideSet: jest.fn(),
-    setSlideInterval: jest.fn(),
-    setSlideTransition: jest.fn(),
-    addImageToSet: jest.fn(),
-    addVideoToSet: jest.fn(),
-    removeMediaItemFromSet: jest.fn(),
-    setActiveSlideSetId: jest.fn(),
+    getBackgroundImageUrl: vi.fn().mockResolvedValue(null),
+    getBackgroundVideoUrl: vi.fn().mockResolvedValue(null),
+    createSlideSet: vi.fn(),
+    deleteSlideSet: vi.fn(),
+    renameSlideSet: vi.fn(),
+    setSlideInterval: vi.fn(),
+    setSlideTransition: vi.fn(),
+    addImageToSet: vi.fn(),
+    addVideoToSet: vi.fn(),
+    removeMediaItemFromSet: vi.fn(),
+    setActiveSlideSetId: vi.fn(),
     ...overrides,
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('allows adding video items into a slide set', async () => {

@@ -10,7 +10,7 @@ function createResponse(data, status = 200) {
 
 describe('GitHubMediaProvider', () => {
   test('builds a raw.githubusercontent manifest URL from repo coordinates', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(createResponse({
+    const fetchImpl = vi.fn().mockResolvedValue(createResponse({
       images: [
         {
           name: 'Sea',

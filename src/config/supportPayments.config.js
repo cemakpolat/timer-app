@@ -8,9 +8,9 @@ const PAYMENT_METHOD_DEFINITIONS = [
 
 export const SUPPORT_DEFAULT_AMOUNTS = [5, 10, 20, 50, 100];
 export const SUPPORT_PREFERENCES_KEY = 'supportPreferences';
-export const SUPPORT_DEFAULT_CURRENCY = process.env.REACT_APP_SUPPORT_CURRENCY || 'EUR';
+export const SUPPORT_DEFAULT_CURRENCY = import.meta.env.REACT_APP_SUPPORT_CURRENCY || 'EUR';
 
-const readEnvValue = (envVar) => process.env[envVar] || '';
+const readEnvValue = (envVar) => import.meta.env[envVar] || '';
 
 export const buildSupportPaymentOptions = () => (
   PAYMENT_METHOD_DEFINITIONS.map((definition) => ({

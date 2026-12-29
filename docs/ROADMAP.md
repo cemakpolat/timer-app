@@ -107,7 +107,7 @@ Finished when the repository holds only code that is used, and deployments are m
 
 Finished when timer, rooms and media can each be changed and tested separately.
 
-- [ ] **3.1 Move from Create React App to Vite.** The old tooling is abandoned and probably causes many of the app's 6 critical audit issues.
+- [x] **3.1 Move from Create React App to Vite.** The old tooling is abandoned and probably causes many of the app's 6 critical audit issues.
   - Done when build, tests and deployment work on Vite, and `react-scripts` is gone.
 - [ ] **3.2 Extract the timer from `App.js`.** Start here, because Phase 1 will already have given it tests.
   - Done when one timer module serves all modes.

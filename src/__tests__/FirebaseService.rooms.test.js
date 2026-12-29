@@ -1,14 +1,14 @@
 import FirebaseService from '../services/firebase/FirebaseService';
 
-jest.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
-jest.mock('firebase/auth', () => ({
+vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
+vi.mock('firebase/auth', () => ({
   getAuth: () => ({}),
   signInAnonymously: async () => ({ user: { uid: 'me' } }),
 }));
 
 // Minimal in-memory Realtime Database. `off` is deliberately a no-op so that only the
 // unsubscribe function returned by onValue can detach a listener (as in the modular SDK).
-jest.mock('firebase/database', () => {
+vi.mock('firebase/database', () => {
   const state = { data: {}, listeners: [], writes: [], onDisconnectOps: [] };
   const split = (path) => String(path || '').split('/').filter(Boolean);
   const join = (...parts) => parts.flatMap(split).join('/');
@@ -121,7 +121,7 @@ describe('FirebaseService rooms', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('stops all room, message and timer callbacks after leaving a room (1.3)', async () => {
@@ -129,9 +129,9 @@ describe('FirebaseService rooms', () => {
     const service = await createService();
     await service.joinFocusRoom('r1', 'me', { displayName: 'Me' });
 
-    const onRoom = jest.fn();
-    const onMessages = jest.fn();
-    const onTimer = jest.fn();
+    const onRoom = vi.fn();
+    const onMessages = vi.fn();
+    const onTimer = vi.fn();
     service.subscribeToFocusRoom('r1', onRoom);
     service.subscribeToMessages('r1', onMessages);
     service.subscribeToRoomTimer('r1', onTimer);
@@ -154,8 +154,8 @@ describe('FirebaseService rooms', () => {
   it('detaches listeners through the returned unsubscribe functions', async () => {
     fakeDb.__setServer('focusRooms/r1', realRoom());
     const service = await createService();
-    const onRoom = jest.fn();
-    const onCount = jest.fn();
+    const onRoom = vi.fn();
+    const onCount = vi.fn();
     const unsubRoom = service.subscribeToFocusRoom('r1', onRoom);
     const unsubCount = service.subscribeToActiveUsers(onCount);
     unsubRoom();
@@ -196,10 +196,10 @@ describe('FirebaseService rooms', () => {
       createdBy: 'owner', timer, participants: { me: { joinedAt: 1, displayName: 'Me' } },
     }));
     const member = await createService();
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     await member.leaveFocusRoom('r1', 'me');
-    jest.advanceTimersByTime(10 * 60 * 1000);
-    jest.useRealTimers();
+    vi.advanceTimersByTime(10 * 60 * 1000);
+    vi.useRealTimers();
     await flush();
     expect(fakeDb.__state.writes.filter((w) => w.path.startsWith('focusRooms/r1') && w.path !== 'focusRooms/r1/participants/me')).toEqual([]);
     expect(fakeDb.__getServer('focusRooms/r1')).toMatchObject({ name: 'Room', timer });
@@ -221,7 +221,7 @@ describe('FirebaseService rooms', () => {
     fakeDb.__setServer('focusRooms/r1', realRoom({ maxParticipants: 5 }));
     const service = await createService();
     await service.joinFocusRoom('r1', 'me', { displayName: 'Me' });
-    const onMessages = jest.fn();
+    const onMessages = vi.fn();
     service.subscribeToMessages('r1', onMessages);
 
     await service.sendMessage('r1', 'me', '  hello  ');
@@ -260,15 +260,15 @@ describe('FirebaseService rooms', () => {
     // Presence of `other` is stale (> 2 minutes old)
     fakeDb.__setServer('presence/other', { lastSeen: 1 });
     const service = await createService();
-    jest.useFakeTimers();
-    service.subscribeToFocusRoom('r1', jest.fn());
+    vi.useFakeTimers();
+    service.subscribeToFocusRoom('r1', vi.fn());
     const drainMicrotasks = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
     await drainMicrotasks();
     for (let minute = 0; minute < 5; minute++) {
-      jest.advanceTimersByTime(60 * 1000);
+      vi.advanceTimersByTime(60 * 1000);
       await drainMicrotasks();
     }
-    jest.useRealTimers();
+    vi.useRealTimers();
 
     expect(fakeDb.__getServer('focusRooms/r1/participants/other')).not.toBeNull();
     expect(fakeDb.__getServer('userRooms/other')).toBe('r1');

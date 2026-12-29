@@ -29,12 +29,10 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npx eslint src --ext .js,.jsx --max-warnings=0
+        run: npm run lint
 
       - name: Unit Tests
-        run: npm test -- --watchAll=false
-        env:
-          CI: 'true'
+        run: npm test
 
       - name: Setup Java (database emulator)
         uses: actions/setup-java@v4
@@ -439,7 +437,7 @@ jobs:
           echo ""
           echo "🔍 Validating expected build layout..."
           test -f build/index.html || (echo "❌ build/index.html missing" && exit 1)
-          test -d build/static || (echo "❌ build/static missing" && exit 1)
+          test -d build/assets || (echo "❌ build/assets missing" && exit 1)
           test -d build/sounds || echo "⚠️ build/sounds missing (check whether sounds are expected in this release)"
           test -d build/videos || echo "⚠️ build/videos missing (check whether videos are expected in this release)"
 

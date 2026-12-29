@@ -20,8 +20,8 @@ test ──► infrastructure ──► build ──► deploy (push to main onl
 
 1. **test** (gates everything else)
    - `npm ci`
-   - lint: `eslint src --ext .js,.jsx --max-warnings=0`
-   - unit tests: `npm test -- --watchAll=false` with `CI=true`
+   - lint: `npm run lint` (`eslint src --max-warnings=0`)
+   - unit tests: `npm test` (Vitest, single run)
    - Cloud Functions tests: `npm ci --prefix functions && npm test --prefix functions`
 2. **infrastructure**
    - Signs in to Google Cloud with Workload Identity Federation as
@@ -40,7 +40,7 @@ test ──► infrastructure ──► build ──► deploy (push to main onl
    - Signs in with Workload Identity Federation and creates a credentials file. The Firebase CLI
      uses it as Application Default Credentials, so no Firebase token is needed.
    - Installs `firebase-tools`, downloads `build/` and checks it contains `index.html` and
-     `static/`
+     `assets/`
    - `firebase deploy --only database` (rules from `infrastructure/database-rules.json`)
    - `npm ci --prefix functions`, then `firebase deploy --only functions --force`
    - `firebase deploy --only hosting`

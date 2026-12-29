@@ -50,14 +50,14 @@ function useCompletionTrackingHarness(initialState = {}) {
 
 describe('useCompletionTracking', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
     act(() => {
-      jest.runOnlyPendingTimers();
+      vi.runOnlyPendingTimers();
     });
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('unlocks the streak achievement when a consecutive completion reaches seven days', () => {

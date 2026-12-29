@@ -11,15 +11,15 @@ describe('IntervalPanel Component', () => {
     work: 1500, // 25 minutes in seconds
     rest: 300,  // 5 minutes in seconds
     rounds: 4,
-    setWork: jest.fn(),
-    setRest: jest.fn(),
-    setRounds: jest.fn(),
-    startInterval: jest.fn(),
-    shareCurrentTimer: jest.fn()
+    setWork: vi.fn(),
+    setRest: vi.fn(),
+    setRounds: vi.fn(),
+    startInterval: vi.fn(),
+    shareCurrentTimer: vi.fn()
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders interval input fields', () => {

@@ -15,7 +15,10 @@ Cloud Functions (2nd gen, scheduled) ───┘ activate scheduled rooms, clea
 
 ## Frontend
 
-Built with Create React App (`react-scripts`); a move to Vite is planned (roadmap 3.1).
+Built with [Vite](https://vite.dev/) (`vite.config.mjs`); unit tests run on Vitest with jsdom. The entry
+point is `index.html` in the project root, which loads `src/index.js`. JSX stays in `.js` files; a
+small plugin in `vite.config.mjs` compiles it. Environment variables keep the `REACT_APP_` prefix
+and are read through `import.meta.env`.
 
 | Path | Role |
 |------|------|

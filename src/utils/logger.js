@@ -3,7 +3,7 @@
  * Provides different log levels and conditional logging based on environment
  */
 
-const isDevelopment = process.env.NODE_ENV === 'development';
+const isDevelopment = import.meta.env.MODE === 'development';
 
 /**
  * Log levels enumeration
@@ -30,7 +30,7 @@ const config = {
  * @returns {string} Minimum log level
  */
 const getMinLevel = () => {
-  const isDev = process.env.NODE_ENV === 'development';
+  const isDev = import.meta.env.MODE === 'development';
   return isDev ? LogLevel.DEBUG : LogLevel.WARN;
 };
 
@@ -61,11 +61,11 @@ const formatMessage = (level, context, message) => {
  * @returns {boolean} True if logging is enabled for this level
  */
 const isLevelEnabled = (level) => {
-  const currentIsTest = process.env.NODE_ENV === 'test';
+  const currentIsTest = import.meta.env.MODE === 'test';
   if (currentIsTest && !config.enableInTests) return false; // Disable logging in tests unless explicitly enabled
   
-  const currentIsDev = process.env.NODE_ENV === 'development';
-  const currentIsProd = process.env.NODE_ENV === 'production';
+  const currentIsDev = import.meta.env.MODE === 'development';
+  const currentIsProd = import.meta.env.MODE === 'production';
   
   // In development, allow all levels
   if (currentIsDev) {
@@ -153,7 +153,7 @@ class Logger {
    * @param {Function} callback - Function containing grouped logs (optional)
    */
   group(label, callback) {
-    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
       console.group(formatMessage(LogLevel.INFO, this.context, label));
       if (callback) {
         try {
@@ -171,7 +171,7 @@ class Logger {
    * @param {Function} callback - Function containing grouped logs (optional)
    */
   groupCollapsed(label, callback) {
-    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
       console.groupCollapsed(formatMessage(LogLevel.INFO, this.context, label));
       if (callback) {
         try {
@@ -187,7 +187,7 @@ class Logger {
    * End group
    */
   groupEnd() {
-    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
       console.groupEnd();
     }
   }
@@ -197,7 +197,7 @@ class Logger {
    * @param {string} label - Timer label
    */
   time(label) {
-    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
       console.time(formatMessage(LogLevel.INFO, this.context, label));
     }
   }
@@ -207,7 +207,7 @@ class Logger {
    * @param {string} label - Timer label
    */
   timeEnd(label) {
-    if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
       console.timeEnd(formatMessage(LogLevel.INFO, this.context, label));
     }
   }
