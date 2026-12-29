@@ -258,7 +258,7 @@ test('resumes the current track from the paused position instead of restarting',
   fireEvent.click(screen.getByTitle('Play music'));
 
   await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
-  await waitFor(() => expect(screen.getByTitle('Pause music')).toBeInTheDocument());
+  expect(await screen.findByTitle('Pause music')).toBeInTheDocument();
 
   const audioElement = screen.getByTestId('header-audio-player');
   audioElement.currentTime = 37;

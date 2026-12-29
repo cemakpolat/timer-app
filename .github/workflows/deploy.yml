@@ -7,8 +7,47 @@ on:
     branches: [main, develop]
 
 jobs:
+  # STAGE 0: Lint + tests — gate every deployment job below (also runs on PRs)
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npx eslint src --ext .js,.jsx --max-warnings=0
+
+      - name: Unit Tests
+        run: npm test -- --watchAll=false
+        env:
+          CI: 'true'
+
+      - name: Cloud Functions Tests
+        run: |
+          if node -e "process.exit(require('./functions/package.json').scripts?.test ? 0 : 1)"; then
+            npm ci --prefix functions
+            npm test --prefix functions --if-present
+          else
+            echo "No test script in functions/package.json — skipping"
+          fi
+
   # STAGE 1: Deploy Infrastructure (Firebase + Functions)
   infrastructure:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
@@ -216,7 +255,7 @@ jobs:
 
   # STAGE 2: Build React App with Firebase Credentials
   build:
-    needs: infrastructure
+    needs: [test, infrastructure]
     runs-on: ubuntu-latest
     
     steps:
@@ -339,7 +378,7 @@ jobs:
 
   # STAGE 3: Deploy to Firebase Hosting
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
