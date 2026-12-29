@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import useDialogFocus from '../../hooks/useDialogFocus';
+import { getContrastColor } from '../../utils/colorContrast';
 import { useModal } from '../../context/ModalContext';
 import { Play, Pause, X, Repeat2, Shuffle } from 'lucide-react';
 
@@ -6,6 +8,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
   const initialMinutes = room && typeof room.emptyRoomRemovalDelaySec === 'number' ? Math.round(room.emptyRoomRemovalDelaySec / 60) : 2;
   const [emptyRoomDelay, setEmptyRoomDelay] = useState(initialMinutes);
   const [roomName, setRoomName] = useState(room?.name || '');
+  const dialogRef = useDialogFocus({ onClose });
   const { alert } = useModal();
   
   // Music playback state
@@ -277,6 +280,10 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="room-settings-title"
         style={{
           background: theme.card,
           borderRadius: theme.borderRadius,
@@ -291,12 +298,14 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ marginTop: 0, marginBottom: 20 }}>Room Settings</h3>
+        <h2 id="room-settings-title" style={{ marginTop: 0, marginBottom: 20, fontSize: '1.17em' }}>Room Settings</h2>
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4 }}>
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Room Name</label>
+            <label htmlFor="room-settings-name" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Room Name</label>
             <input
+              id="room-settings-name"
+              data-autofocus
               type="text"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
@@ -314,8 +323,10 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
             />
           </div>
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Empty-room removal delay (minutes)</label>
+            <label htmlFor="room-settings-empty-delay" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Empty-room removal delay (minutes)</label>
             <input
+              id="room-settings-empty-delay"
+              aria-describedby="room-settings-empty-delay-hint"
               type="number"
               min="0"
               max="1440"
@@ -330,12 +341,12 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                 color: 'white'
               }}
             />
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 8 }}>Set to 0 to disable automatic empty-room removal.</div>
+            <div id="room-settings-empty-delay-hint" style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 8 }}>Set to 0 to disable automatic empty-room removal.</div>
           </div>
 
           {/* Music Playback Controls */}
           <div style={{ marginBottom: 16, borderTop: `1px solid rgba(255,255,255,0.1)`, paddingTop: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 12 }}>🎵 Session Music Control</label>
+            <label htmlFor="room-settings-music" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 12 }}>🎵 Session Music Control</label>
             
             {allAvailableMusic.length === 0 ? (
               <div style={{ fontSize: 12, color: getTextOpacity(0.6), padding: 12, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, textAlign: 'center' }}>
@@ -347,6 +358,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
               {/* Music Selection */}
               <div style={{ marginBottom: 12 }}>
                 <select
+                  id="room-settings-music"
                   value={selectedMusicId || ''}
                   onChange={async (e) => {
                     const nextId = e.target.value || null;
@@ -404,6 +416,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                     </div>
                     <input
                       type="range"
+                      aria-label="Playback position"
                       min="0"
                       max={duration}
                       value={currentTime}
@@ -448,7 +461,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                     borderRadius: theme.borderRadius,
                     border: 'none',
                     background: isPlaying ? theme.accent : 'rgba(255,255,255,0.08)',
-                    color: isPlaying ? '#ffffff' : theme.text,
+                    color: isPlaying ? getContrastColor(theme.accent) : theme.text,
                     cursor: allAvailableMusic.length === 0 ? 'not-allowed' : 'pointer',
                     fontSize: 13,
                     fontWeight: 600,
@@ -456,7 +469,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                     transition: 'all 0.2s'
                   }}
                 >
-                  {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+                  {isPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                   {isPlaying ? 'Pause' : 'Play'}
                 </button>
 
@@ -483,7 +496,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                     transition: 'all 0.2s'
                   }}
                 >
-                  <X size={16} />
+                  <X size={16} aria-hidden="true" />
                   Stop
                 </button>
 
@@ -544,7 +557,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
             borderTop: '1px solid rgba(255,255,255,0.1)'
           }}>
             <button type="button" onClick={onClose} style={{ padding: '10px 14px', borderRadius: theme.borderRadius, background: 'rgba(255,255,255,0.06)', color: 'white', border: 'none' }}>Cancel</button>
-            <button type="submit" style={{ padding: '10px 14px', borderRadius: theme.borderRadius, background: theme.accent, color: 'white', border: 'none' }}>Save</button>
+            <button type="submit" style={{ padding: '10px 14px', borderRadius: theme.borderRadius, background: theme.accent, color: getContrastColor(theme.accent), border: 'none' }}>Save</button>
           </div>
         </form>
       </div>

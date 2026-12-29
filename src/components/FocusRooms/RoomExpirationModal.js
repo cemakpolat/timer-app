@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../shared/Button.module.css';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 /**
  * RoomExpirationModal
@@ -21,6 +22,8 @@ const RoomExpirationModal = ({
   const [extensionMinutes, setExtensionMinutes] = useState(5);
   const [isExtending, setIsExtending] = useState(false);
   const [error, setError] = useState(null);
+  // No Escape-to-close: closing here means closing/leaving the room, which must be an explicit choice
+  const dialogRef = useDialogFocus({ isOpen, closeOnEscape: false });
 
   // Countdown timer
   useEffect(() => {
@@ -65,7 +68,7 @@ const RoomExpirationModal = ({
 
   return (
     <div style={styles.overlay}>
-      <div style={styles.modal} role="dialog" aria-modal="true" aria-labelledby="room-expiration-title">
+      <div ref={dialogRef} style={styles.modal} role="dialog" aria-modal="true" aria-labelledby="room-expiration-title" aria-describedby="room-expiration-description">
         <div style={styles.header}>
           <h2 id="room-expiration-title" style={styles.title}>⏱️ Timer Expired</h2>
           <p style={styles.subtitle}>Room will auto-close in {minutesLeft}:{secondsLeftInMin.toString().padStart(2, '0')}</p>
@@ -74,7 +77,7 @@ const RoomExpirationModal = ({
         <div style={styles.content}>
           {isOwner ? (
             <>
-              <p style={styles.text}>
+              <p id="room-expiration-description" style={styles.text}>
                 Your focus session has ended. What would you like to do?
               </p>
 
@@ -128,7 +131,7 @@ const RoomExpirationModal = ({
             </>
           ) : (
             <>
-              <p style={styles.text}>
+              <p id="room-expiration-description" style={styles.text}>
                 The room owner will decide whether to close or extend. Please wait...
               </p>
               <div style={styles.buttonGroup}>
@@ -241,7 +244,7 @@ const styles = {
     transition: 'all 0.2s',
   },
   primaryButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2e7d32',
     color: 'white',
   },
   secondaryButton: {
@@ -251,7 +254,7 @@ const styles = {
   },
   hint: {
     fontSize: '12px',
-    color: '#999',
+    color: '#6b6b6b',
     marginTop: '16px',
     fontStyle: 'italic',
   },
