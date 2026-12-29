@@ -112,13 +112,13 @@ export const AMBIENT_SOUNDS = [
   { name: "Lake Waves", file: "/sounds/waves-gentle-lake-water.mp3" },
   { name: "Waterside", file: "/sounds/waterside-soft-lake-lite-waves.mp3" },
   { name: "Energetic", file: "/sounds/energetic_23sec.mp3" },
-  { name: "Nature - Birds & Rain", file: "/sounds/nature-birds-rain.wav" },
-  { name: "Nature - Forest Rain", file: "/sounds/nature-rain-forest.wav" },
-  { name: "Nature - Gentle Stream", file: "/sounds/nature-stream-gentle.wav" },
-  { name: "Nature - Ocean Waves", file: "/sounds/nature-ocean-waves.wav" },
-  { name: "Season - Spring Bees", file: "/sounds/season-spring-bees.wav" },
-  { name: "Season - Summer Cicadas", file: "/sounds/season-summer-cicadas.wav" },
-  { name: "Season - Autumn Leaves", file: "/sounds/season-autumn-leaves.wav" },
+  { name: "Nature - Birds & Rain", file: "/sounds/nature-birds-rain.mp3" },
+  { name: "Nature - Forest Rain", file: "/sounds/nature-rain-forest.mp3" },
+  { name: "Nature - Gentle Stream", file: "/sounds/nature-stream-gentle.mp3" },
+  { name: "Nature - Ocean Waves", file: "/sounds/nature-ocean-waves.mp3" },
+  { name: "Season - Spring Bees", file: "/sounds/season-spring-bees.mp3" },
+  { name: "Season - Summer Cicadas", file: "/sounds/season-summer-cicadas.mp3" },
+  { name: "Season - Autumn Leaves", file: "/sounds/season-autumn-leaves.mp3" },
   { name: "Season - Winter Snow", file: "/sounds/season-winter-snow.wav" }
 ];
 
