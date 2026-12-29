@@ -1,13 +1,15 @@
 # Cloud Functions
 
-Scheduled Cloud Functions (2nd gen, Node.js 22) for the Realtime Database. Entry point:
-`index.js`. The decision logic is in `lib/roomCleanup.js` as pure functions, tested in
-`test/roomCleanup.test.js`.
+Scheduled and database-triggered Cloud Functions (2nd gen, Node.js 22) for the Realtime
+Database. Entry point: `index.js`. The decision logic is in `lib/roomCleanup.js` and
+`lib/activeUsers.js`, tested in `test/`.
 
-| Function | Default schedule | Purpose |
+| Function | Trigger / default schedule | Purpose |
 |----------|------------------|---------|
 | `activateScheduledRooms` | every 15 minutes (`CLEANUP_SCHEDULE`) | Activate scheduled rooms whose `scheduledFor` has passed |
-| `scheduledRoomCleanup` | every 15 minutes (`CLEANUP_SCHEDULE`) | Remove inactive members and dead, empty or abandoned rooms |
+| `scheduledRoomCleanup` | every 15 minutes (`CLEANUP_SCHEDULE`) | Remove inactive members and dead, empty or abandoned rooms; recount `stats/activeUsers` |
+| `onPresenceCreated` | `presence/{uid}` created | Increment `stats/activeUsers` |
+| `onPresenceDeleted` | `presence/{uid}` deleted | Decrement `stats/activeUsers` |
 | `scheduledUserCleanup` | every 6 hours (`USER_CLEANUP_SCHEDULE`) | Remove old `users` and `presence` entries |
 
 ## Room cleanup
@@ -30,6 +32,18 @@ The empty-room grace period is, in order of precedence:
 `focusRooms/{roomId}/emptyRoomRemovalDelaySec`, the `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment
 variable, then 120 seconds. Each room's changes are written as one multi-path update, so a
 failure in one room doesn't block the others.
+
+## Active-user count
+
+Clients show the number of active users by subscribing to `stats/activeUsers` (one number)
+instead of downloading `presence`, which they can no longer list. The count is kept by:
+
+- `onPresenceCreated` / `onPresenceDeleted`: +1 / −1 in a transaction (clamped at 0) when a
+  presence entry appears or disappears. Heartbeats update an existing entry and don't trigger
+  them. A deleted entry that was already older than `ACTIVE_USERS_WINDOW_MS` is not subtracted,
+  so bulk deletions by `scheduledUserCleanup` don't push the count down.
+- `scheduledRoomCleanup`: after the room cleanup it counts presence entries whose `lastSeen` is
+  within `ACTIVE_USERS_WINDOW_MS` (5 min) and overwrites the counter, correcting any drift.
 
 ## User cleanup
 
@@ -59,7 +73,8 @@ Configuration (schedules and thresholds): [CLOUD_FUNCTIONS_CONFIG.md](CLOUD_FUNC
 
 ## Notes
 
-- Each run reads all of `/focusRooms`, `/presence` and `/userRooms`. That is fine at the
+- Each room cleanup run reads all of `/focusRooms`, `/presence` (twice: cleanup and recount)
+  and `/userRooms`. That is fine at the
   current scale (at most 100 active rooms) but would need indexing if the data grows.
 - Set a billing budget with alerts in the Google Cloud console (Billing → Budgets & alerts) and
   watch invocations in the Firebase console (Functions → Logs).

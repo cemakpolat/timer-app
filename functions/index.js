@@ -1,6 +1,8 @@
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onValueCreated, onValueDeleted } = require('firebase-functions/v2/database');
 const admin = require('firebase-admin');
 const { planActivation, runRoomCleanup } = require('./lib/roomCleanup');
+const { applyPresenceChange, recountActiveUsers } = require('./lib/activeUsers');
 
 // Initialize app using default credentials when deployed to Firebase.
 // For local testing set GOOGLE_APPLICATION_CREDENTIALS env pointing to a service account JSON file.
@@ -24,6 +26,9 @@ const PRESENCE_INACTIVE_THRESHOLD_MS = parseInt(process.env.PRESENCE_INACTIVE_TH
 const EMPTY_ROOM_REMOVAL_DELAY_SEC = parseInt(process.env.EMPTY_ROOM_REMOVAL_DELAY_SEC || '120', 10); // 2 minutes, rooms may override
 const ENDED_ROOM_REMOVAL_DELAY_SEC = parseInt(process.env.ENDED_ROOM_REMOVAL_DELAY_SEC || '60', 10); // after the room timer ended
 
+// Presence entries seen within this window count toward stats/activeUsers
+const ACTIVE_USERS_WINDOW_MS = parseInt(process.env.ACTIVE_USERS_WINDOW_MS || '300000', 10); // 5 minutes
+
 const ROOM_CLEANUP_CONFIG = {
   staleThresholdMs: STALE_THRESHOLD_MS,
   presenceInactiveThresholdMs: PRESENCE_INACTIVE_THRESHOLD_MS,
@@ -41,6 +46,7 @@ console.log('Cloud Function Configuration:');
 console.log(`  CLEANUP_SCHEDULE: ${CLEANUP_SCHEDULE}`);
 console.log(`  STALE_THRESHOLD_MS: ${STALE_THRESHOLD_MS}ms (${(STALE_THRESHOLD_MS / 60000).toFixed(1)} min)`);
 console.log(`  PRESENCE_INACTIVE_THRESHOLD_MS: ${PRESENCE_INACTIVE_THRESHOLD_MS}ms (${(PRESENCE_INACTIVE_THRESHOLD_MS / 60000).toFixed(1)} min)`);
+console.log(`  ACTIVE_USERS_WINDOW_MS: ${ACTIVE_USERS_WINDOW_MS}ms (${(ACTIVE_USERS_WINDOW_MS / 60000).toFixed(1)} min)`);
 console.log(`  EMPTY_ROOM_REMOVAL_DELAY_SEC: ${EMPTY_ROOM_REMOVAL_DELAY_SEC}s`);
 console.log(`  ENDED_ROOM_REMOVAL_DELAY_SEC: ${ENDED_ROOM_REMOVAL_DELAY_SEC}s`);
 console.log(`  MAX_SESSION_DURATION_SEC: ${MAX_SESSION_DURATION_SEC}s (${(MAX_SESSION_DURATION_SEC / 3600).toFixed(1)} hours)`);
@@ -117,19 +123,45 @@ exports.activateScheduledRooms = onSchedule(CLEANUP_SCHEDULE, async () => {
  * - Rooms left empty for longer than their grace period, or whose remaining members were all
  *   inactive for PRESENCE_INACTIVE_THRESHOLD_MS, are deleted together with their members' userRooms.
  * - userRooms entries and roomMessages chats belonging to rooms that no longer exist are cleared.
+ * - stats/activeUsers is recomputed from presence, correcting drift of the incremental counter
+ *   maintained by onPresenceCreated/onPresenceDeleted.
  */
 exports.scheduledRoomCleanup = onSchedule(CLEANUP_SCHEDULE, async () => {
   console.log(`Starting scheduled room cleanup on schedule: ${CLEANUP_SCHEDULE}`);
   try {
-    return await runRoomCleanup(getDatabase(), {
+    const db = getDatabase();
+    const retry = (fn) => retryWithBackoff(fn, 3, 200);
+    const result = await runRoomCleanup(db, {
       now: Date.now(),
       config: ROOM_CLEANUP_CONFIG,
-      retry: (fn) => retryWithBackoff(fn, 3, 200),
+      retry,
     });
+    try {
+      result.activeUsers = await recountActiveUsers(db, { now: Date.now(), windowMs: ACTIVE_USERS_WINDOW_MS, retry });
+      console.log(`Recounted active users: ${result.activeUsers}`);
+    } catch (e) {
+      console.error('Failed to recount active users:', e);
+    }
+    return result;
   } catch (error) {
     console.error('Fatal error in scheduledRoomCleanup:', error);
     throw error;
   }
+});
+
+/**
+ * Incremental maintenance of stats/activeUsers (clients read only this number, not presence).
+ * Only creation and deletion of a presence entry trigger these; heartbeats update an existing
+ * entry and don't invoke a function. scheduledRoomCleanup recounts to correct drift.
+ */
+exports.onPresenceCreated = onValueCreated('/presence/{uid}', async (event) => {
+  const delta = await applyPresenceChange(getDatabase(), null, event.data.val(), { windowMs: ACTIVE_USERS_WINDOW_MS });
+  return { delta };
+});
+
+exports.onPresenceDeleted = onValueDeleted('/presence/{uid}', async (event) => {
+  const delta = await applyPresenceChange(getDatabase(), event.data.val(), null, { windowMs: ACTIVE_USERS_WINDOW_MS });
+  return { delta };
 });
 
 /**

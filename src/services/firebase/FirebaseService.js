@@ -3,10 +3,11 @@ import { logger } from '../../utils/logger';
 import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
 import { countActiveRooms } from '../../utils/roomUtils';
 import { initAppCheck } from './appCheck';
+import { ACTIVE_USERS_PATH, normalizeActiveUsersCount } from '../../utils/presenceCount';
 
 /**
  * Firebase implementation of IRealtimeService
- * Uses efficient polling for presence, real-time for rooms/chat
+ * Reads the server-maintained active-user count, real-time for rooms/chat
  *
  * Following SOLID principles:
  * - Single Responsibility: Only handles Firebase operations
@@ -96,54 +97,30 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
-   * Get active users count efficiently (single read, no continuous connection)
-   * Counts users active in last 2 minutes
+   * Get the active users count maintained by the server at stats/activeUsers
+   * (single read of one number; the presence list is not readable by clients).
    */
   async getActiveUsersCount() {
     if (!this.db) throw new Error('Service not initialized');
 
     const { ref, get } = this.firebase;
-    const presenceRef = ref(this.db, 'presence');
-    const snapshot = await get(presenceRef);
-
-    if (!snapshot.exists()) return 0;
-
-    const now = Date.now();
-    const ACTIVE_THRESHOLD = 2 * 60 * 1000; // 2 minutes
-
-    let count = 0;
-    snapshot.forEach((childSnapshot) => {
-      const data = childSnapshot.val();
-      if (data.lastSeen && (now - data.lastSeen) < ACTIVE_THRESHOLD) {
-        count++;
-      }
-    });
-
-    return count;
+    const snapshot = await get(ref(this.db, ACTIVE_USERS_PATH));
+    return normalizeActiveUsersCount(snapshot.exists() ? snapshot.val() : null);
   }
 
   /**
    * Get presence entries for a list of user IDs. Returns a map userId -> presence object or null.
+   * Reads each presence/{uid} individually; the whole presence list is not readable.
    * @param {Array<string>} userIds
    */
   async getPresenceForUserIds(userIds = []) {
     if (!this.db) throw new Error('Service not initialized');
     const { ref, get } = this.firebase;
-    const presenceRef = ref(this.db, 'presence');
-    const snap = await get(presenceRef);
-  const result = {};
-    if (!snap.exists()) {
-      userIds.forEach(id => { result[id] = null; });
-      return result;
-    }
-    userIds.forEach((id) => {
-      if (snap.child && snap.child(id).exists && snap.child(id).exists()) {
-        result[id] = snap.child(id).val();
-      } else {
-        result[id] = null;
-      }
-    });
-    return result;
+    const entries = await Promise.all(userIds.map(async (id) => {
+      const snap = await get(ref(this.db, `presence/${id}`));
+      return [id, snap.exists() ? snap.val() : null];
+    }));
+    return Object.fromEntries(entries);
   }
 
   /**
@@ -319,33 +296,18 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
-   * Subscribe to active users count (real-time)
-   * Only use this if you need live updates, otherwise use getActiveUsersCount()
+   * Subscribe to the server-maintained active users count (stats/activeUsers).
+   * Downloads a single number on each change instead of the whole presence list.
    */
   subscribeToActiveUsers(callback) {
     if (!this.db) throw new Error('Service not initialized');
 
     const { ref, onValue } = this.firebase;
-    const presenceRef = ref(this.db, 'presence');
-
-    const unsubscribe = onValue(presenceRef, (snapshot) => {
-      const now = Date.now();
-      const ACTIVE_THRESHOLD = 2 * 60 * 1000;
-
-      let count = 0;
-      if (snapshot.exists()) {
-        snapshot.forEach((childSnapshot) => {
-          const data = childSnapshot.val();
-          if (data.lastSeen && (now - data.lastSeen) < ACTIVE_THRESHOLD) {
-            count++;
-          }
-        });
-      }
-
-      callback(count);
+    const unsubscribe = onValue(ref(this.db, ACTIVE_USERS_PATH), (snapshot) => {
+      callback(normalizeActiveUsersCount(snapshot.exists() ? snapshot.val() : null));
     });
 
-    return this.trackSubscription('presence', unsubscribe);
+    return this.trackSubscription('activeUsers', unsubscribe);
   }
 
   // === FOCUS ROOMS ===

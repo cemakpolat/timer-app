@@ -15,7 +15,7 @@ export class IRealtimeService {
   }
 
   /**
-   * Get current active users count (efficient, non-continuous)
+   * Get current active users count (one read of the server-maintained stats/activeUsers)
    * @returns {Promise<number>} Number of active users
    */
   async getActiveUsersCount() {
@@ -40,8 +40,9 @@ export class IRealtimeService {
   }
 
   /**
-   * Subscribe to active users count changes
-   * @param {Function} callback - Called when count changes
+   * Subscribe to active users count changes (the server-maintained stats/activeUsers,
+   * not the presence list)
+   * @param {Function} callback - Called with the current count and on every change
    * @returns {Function} Unsubscribe function
    */
   subscribeToActiveUsers(callback) {
