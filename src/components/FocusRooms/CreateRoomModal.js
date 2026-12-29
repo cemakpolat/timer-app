@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { X, Users, Clock } from 'lucide-react';
 // import { useModal } from '../../context/ModalContext';
 import { useToast } from '../../context/ToastContext';
 import { useTimers } from '../../hooks/useTimers';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 import { getStepDurationSec, getTotalDurationSec } from '../../utils/duration';
+import useDialogFocus from '../../hooks/useDialogFocus';
 
 /**
  * Helper component to render a timer button
@@ -27,6 +28,7 @@ const TimerButton = ({ timer, isSelected, onSelect, theme }) => {
     <button
       type="button"
       onClick={onSelect}
+      aria-pressed={!!isSelected}
       style={{
         background: isSelected ? theme.accent : 'rgba(255,255,255,0.05)',
         border: `1px solid ${isSelected ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
@@ -298,6 +300,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
   const [showParticipantsEditor, setShowParticipantsEditor] = useState(false);
   const [tempParticipants, setTempParticipants] = useState(maxParticipants);
 
+  const dialogRef = useDialogFocus({ onClose });
+  const closeDurationEditor = useCallback(() => setShowDurationEditor(false), []);
+  const closeParticipantsEditor = useCallback(() => setShowParticipantsEditor(false), []);
+  const durationEditorRef = useDialogFocus({ isOpen: showDurationEditor, onClose: closeDurationEditor });
+  const participantsEditorRef = useDialogFocus({ isOpen: showParticipantsEditor, onClose: closeParticipantsEditor });
+
   return (
     <div
       style={{
@@ -314,6 +322,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="create-room-modal-content"
         role="dialog"
         aria-modal="true"
@@ -337,11 +346,14 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h2 id="create-room-title" style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Create Focus Room</h2>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
+            title="Close"
             style={{
               background: 'transparent',
               border: 'none',
-              color: getTextOpacity(theme, 0.6),
+              color: getTextOpacity(theme, 0.75),
               cursor: 'pointer',
               padding: 8,
               borderRadius: theme.borderRadius,
@@ -352,7 +364,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
             onMouseEnter={(e) => e.target.style.background = `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}
             onMouseLeave={(e) => e.target.style.background = 'transparent'}
           >
-            <X size={24} />
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
 
@@ -390,10 +402,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
           <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 16 }}>
           {/* Room Name */}
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="create-room-name" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
               Room Name *
             </label>
             <input
+              id="create-room-name"
+              required
               type="text"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
@@ -410,16 +424,19 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 transition: 'all 0.2s',
                 boxSizing: 'border-box'
               }}
-              autoFocus
+              data-autofocus
             />
           </div>
 
           {/* Your Display Name */}
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
+            <label htmlFor="create-room-display-name" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9) }}>
               Your Display Name *
             </label>
             <input
+              id="create-room-display-name"
+              required
+              aria-describedby="create-room-display-name-hint"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -443,28 +460,30 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 boxSizing: 'border-box'
               }}
             />
-            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.6), marginTop: 4 }}>
+            <div id="create-room-display-name-hint" style={{ fontSize: 11, color: getTextOpacity(theme, 0.6), marginTop: 4 }}>
               A unique suffix will be added to ensure your name is unique
             </div>
           </div>
 
           {/* Room Tag */}
           <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'block' }}>
+            <div id="create-room-category-label" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'block' }}>
               Room Category
-            </label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            </div>
+            <div role="group" aria-labelledby="create-room-category-label" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {availableTags.map((tag) => (
                 <button
                   key={tag.value}
                   type="button"
                   onClick={() => setSelectedTag(tag.value)}
+                  aria-pressed={selectedTag === tag.value}
                   style={{
-                    background: selectedTag === tag.value ? tag.color + '20' : 'transparent',
+                    background: selectedTag === tag.value ? tag.color + '33' : 'transparent',
                     border: `1px solid ${selectedTag === tag.value ? tag.color : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
                     borderRadius: 9999,
                     padding: '6px 12px',
-                    color: selectedTag === tag.value ? tag.color : theme.text,
+                    // Tag colours are decorative (background/border); text keeps theme contrast
+                    color: theme.text,
                     cursor: 'pointer',
                     fontSize: 12,
                     fontWeight: 600,
@@ -479,19 +498,20 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
 
           {/* Timer Selection Tabs */}
           <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Clock size={14} /> Session Timer
-            </label>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 10, borderBottom: `1px solid rgba(255,255,255,0.1)` }}>
+            <div id="create-room-timer-label" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Clock size={14} aria-hidden="true" /> Session Timer
+            </div>
+            <div role="group" aria-labelledby="create-room-timer-label" style={{ display: 'flex', gap: 6, marginBottom: 10, borderBottom: `1px solid rgba(255,255,255,0.1)` }}>
               <button
                 type="button"
                 onClick={() => setTimerTab('new')}
+                aria-pressed={timerTab === 'new'}
                 style={{
                   background: 'transparent',
                   border: 'none',
                   borderBottom: timerTab === 'new' ? `2px solid ${theme.accent}` : `2px solid transparent`,
                   padding: '6px 10px',
-                  color: timerTab === 'new' ? theme.accent : 'rgba(255,255,255,0.6)',
+                  color: timerTab === 'new' ? theme.accent : getTextOpacity(theme, 0.7),
                   cursor: 'pointer',
                   fontSize: 12,
                   fontWeight: 600,
@@ -503,12 +523,13 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
               <button
                 type="button"
                 onClick={() => setTimerTab('available')}
+                aria-pressed={timerTab === 'available'}
                 style={{
                   background: 'transparent',
                   border: 'none',
                   borderBottom: timerTab === 'available' ? `2px solid ${theme.accent}` : `2px solid transparent`,
                   padding: '8px 12px',
-                  color: timerTab === 'available' ? theme.accent : getTextOpacity(theme, 0.6),
+                  color: timerTab === 'available' ? theme.accent : getTextOpacity(theme, 0.7),
                   cursor: 'pointer',
                   fontSize: 13,
                   fontWeight: 600,
@@ -522,12 +543,13 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
             {/* New Timer Tab */}
             {timerTab === 'new' && (
               <div style={{ marginBottom: 24 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                <div role="group" aria-label="Session length" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                   {presetDurations.map((preset) => (
                       <button
                         key={preset.value}
                         type="button"
                         onClick={() => setDuration(preset.value)}
+                        aria-pressed={duration === preset.value}
                         style={{
                           background: duration === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.06)`,
                           border: `1px solid ${duration === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
@@ -548,12 +570,13 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                       </button>
                     ))}
                     {/* Editable Custom Time Box (last) - opens in-modal editor */}
-                    <div
-                      role="button"
-                      tabIndex={0}
+                    <button
+                      type="button"
+                      aria-label={!presetDurations.some(p => p.value === duration) ? `Custom session length, ${duration} minutes` : 'Custom session length'}
+                      aria-haspopup="dialog"
                       onClick={() => { setTempDuration(duration); setShowDurationEditor(true); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTempDuration(duration); setShowDurationEditor(true); } }}
                       style={{
+                        color: theme.text,
                         background: !presetDurations.some(p => p.value === duration) ? 'rgba(59,130,246,0.18)' : 'rgba(255,255,255,0.05)',
                         border: `1px solid ${!presetDurations.some(p => p.value === duration) ? 'rgba(59,130,246,0.5)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
                         borderRadius: theme.borderRadius,
@@ -567,7 +590,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                       }}
                     >
                       <span style={{ fontSize: 13 }}>{!presetDurations.some(p => p.value === duration) ? `${duration}m` : 'Custom'}</span>
-                    </div>
+                    </button>
                 </div>
               </div>
             )}
@@ -678,15 +701,16 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
 
           {/* Max Participants */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Users size={14} /> Max Participants
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            <div id="create-room-participants-label" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Users size={14} aria-hidden="true" /> Max Participants
+            </div>
+            <div role="group" aria-labelledby="create-room-participants-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
               {presetParticipants.map((preset) => (
                 <button
                   key={preset.value}
                   type="button"
                   onClick={() => setMaxParticipants(preset.value)}
+                  aria-pressed={maxParticipants === preset.value}
                   style={{
                       background: maxParticipants === preset.value ? theme.accent : 'rgba(255,255,255,0.05)',
                       border: `2px solid ${maxParticipants === preset.value ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
@@ -707,12 +731,13 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 </button>
               ))}
               {/* Editable participants box (last) - opens in-modal editor */}
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
+                aria-label={!presetParticipants.some(p => p.value === maxParticipants) ? `Custom max participants, ${maxParticipants}` : 'Custom max participants'}
+                aria-haspopup="dialog"
                 onClick={() => { setTempParticipants(maxParticipants); setShowParticipantsEditor(true); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTempParticipants(maxParticipants); setShowParticipantsEditor(true); } }}
                 style={{
+                  color: theme.text,
                   background: !presetParticipants.some(p => p.value === maxParticipants) ? 'rgba(59, 130, 246, 0.18)' : 'rgba(255,255,255,0.05)',
                   border: `2px solid ${!presetParticipants.some(p => p.value === maxParticipants) ? 'rgba(59, 130, 246, 0.5)' : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
                   borderRadius: theme.borderRadius,
@@ -725,25 +750,26 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 }}
               >
                 <span style={{ fontSize: 14, fontWeight: 600 }}>{!presetParticipants.some(p => p.value === maxParticipants) ? String(maxParticipants) : 'Custom'}</span>
-              </div>
+              </button>
             </div>
           </div>
 
           {/* Phase 2a: Room Scheduling */}
           <div style={{ marginBottom: 24 }}>
-            <label style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Clock size={16} /> Schedule Room (Optional)
-            </label>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Clock size={16} aria-hidden="true" /> Schedule Room (Optional)
+            </div>
             <button
               type="button"
               onClick={() => setScheduleRoom(!scheduleRoom)}
+              aria-pressed={!!scheduleRoom}
               style={{
                 width: '100%',
                 background: scheduleRoom ? theme.accent : 'rgba(255,255,255,0.05)',
                 border: `2px solid ${scheduleRoom ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`}`,
                 borderRadius: theme.borderRadius,
                 padding: 14,
-                color: theme.text,
+                color: scheduleRoom ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 14,
                 fontWeight: 600,
@@ -756,10 +782,11 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
             {scheduleRoom && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6, display: 'block' }}>
+                  <label htmlFor="create-room-date" style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), marginBottom: 6, display: 'block' }}>
                     Date
                   </label>
                   <input
+                    id="create-room-date"
                     type="date"
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
@@ -777,10 +804,11 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, color: getTextOpacity(theme, 0.6), marginBottom: 6, display: 'block' }}>
+                  <label htmlFor="create-room-time" style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), marginBottom: 6, display: 'block' }}>
                     Time
                   </label>
                   <input
+                    id="create-room-time"
                     type="time"
                     value={scheduledTime}
                     onChange={(e) => setScheduledTime(e.target.value)}
@@ -802,11 +830,13 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
 
           {/* Summary */}
           <div style={{ marginBottom: 24 }}>
-            <label style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
+            <label htmlFor="create-room-empty-delay" style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: getTextOpacity(theme, 0.9), display: 'flex', alignItems: 'center', gap: 6 }}>
               Empty-room removal delay (minutes)
             </label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input
+                id="create-room-empty-delay"
+                aria-describedby="create-room-empty-delay-hint"
                 type="number"
                 value={emptyRoomDelay}
                 onChange={(e) => setEmptyRoomDelay(Math.max(0, Math.min(1440, parseInt(e.target.value) || 0)))}
@@ -824,7 +854,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                   boxSizing: 'border-box'
                 }}
               />
-              <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5) }}>Set to 0 to disable automatic empty-room removal.</div>
+              <div id="create-room-empty-delay-hint" style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>Set to 0 to disable automatic empty-room removal.</div>
             </div>
           </div>
           <div style={{
@@ -870,9 +900,10 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
 
           {/* Ambient music options */}
           <div style={{ padding: '12px 0' }}>
-            <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Room Music</div>
+            <label htmlFor="create-room-music" style={{ display: 'block', fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Room Music</label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <select
+                id="create-room-music"
                 value={selectedAmbient}
                 onChange={(e) => setSelectedAmbient(e.target.value)}
                 style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: theme.borderRadius, padding: 10, color: theme.text }}
@@ -950,17 +981,18 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
         {/* In-modal editors (rendered inside modal content) */}
         {showDurationEditor && (
           <div style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translate(-50%, -50%)', zIndex: 1100, minWidth: 280 }}>
-            <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>Custom Session Length</div>
+            <div ref={durationEditorRef} role="dialog" aria-modal="true" aria-labelledby="create-room-duration-editor-title" style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div id="create-room-duration-editor-title" style={{ fontWeight: 700, marginBottom: 8 }}>Custom Session Length</div>
               <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Enter duration in minutes (max 720)</div>
               <input
                 type="number"
                 value={tempDuration}
                 onChange={(e) => setTempDuration(Math.max(1, Math.min(720, parseInt(e.target.value || 0))))}
-                autoFocus
+                data-autofocus
+                aria-labelledby="create-room-duration-editor-title"
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape') setShowDurationEditor(false);
                   if (e.key === 'Enter') {
+                    e.preventDefault();
                     const val = parseInt(tempDuration, 10);
                     if (!Number.isNaN(val) && val > 0) setDuration(Math.min(720, val));
                     setShowDurationEditor(false);
@@ -969,7 +1001,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 style={{ width: '100%', padding: 10, borderRadius: theme.borderRadius, border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', color: theme.text, boxSizing: 'border-box', marginBottom: 12 }}
               />
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={() => setShowDurationEditor(false)} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
+                <button type="button" onClick={closeDurationEditor} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
                 <button type="button" onClick={() => { const val = parseInt(tempDuration, 10); if (!Number.isNaN(val) && val > 0) setDuration(Math.min(720, val)); setShowDurationEditor(false); }} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: theme.accent, border: 'none', color: getContrastColor(theme.accent) }}>Save</button>
               </div>
             </div>
@@ -978,17 +1010,18 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
 
         {showParticipantsEditor && (
           <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 1100, minWidth: 280 }}>
-            <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>Custom Max Participants</div>
+            <div ref={participantsEditorRef} role="dialog" aria-modal="true" aria-labelledby="create-room-participants-editor-title" style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div id="create-room-participants-editor-title" style={{ fontWeight: 700, marginBottom: 8 }}>Custom Max Participants</div>
               <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.8), marginBottom: 8 }}>Enter a number between 2 and 100</div>
               <input
                 type="number"
                 value={tempParticipants}
                 onChange={(e) => setTempParticipants(Math.max(2, Math.min(100, parseInt(e.target.value || 0))))}
-                autoFocus
+                data-autofocus
+                aria-labelledby="create-room-participants-editor-title"
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape') setShowParticipantsEditor(false);
                   if (e.key === 'Enter') {
+                    e.preventDefault();
                     const val = parseInt(tempParticipants, 10);
                     if (!Number.isNaN(val) && val >= 2) setMaxParticipants(Math.min(100, val));
                     setShowParticipantsEditor(false);
@@ -997,7 +1030,7 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
                 style={{ width: '100%', padding: 10, borderRadius: theme.borderRadius, border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', color: theme.text, boxSizing: 'border-box', marginBottom: 12 }}
               />
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={() => setShowParticipantsEditor(false)} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
+                <button type="button" onClick={closeParticipantsEditor} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: theme.text }}>Cancel</button>
                 <button type="button" onClick={() => { const val = parseInt(tempParticipants, 10); if (!Number.isNaN(val) && val >= 2) setMaxParticipants(Math.min(100, val)); setShowParticipantsEditor(false); }} style={{ padding: '8px 12px', borderRadius: theme.borderRadius, background: theme.accent, border: 'none', color: getContrastColor(theme.accent) }}>Save</button>
               </div>
             </div>

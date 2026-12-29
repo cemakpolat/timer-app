@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { getWeatherEffect } from '../utils/weatherEffects';
 import { getCanvasEffect, getCanvasOpacity, getCanvasQuality } from './weather-effects/canvasEffects';
 import { renderDomWeatherEffect } from './weather-effects/domEffects';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 
 const containerStyle = {
   position: 'fixed',
@@ -25,6 +26,7 @@ const canvasStyle = {
 const WeatherEffect = ({ type, config, width, height, paused = false }) => {
   const canvasRef = useRef(null);
   const animationRef = useRef(null);
+  const reduceMotion = usePrefersReducedMotion();
   const effectMeta = getWeatherEffect(type);
   const renderer = effectMeta.renderer;
   const configColor = config?.color ?? effectMeta.defaultConfig?.color ?? '#FFFFFF';
@@ -128,6 +130,11 @@ const WeatherEffect = ({ type, config, width, height, paused = false }) => {
       });
 
       frame += 1;
+      if (reduceMotion) {
+        // Reduced motion: keep a single static frame instead of a running animation
+        animationRef.current = null;
+        return;
+      }
       animationRef.current = requestAnimationFrame(animate);
     };
 
@@ -142,6 +149,7 @@ const WeatherEffect = ({ type, config, width, height, paused = false }) => {
 
     const handleResize = () => {
       initializeScene();
+      if (reduceMotion) startAnimation();
     };
 
     const handleVisibilityChange = () => {
@@ -163,14 +171,14 @@ const WeatherEffect = ({ type, config, width, height, paused = false }) => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       stopAnimation();
     };
-  }, [configColor, configOpacity, configVelocity, paused, renderer, resolvedHeight, resolvedWidth, type]);
+  }, [configColor, configOpacity, configVelocity, paused, reduceMotion, renderer, resolvedHeight, resolvedWidth, type]);
 
   if (type === 'none') {
     return null;
   }
 
   return (
-    <div style={containerStyle}>
+    <div style={containerStyle} aria-hidden="true">
       {renderer === 'canvas' && getCanvasEffect(type) && (
         <canvas
           ref={canvasRef}

@@ -22,7 +22,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
             {/* Primary Navigation Tabs - RESTRUCTURED */}
             {/* Hide navigation in Clean Mode when not running */}
             {!(theme.isCleanMode || cleanMode) && !isRunning && time === 0 && !isTransitioning && (
-              <div style={{ display: 'flex', gap: 6, marginBottom: 16, background: theme.card, borderRadius: theme.borderRadius, padding: 6 }}>
+              <nav aria-label="Main sections" style={{ display: 'flex', gap: 6, marginBottom: 16, background: theme.card, borderRadius: theme.borderRadius, padding: 6 }}>
                 {[
                   { label: 'Focus Rooms', value: 'rooms', icon: Users },
                   { label: 'Timer', value: 'timer', icon: Clock },
@@ -30,6 +30,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
                 ].map(tab => (
                   <button
                     key={tab.value}
+                    aria-current={activeMainTab === tab.value ? 'page' : undefined}
                     onClick={() => {
                       setActiveMainTab(tab.value);
                       setActiveFeatureTab(null); // Clear feature tab when switching main tabs
@@ -51,17 +52,17 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
                       transition: 'all 0.2s'
                     }}
                   >
-                    <tab.icon className="tab-icon" size={16} />
+                    <tab.icon className="tab-icon" size={16} aria-hidden="true" />
                     <span className="tab-label" style={{ marginTop: 4, fontSize: 11 }}>{tab.label}</span>
                   </button>
                 ))}
-              </div>
+              </nav>
             )}
 
             {/* Secondary Navigation Tabs - Timer Sub-tabs */}
             {/* Hide in Clean Mode when not running */}
             {!(theme.isCleanMode || cleanMode) && !isRunning && time === 0 && !isTransitioning && activeMainTab === 'timer' && (
-              <div style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'center' }}>
+              <div role="group" aria-label="Timer types" style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'center' }}>
                 {[
                   { label: 'Interval', value: 'interval', icon: Zap },
                   { label: 'TimerBlocks', value: 'timerblocks', icon: Clock },
@@ -70,6 +71,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
                 ].map(tab => (
                   <button
                     key={tab.value}
+                    aria-pressed={activeFeatureTab === tab.value}
                     onClick={() => {
                       setActiveFeatureTab(tab.value);
                       if (tab.value === 'composite') {
@@ -85,7 +87,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
                       border: `1px solid ${getTextOpacity(theme, 0.1)}`,
                       borderRadius: theme.borderRadius,
                       padding: 10,
-                      color: activeFeatureTab === tab.value ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.6),
+                      color: activeFeatureTab === tab.value ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.75),
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -93,7 +95,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
                       transition: 'all 0.2s'
                     }}
                   >
-                    <tab.icon className="tab-icon" size={18} />
+                    <tab.icon className="tab-icon" size={18} aria-hidden="true" />
                     <span className="tab-label" style={{ marginLeft: 8, fontSize: 13 }}>{tab.label}</span>
                   </button>
                 ))}

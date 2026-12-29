@@ -81,15 +81,18 @@ export const SettingsBackButton = ({ theme, onBack }) => (
     style={settingsToolbarButtonStyle(theme)}
     {...subtleHoverHandlers}
     title="Back"
+    aria-label="Back"
   >
     <ChevronLeft size={18} />
   </button>
 );
 
 // Accent icon button in the header bar (features, achievements, feedback, world clocks, settings).
-export const HeaderIconButton = ({ theme, onClick, title, children }) => (
+export const HeaderIconButton = ({ theme, onClick, title, children, ...rest }) => (
   <button
     onClick={onClick}
+    aria-label={title}
+    {...rest}
     style={{
       border: 'none',
       borderRadius: theme.borderRadius,

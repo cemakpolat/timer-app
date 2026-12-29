@@ -1,5 +1,6 @@
 import React from 'react';
 import { Play, Share } from 'lucide-react';
+import { getContrastColor } from '../../utils/colorContrast';
 
 /**
  * TimerPanel Component
@@ -95,10 +96,12 @@ const TimerPanel = ({
         }}
         className="flex-wrap-sm hh-mm-ss-input-group"
       >
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div role="group" aria-label="Timer duration" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input
             type="number"
             placeholder="HH"
+            aria-label="Hours"
+            min={0}
             value={inputHours}
             onChange={handleHoursChange}
             style={{
@@ -113,10 +116,13 @@ const TimerPanel = ({
               fontWeight: 600
             }}
           />
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
+          <span aria-hidden="true" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
           <input
             type="number"
             placeholder="MM"
+            aria-label="Minutes"
+            min={0}
+            max={59}
             value={inputMinutes}
             onChange={handleMinutesOrSecondsChange(setInputMinutes)}
             style={{
@@ -131,10 +137,13 @@ const TimerPanel = ({
               fontWeight: 600
             }}
           />
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
+          <span aria-hidden="true" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 18 }}>:</span>
           <input
             type="number"
             placeholder="SS"
+            aria-label="Seconds"
+            min={0}
+            max={59}
             value={inputSeconds}
             onChange={handleMinutesOrSecondsChange(setInputSeconds)}
             style={{
@@ -153,12 +162,14 @@ const TimerPanel = ({
         <button
           onClick={handleStartTimer}
           data-testid="start-timer-button"
+          aria-label="Start timer"
+          title="Start timer"
           style={{
             background: theme.accent,
             border: 'none',
             borderRadius: timerBorderRadius,
             padding: '12px 20px',
-            color: 'white',
+            color: getContrastColor(theme.accent),
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -167,15 +178,15 @@ const TimerPanel = ({
             flexShrink: 0
           }}
         >
-          <Play size={18} />
+          <Play size={18} aria-hidden="true" />
         </button>
       </div>
 
       {/* Quick Presets */}
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 8 , borderRadius: timerBorderRadius}}>
+      <div id="timer-quick-presets-label" style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginBottom: 8 , borderRadius: timerBorderRadius}}>
         Quick presets:
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8, borderRadius: timerBorderRadius }}>
+      <div role="group" aria-labelledby="timer-quick-presets-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8, borderRadius: timerBorderRadius }}>
         {[
           { label: '10s', val: 10, unit: 'sec' }, 
           { label: '30s', val: 30, unit: 'sec' }, 
@@ -199,7 +210,7 @@ const TimerPanel = ({
           </button>
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, borderRadius: timerBorderRadius,   }}>
+      <div role="group" aria-labelledby="timer-quick-presets-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, borderRadius: timerBorderRadius,   }}>
         {[10, 15, 25, 45].map(m => (
           <button 
             key={m} 

@@ -80,10 +80,31 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* Focus styles for accessibility */
-*:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+/* Focus styles for accessibility. !important because many controls set
+   `outline: none` inline; keyboard focus must stay visible on every theme.
+   A white outline with a dark ring underneath is visible on light and dark backgrounds. */
+/* Containers that only receive focus programmatically (dialogs, headings, main) are excluded. */
+*:focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px #000000 !important;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Visually hidden but announced by screen readers */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 /* Animations */
@@ -351,12 +372,19 @@ input[type='number'] {
 
 /* Reduce motion for accessibility */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 
   .app-background-layer {

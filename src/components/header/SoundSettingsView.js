@@ -4,6 +4,7 @@ import { useModal } from '../../context/ModalContext';
 import { CUSTOM_MUSIC_SOURCE, LIBRARY_MUSIC_SOURCE } from '../../utils/musicPlaylist';
 import { getNextRepeatMode, stripExtension, truncate } from './headerShared';
 import { formatMusicTime } from '../../utils/formatters';
+import { prefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 const SoundSettingsView = ({
   theme,
@@ -57,7 +58,7 @@ const SoundSettingsView = ({
     lastScrolledAmbientSoundRef.current = ambientSound;
 
     if (selectedSoundButtonRef.current && soundListRef.current) {
-      selectedSoundButtonRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      selectedSoundButtonRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     }
   }, [ambientSound]);
 

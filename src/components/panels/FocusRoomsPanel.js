@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Users, Plus, Clock, Calendar, Play, Send, Search, X, LogOut, Settings, Share2, Trash2 } from 'lucide-react';
 import { CompactTimerVisualization, MinimalTimerVisualization, CardStackTimerVisualization, TimelineTimerVisualization } from '../TimerVisualizations';
 import { useToast } from '../../context/ToastContext';
@@ -6,6 +6,8 @@ import RoomSettingsModal from '../FocusRooms/RoomSettingsModal';
 import RoomExpirationModal from '../FocusRooms/RoomExpirationModal';
 import RealtimeServiceFactory from '../../services/RealtimeServiceFactory';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
+import useDialogFocus from '../../hooks/useDialogFocus';
+import { announce } from '../LiveRegion';
 
 /**
  * FocusRoomsPanel Component
@@ -104,6 +106,37 @@ function FocusRoomsPanel({
   }
   const sortBy = 'participants'; // Default sort by participants
 
+  const closeCalendarExport = useCallback(() => setCalendarExportRoom(null), [setCalendarExportRoom]);
+  const calendarDialogRef = useDialogFocus({ isOpen: !!calendarExportRoom, onClose: closeCalendarExport });
+
+  // Move focus to the room/list heading when the view switches and the activating button disappeared
+  const roomHeadingRef = useRef(null);
+  const listHeadingRef = useRef(null);
+  const currentRoomId = currentRoom?.id || null;
+  const previousRoomIdRef = useRef(currentRoomId);
+  useEffect(() => {
+    if (previousRoomIdRef.current === currentRoomId) return;
+    previousRoomIdRef.current = currentRoomId;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const heading = currentRoomId ? roomHeadingRef.current : listHeadingRef.current;
+    heading?.focus();
+  }, [currentRoomId]);
+
+  // Announce people joining/leaving the current room (not the initial count)
+  const participantCount = currentRoom ? getParticipantCount(currentRoom) : null;
+  const previousCountRef = useRef({ roomId: currentRoomId, count: participantCount });
+  useEffect(() => {
+    const previous = previousCountRef.current;
+    previousCountRef.current = { roomId: currentRoomId, count: participantCount };
+    if (!currentRoomId || previous.roomId !== currentRoomId || previous.count == null || participantCount == null) return;
+    if (participantCount > previous.count) {
+      announce(`Someone joined the room. ${participantCount} participants.`);
+    } else if (participantCount < previous.count) {
+      announce(`Someone left the room. ${participantCount} participant${participantCount === 1 ? '' : 's'}.`);
+    }
+  }, [currentRoomId, participantCount]);
+
   // Check for scheduled rooms becoming available every minute
   useEffect(() => {
     const interval = setInterval(() => {
@@ -152,8 +185,8 @@ function FocusRoomsPanel({
           {/* Room List */}
           <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{ fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Users size={18} /> Focus Rooms
+              <h2 ref={listHeadingRef} tabIndex={-1} style={{ fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Users size={18} aria-hidden="true" /> Focus Rooms
               </h2>
               <button
                 onClick={() => setShowCreateRoomModal?.(true)}
@@ -171,7 +204,7 @@ function FocusRoomsPanel({
                   alignItems: 'center'
                 }}
               >
-                <Plus size={16} /> Create Room
+                <Plus size={16} aria-hidden="true" /> Create Room
               </button>
             </div>
 
@@ -179,9 +212,10 @@ function FocusRoomsPanel({
             <div style={{ marginBottom: 24 }}>
               {/* Search Input */}
               <div style={{ position: 'relative', marginBottom: 16 }}>
-                <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)' }} />
+                <Search size={16} aria-hidden="true" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)' }} />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search rooms"
                   placeholder="Search rooms by name or description..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -199,6 +233,8 @@ function FocusRoomsPanel({
                 {searchTerm && (
                   <button
                     onClick={() => setSearchTerm('')}
+                    aria-label="Clear search"
+                    title="Clear search"
                     style={{
                       position: 'absolute',
                       right: 12,
@@ -206,24 +242,25 @@ function FocusRoomsPanel({
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
-                      color: 'rgba(255,255,255,0.5)',
+                      color: 'rgba(255,255,255,0.7)',
                       cursor: 'pointer',
                       padding: 4
                     }}
                   >
-                    <X size={16} />
+                    <X size={16} aria-hidden="true" />
                   </button>
                 )}
               </div>
 
               {/* Tag Filters */}
               <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                <div role="group" aria-label="Filter rooms by category" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                   {ROOM_TAGS.map(tag => {
                     const isSelected = selectedTags.includes(tag.id);
                     return (
                       <button
                         key={tag.id}
+                        aria-pressed={isSelected}
                         onClick={() => {
                           if (isSelected) {
                             setSelectedTags(selectedTags.filter(t => t !== tag.id));
@@ -232,11 +269,11 @@ function FocusRoomsPanel({
                           }
                         }}
                         style={{
-                          background: isSelected ? tag.color + '20' : 'transparent',
+                          background: isSelected ? tag.color + '33' : 'transparent',
                           border: `1px solid ${isSelected ? tag.color : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.08)`}`,
                           borderRadius: 9999,
                           padding: '2px 8px',
-                          color: isSelected ? '#000' : theme.text,
+                          color: theme.text,
                           fontSize: 12,
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -255,26 +292,29 @@ function FocusRoomsPanel({
 
               {/* Room Count */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
+                <span role="status" style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
                   {filteredRooms.length} room{filteredRooms.length !== 1 ? 's' : ''} found
                 </span>
               </div>
             </div>
 
             {roomsLoading && rooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>
+              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.7)' }}>
                 Loading rooms...
               </div>
             ) : roomsLoading && rooms.length > 0 ? (
-              <div style={{ textAlign: 'center', padding: 12, color: 'rgba(255,255,255,0.5)' }}>
+              <div style={{ textAlign: 'center', padding: 12, color: 'rgba(255,255,255,0.7)' }}>
                 Updating rooms...
               </div>
             ) : filteredRooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>
+              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.7)' }}>
                 {rooms.length === 0 ? 'No active rooms. Create one to get started!' : 'No rooms match your search criteria.'}
               </div>
             ) : (
-              <div style={{ 
+              <ul aria-label="Available rooms" style={{ 
+                listStyle: 'none',
+                margin: 0,
+                paddingLeft: 0,
                 display: 'grid', 
                 gap: 12,
                 maxHeight: '500px',
@@ -282,7 +322,7 @@ function FocusRoomsPanel({
                 paddingRight: 4
               }}>
                 {filteredRooms.map(room => (
-                  <div
+                  <li
                     key={room.id}
                     style={{
                       background: 'rgba(255,255,255,0.05)',
@@ -294,27 +334,27 @@ function FocusRoomsPanel({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 12 }}>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <h3 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
                           {room.name}
                           {room.status === 'scheduled' && (
                             <span style={{ fontSize: 12, background: 'rgba(255,193,7,0.2)', color: '#ffc107', padding: '2px 8px', borderRadius: theme.borderRadius, fontWeight: 500 }}>
                               📅 Scheduled
                             </span>
                           )}
-                        </div>
-                        <div style={{ display: 'flex', gap: 16, fontSize: 13, color: getTextOpacity(theme, 0.6), flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <Users size={14} />
+                        </h3>
+                        <div style={{ display: 'flex', gap: 16, fontSize: 13, color: getTextOpacity(theme, 0.7), flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} aria-label={`${getParticipantCount(room)} of ${room.maxParticipants} participants`} role="img">
+                            <Users size={14} aria-hidden="true" />
                             {getParticipantCount(room)}/{room.maxParticipants}
                           </div>
                           {room.status === 'scheduled' && room.scheduledFor ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <Clock size={14} />
+                              <Clock size={14} aria-hidden="true" />
                               Available: {new Date(room.scheduledFor).toLocaleString()}
                             </div>
                           ) : room.timer ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <Clock size={14} />
+                              <Clock size={14} aria-hidden="true" />
                               {formatTime(Math.max(0, Math.floor((room.timer.endsAt - Date.now()) / 1000)))} remaining
                             </div>
                           ) : null}
@@ -343,8 +383,9 @@ function FocusRoomsPanel({
                               e.target.style.background = 'rgba(34,197,94,0.2)';
                             }}
                             title="Export room to calendar"
+                            aria-label={`Export ${room.name} to calendar`}
                           >
-                            <Calendar size={16} />
+                            <Calendar size={16} aria-hidden="true" />
                           </button>
                         ) : (
                           <button
@@ -370,8 +411,9 @@ function FocusRoomsPanel({
                               e.currentTarget.style.transform = 'scale(1)';
                             }}
                             title="Share room link"
+                            aria-label={`Share link to ${room.name}`}
                           >
-                            <Share2 size={16} />
+                            <Share2 size={16} aria-hidden="true" />
                           </button>
                         )}
                         {RealtimeServiceFactory.getServiceSafe()?.currentUserId === room.createdBy && (
@@ -404,12 +446,14 @@ function FocusRoomsPanel({
                               e.target.style.background = 'rgba(239,68,68,0.2)';
                             }}
                             title="Delete room (owner only)"
+                            aria-label={`Delete ${room.name}`}
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={16} aria-hidden="true" />
                           </button>
                         )}
                         <button
                           onClick={() => handleJoinRoom(room.id)}
+                          aria-label={`${isRoomFull(room) ? 'Full' : (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor) ? 'Not ready' : 'Join'}: ${room.name}`}
                           disabled={isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)}
                           style={{
                             background: (isRoomFull(room) || (room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor)) ? `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)` : theme.accent,
@@ -427,9 +471,9 @@ function FocusRoomsPanel({
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </>
@@ -439,8 +483,8 @@ function FocusRoomsPanel({
           <div style={{ background: activeBackground || theme.card, borderRadius: theme.borderRadius, padding: 15, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
               <div>
-                <h2 style={{ fontSize: 18, margin: 0 }}>{currentRoom.name}</h2>
-                <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.6) }}>
+                <h2 ref={roomHeadingRef} tabIndex={-1} style={{ fontSize: 18, margin: 0 }}>{currentRoom.name}</h2>
+                <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
                   Host: {currentRoom.creatorName || currentRoom.createdBy}
                 </div>
               </div>
@@ -459,8 +503,9 @@ function FocusRoomsPanel({
                     justifyContent: 'center'
                   }}
                   title="Leave Room"
+                  aria-label="Leave Room"
                 >
-                  <LogOut size={16} />
+                  <LogOut size={16} aria-hidden="true" />
                 </button>
                 {currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy && (
                   <button
@@ -475,7 +520,7 @@ function FocusRoomsPanel({
                       }
                     }}
                     style={{
-                      background: '#ef4444',
+                      background: '#dc2626',
                       border: 'none',
                       borderRadius: theme.borderRadius,
                       padding: '8px',
@@ -486,13 +531,15 @@ function FocusRoomsPanel({
                       justifyContent: 'center'
                     }}
                     title="Delete Room"
+                    aria-label="Delete Room"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 )}
                 {currentRoom && RealtimeServiceFactory.getServiceSafe()?.currentUserId === currentRoom.createdBy && (
                   <button
                     onClick={() => setShowRoomSettings(true)}
+                    aria-haspopup="dialog"
                     style={{
                       background: 'rgba(255,255,255,0.06)',
                       border: 'none',
@@ -505,8 +552,9 @@ function FocusRoomsPanel({
                       justifyContent: 'center'
                     }}
                     title="Room Settings"
+                    aria-label="Room Settings"
                   >
-                    <Settings size={16} />
+                    <Settings size={16} aria-hidden="true" />
                   </button>
                 )}
                 <button
@@ -532,8 +580,9 @@ function FocusRoomsPanel({
                     e.currentTarget.style.transform = 'scale(1)';
                   }}
                   title="Share Room Link"
+                  aria-label="Share Room Link"
                 >
-                  <Share2 size={16} />
+                  <Share2 size={16} aria-hidden="true" />
                 </button>
                 {currentRoom.scheduledFor && (
                   <button
@@ -557,12 +606,14 @@ function FocusRoomsPanel({
                       e.target.style.background = 'rgba(34,197,94,0.2)';
                     }}
                     title="Export to Calendar"
+                    aria-label="Export to Calendar"
+                    aria-haspopup="dialog"
                   >
-                    <Calendar size={16} />
+                    <Calendar size={16} aria-hidden="true" />
                   </button>
                 )}
                 {!currentRoom.timer && !isRoomOwner && (
-                  <span style={{ fontSize: 12, color: getTextOpacity(theme, 0.6) }}>
+                  <span style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
                     Waiting for the host to start
                   </span>
                 )}
@@ -595,7 +646,7 @@ function FocusRoomsPanel({
                       border: 'none',
                       borderRadius: theme.borderRadius,
                       padding: '8px 16px',
-                      color: theme.text,
+                      color: getContrastColor(theme.accent),
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -605,8 +656,9 @@ function FocusRoomsPanel({
                       fontWeight: 600
                     }}
                     title={`Start ${currentRoom.timerType === 'composite' ? 'Sequence' : 'Timer'}`}
+                    aria-label={`Start ${currentRoom.timerType === 'composite' ? 'Sequence' : 'Timer'}`}
                   >
-                    <Play size={16} />
+                    <Play size={16} aria-hidden="true" />
                   </button>
                 )}
 
@@ -614,13 +666,13 @@ function FocusRoomsPanel({
             </div>
 
             {/* Participants */}
-            <div style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <section aria-labelledby="room-participants-heading" style={{ marginBottom: 24 }}>
+              <h3 id="room-participants-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Participants ({getParticipantCount(currentRoom)}/{currentRoom.maxParticipants})
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              </h3>
+              <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 8, listStyle: 'none', margin: 0, padding: 0 }}>
                 {Object.entries(currentRoom.participants || {}).map(([userId, participant]) => (
-                  <div
+                  <li
                     key={userId}
                     style={{
                       background: `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
@@ -632,19 +684,19 @@ function FocusRoomsPanel({
                       gap: 8
                     }}
                   >
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent }} />
+                    <div aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent }} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <img 
                         src={participant.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(userId)}`}
-                        alt={participant.displayName}
+                        alt=""
                         style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }}
                       />
                       <div>{participant.displayName}</div>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
 
             {/* Room Timer */}
             {currentRoom.timer && (
@@ -686,7 +738,7 @@ function FocusRoomsPanel({
                           <div style={{ fontSize: 72, fontWeight: 300, color: theme.accent, marginBottom: 8 }}>
                             {formatTime(remainingTime)}
                           </div>
-                          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>
+                          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
                             {currentRoom.timerType === 'composite' ? `${itemType === 'steps' ? 'Step' : 'Exercise'} ${(currentRoom.currentStep || 0) + 1} of ${compositeItems.length}` : 'Time Remaining'}
                           </div>
                         </div>
@@ -719,16 +771,6 @@ function FocusRoomsPanel({
               </div>
             )}
 
-            {showRoomSettings && currentRoom && (
-              <RoomSettingsModal
-                theme={theme}
-                room={currentRoom}
-                onClose={() => setShowRoomSettings(false)}
-                onSave={handleSaveRoomSettings}
-                customMusicFiles={customMusicFiles}
-              />
-            )}
-
             <RoomExpirationModal
               isOpen={showRoomExpirationModal}
               roomId={currentRoom?.id}
@@ -747,11 +789,14 @@ function FocusRoomsPanel({
             )}
 
             {/* Chat */}
-            <div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <section aria-labelledby="room-chat-heading">
+              <h3 id="room-chat-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Chat
-              </div>
+              </h3>
               <div
+                role="log"
+                aria-label="Chat messages"
+                tabIndex={0}
                 style={{
                   background: 'rgba(255,255,255,0.03)',
                   borderRadius: theme.borderRadius,
@@ -765,7 +810,7 @@ function FocusRoomsPanel({
                 }}
               >
                 {messages.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.4)', fontSize: 13 }}>
+                  <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.7)', fontSize: 13 }}>
                     No messages yet. Say hi! 👋
                   </div>
                 ) : (
@@ -784,16 +829,17 @@ function FocusRoomsPanel({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <img 
                             src={participant?.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(msg.userId)}`}
-                            alt={participant?.displayName || 'Unknown'}
+                            alt=""
                             style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover' }}
                           />
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>
+                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 4 }}>
                             {participant?.displayName || 'Unknown'}
                           </div>
                         </div>
                         <div
                           style={{
                             background: isMe ? theme.accent : `rgba(${parseInt(theme.text.slice(1,3),16)},${parseInt(theme.text.slice(3,5),16)},${parseInt(theme.text.slice(5,7),16)},0.1)`,
+                            color: isMe ? getContrastColor(theme.accent) : theme.text,
                             borderRadius: theme.borderRadius,
                             padding: '8px 12px',
                             maxWidth: '70%',
@@ -813,6 +859,7 @@ function FocusRoomsPanel({
                   type="text"
                   maxLength={500}
                   placeholder="Type a message..."
+                  aria-label="Chat message"
                   onKeyPress={(e) => {
                     if (e.key === 'Enter' && e.target.value.trim()) {
                       sendMessage(e.target.value);
@@ -836,22 +883,24 @@ function FocusRoomsPanel({
                       chatInputRef.current.value = '';
                     }
                   }}
+                  aria-label="Send message"
+                  title="Send message"
                   style={{
                     background: theme.accent,
                     border: 'none',
                     borderRadius: theme.borderRadius,
                     padding: '12px 20px',
-                    color: theme.text,
+                    color: getContrastColor(theme.accent),
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6
                   }}
                 >
-                  <Send size={16} />
+                  <Send size={16} aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </section>
           </div>
         </>
       )}
@@ -872,6 +921,10 @@ function FocusRoomsPanel({
           onClick={() => setCalendarExportRoom(null)}
         >
           <div
+            ref={calendarDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-export-title"
             style={{
               background: theme.card,
               borderRadius: theme.borderRadius,
@@ -881,7 +934,7 @@ function FocusRoomsPanel({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ margin: 0, marginBottom: 24, fontSize: 20, fontWeight: 700 }}>
+            <h2 id="calendar-export-title" style={{ margin: 0, marginBottom: 24, fontSize: 20, fontWeight: 700 }}>
               📅 Export "{calendarExportRoom.name}" to Calendar
             </h2>
             <div style={{ marginBottom: 24, padding: 16, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius }}>
@@ -941,7 +994,7 @@ function FocusRoomsPanel({
                   border: '1px solid rgba(59,130,246,0.5)',
                   borderRadius: theme.borderRadius,
                   padding: 16,
-                  color: '#3b82f6',
+                  color: '#60a5fa',
                   cursor: 'pointer',
                   fontSize: 15,
                   fontWeight: 600,
@@ -963,7 +1016,7 @@ function FocusRoomsPanel({
                   border: '1px solid rgba(168,85,247,0.5)',
                   borderRadius: theme.borderRadius,
                   padding: 16,
-                  color: '#a855f7',
+                  color: '#c084fc',
                   cursor: 'pointer',
                   fontSize: 15,
                   fontWeight: 600,
@@ -985,7 +1038,7 @@ function FocusRoomsPanel({
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: theme.borderRadius,
                   padding: 16,
-                  color: getTextOpacity(theme, 0.6),
+                  color: getTextOpacity(theme, 0.75),
                   cursor: 'pointer',
                   fontSize: 15,
                   fontWeight: 600,

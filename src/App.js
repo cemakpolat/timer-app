@@ -133,6 +133,7 @@ export default function TimerApp() {
       <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 12px', position: 'relative', zIndex: 2, opacity: normalizedThemeVisibility, transition: 'opacity 0.3s ease-in-out' }}>
         <AppHeader settings={settings} persistence={persistence} media={media} breakReminders={breakReminders} navigation={navigation} />
 
+        <main id="main-content" tabIndex={-1}>
         <NavigationTabs theme={theme} cleanMode={cleanMode} timer={timer} navigation={navigation} />
 
         {/* Active Now Indicator - Only show in Focus Rooms tab and not in Clean Mode */}
@@ -158,6 +159,7 @@ export default function TimerApp() {
             activeBackground={activeBackground}
           />
         )}
+        </main>
       </div>
 
       <AppBottomLayers theme={theme} settings={settings} library={library} rooms={rooms} />

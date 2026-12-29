@@ -84,6 +84,40 @@ the Vite dev server instead of a build; the app reads `REACT_APP_USE_FIREBASE_EM
 (plus optional `REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST` / `REACT_APP_FIREBASE_AUTH_EMULATOR_HOST`)
 to connect to emulators.
 
+## Accessibility
+
+The main flow (start, pause, resume and reset a timer; create, share, join, start, finish and
+leave a focus room) works with the keyboard and a screen reader:
+
+- All controls are reachable with Tab/Shift+Tab and operable with Enter/Space. Focus is shown
+  with a high-contrast `:focus-visible` outline. Icon-only buttons have accessible names, and
+  form fields have labels.
+- Dialogs (create room, room settings, room expiration, edit timer, settings menu, celebration)
+  use `role="dialog"`. Focus moves into them when they open and stays inside. Escape closes them,
+  except the room expiration dialog, which needs a choice. Focus returns to the opener when they
+  close. This is handled by `src/hooks/useDialogFocus.js`.
+- A polite live region (`src/components/LiveRegion.js`) announces timer start, pause, resume,
+  stop and finish, the remaining time once per minute, and room participant changes. Toasts use
+  `role="status"`.
+- The page has one `h1`, a `main` landmark, labelled navigation, and `lang` on `<html>`.
+- With *reduce motion* turned on in the OS or browser, CSS animations, transitions and smooth
+  scrolling are off. The confetti is not rendered, and the weather canvas draws a still frame
+  (`src/hooks/usePrefersReducedMotion.js`).
+
+`npm run test:e2e` also runs the accessibility checks:
+
+- `e2e/a11y.spec.js` runs axe (WCAG 2 A/AA) on the home page, a running timer, the room list,
+  the create room dialog and a room.
+- `e2e/keyboard.spec.js` completes the timer and room flows with the keyboard only.
+- `e2e/reduced-motion.spec.js` checks that no animations run and no confetti appears.
+
+Known limitations:
+
+- The checks cover the default theme. Some user-selectable themes, accent colours and
+  background images can lower text contrast.
+- Screens outside the main flow (media libraries, statistics, slide sets) have not been fully
+  audited.
+
 ## Project structure
 
 ```

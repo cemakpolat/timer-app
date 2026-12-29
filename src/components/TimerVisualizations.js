@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { formatTime } from '../utils/formatters';
 import { getTextOpacity } from '../utils/colorContrast';
+import { prefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 
 // Compact Timer Visualization - Clean & Simple
 const CompactTimerVisualization = ({ time, totalTime, sequence, currentStep, mode, theme, isRunning, currentRound, isWork, rounds }) => {
@@ -416,7 +417,7 @@ const TimelineTimerVisualization = ({ time, totalTime, sequence, currentStep, mo
       
       listElement.scrollTo({
         top: Math.max(0, scrollTop),
-        behavior: 'smooth'
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
       });
     }
   }, [currentStep]);

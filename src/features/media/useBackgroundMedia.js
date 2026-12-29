@@ -5,6 +5,7 @@ import useBackgroundVideos from '../../hooks/useBackgroundVideos';
 import useBackgroundTransitionLayers from '../../hooks/useBackgroundTransitionLayers';
 import { DEFAULT_SLIDE_TRANSITION, normalizeSlideTransition } from '../../utils/slideTransitions';
 import { getBackgroundLayerTransitionStyle, getSlideTransitionProfile } from './slideTransitionProfiles';
+import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
 
 /**
  * Background images, videos and slide sets, plus the crossfading background
@@ -167,32 +168,7 @@ export default function useBackgroundMedia() {
   const slideshowTimerRef = useRef(null);
   const activeSlideSetRef = useRef(null);
   const advanceSlideRef = useRef(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const applyPreference = () => {
-      setPrefersReducedMotion(mediaQuery.matches);
-    };
-
-    applyPreference();
-
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', applyPreference);
-      return () => {
-        mediaQuery.removeEventListener('change', applyPreference);
-      };
-    }
-
-    mediaQuery.addListener(applyPreference);
-    return () => {
-      mediaQuery.removeListener(applyPreference);
-    };
-  }, []);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   // Slideshow effect: advance slides on interval whenever a slide set is active
   useEffect(() => {
