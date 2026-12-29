@@ -24,6 +24,7 @@ and are read through `import.meta.env`.
 |------|------|
 | `src/App.js` | Main component. Holds most state: timer modes, rooms, media, settings, layout. Splitting it up is roadmap 3.2/3.3. |
 | `src/components/Header.js` | Header menus and settings dialogs (themes, media, backup, support links). |
+| `src/components/header/` | One file per header menu or dialog, composed by `Header.js`: the settings dropdown (`SettingsMenu`) and each of its views, the support, opacity, border-radius and music-library dialogs, the music mini-player, the shared playback hook `useHeaderMusicPlayer`, and shared helpers in `headerShared.js`. |
 | `src/components/panels/` | Panels for timer, interval, sequence (`CompositePanel`), routines/workouts, rooms, achievements, media. Some are loaded with `React.lazy`. |
 | `src/components/FocusRooms/` | Create-room, room-settings and room-expiration dialogs. |
 | `src/hooks/` | State and side effects: `useCountdownClock` (main timer), `useFocusRoom` and `useRoomFlow` (rooms), `usePresence`, media hooks, `useThemeManager`, `useSettings`, `useNotifications`, `useBreakReminders`, completion and achievement tracking. |

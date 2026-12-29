@@ -113,7 +113,7 @@ Finished when timer, rooms and media can each be changed and tested separately.
   - Done when one timer module serves all modes.
 - [ ] **3.3 Extract rooms, then media, then settings.** `App.js` has 4,204 lines and 60 `useState` calls.
   - Done when `App.js` only does layout and wiring, in about 300 lines.
-- [ ] **3.4 Split `Header.js`.** It has 3,625 lines.
+- [x] **3.4 Split `Header.js`.** It has 3,625 lines.
   - Done when each menu or dialog has its own file.
 - [ ] **3.5 Remove duplicate definitions.** Default timers and similar data exist in more than one place.
   - Done when each has one source.
