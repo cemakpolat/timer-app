@@ -9,23 +9,6 @@ variable "region" {
   default = "us-central1"
 }
 
-variable "function_zip_path" {
-  description = "Local path to the function zip that will be uploaded (set by CI)"
-  type = string
-}
-
-variable "function_object_name" {
-  description = "GCS object name for the uploaded function zip"
-  type = string
-  default = "functions/cleanup.zip"
-}
-
-variable "artifact_bucket_name" {
-  description = "Name of the artifacts bucket (optional). If empty, Terraform will create one based on project id."
-  type = string
-  default = ""
-}
-
 variable "existing_service_account_email" {
   description = "If set, Terraform will use this existing service account instead of creating one (e.g. ci-deployer@project.iam.gserviceaccount.com)."
   type        = string

@@ -467,10 +467,8 @@ jobs:
         run: |
           npm install -g firebase-tools
           
-          echo "🚀 Installing Cloud Functions dependencies..."
-          cd functions
-          npm install
-          cd ..
+          echo "🚀 Installing Cloud Functions dependencies (node_modules is not tracked in git)..."
+          npm ci --prefix functions
           
           echo "🚀 Deploying Cloud Functions (2nd Generation with latest SDK)..."
           firebase deploy \
