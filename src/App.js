@@ -1269,39 +1269,9 @@ export default function TimerApp() {
       const interval = setInterval(() => {
         // Check if timer has expired
         const timeRemainingSec = Math.max(0, Math.floor((currentRoom.timer.endsAt - Date.now()) / 1000));
+        // Multi-step room timers carry the whole sequence in timer.endsAt, so every
+        // client derives the current step locally and nobody writes the next step.
         if (timeRemainingSec === 0 && !timerExpired) {
-          // Handle composite timer progression
-          if (currentRoom.timerType === 'composite' && currentRoom.compositeTimer) {
-            const items = currentRoom.compositeTimer.steps || currentRoom.compositeTimer.exercises || [];
-            const currentStep = currentRoom.currentStep || 0;
-            
-            if (currentStep < items.length - 1) {
-              // Advance to next step
-              const nextStep = currentStep + 1;
-              const nextItem = items[nextStep];
-              const nextDuration = nextItem.unit === 'sec' || nextItem.unit === 'seconds' 
-                ? nextItem.duration 
-                : nextItem.duration * 60;
-              
-              console.log(`Advancing composite timer from step ${currentStep} to ${nextStep}: ${nextItem.name} (${nextDuration}s)`);
-              
-              // Start next timer step
-              startRoomTimer(nextDuration, 'composite', {
-                ...currentRoom.compositeTimer,
-                currentStep: nextStep
-              }).catch(err => {
-                console.error('Failed to advance composite timer:', err);
-                setTimerExpired(true);
-                setShowRoomExpirationModal(true);
-              });
-              
-              return; // Don't show expiration modal yet
-            } else {
-              console.log(`Composite timer completed all ${items.length} steps`);
-            }
-          }
-          
-          // Timer is complete or not composite
           setTimerExpired(true);
           setShowRoomExpirationModal(true);
         }
@@ -1315,12 +1285,8 @@ export default function TimerApp() {
   }, [
     currentRoom?.timer,
     timerExpired,
-    startRoomTimer,
     setTimerExpired,
-    setShowRoomExpirationModal,
-    currentRoom?.compositeTimer,
-    currentRoom?.currentStep,
-    currentRoom?.timerType
+    setShowRoomExpirationModal
   ]);
 
   const [confettiActiveDuration, setConfettiActiveDuration] = useState(0); // in seconds, controls how long confetti animation plays
