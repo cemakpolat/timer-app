@@ -89,13 +89,13 @@ test('dead rooms are deleted even when they have members or a scheduled status',
   const presence = { a: { lastSeen: NOW } };
   const stub = planRoom('dead1', { completed: true }, { presence, now: NOW, config });
   assert.equal(stub.action, 'delete');
-  assert.deepEqual(stub.updates, { 'focusRooms/dead1': null });
+  assert.deepEqual(stub.updates, { 'focusRooms/dead1': null, 'roomMessages/dead1': null });
 
   const noCreatedAt = planRoom('dead2', room({ createdAt: undefined, status: 'scheduled', participants: { a: {} } }), {
     presence, userRooms: { a: 'dead2' }, now: NOW, config,
   });
   assert.equal(noCreatedAt.action, 'delete');
-  assert.deepEqual(noCreatedAt.updates, { 'focusRooms/dead2': null, 'userRooms/a': null });
+  assert.deepEqual(noCreatedAt.updates, { 'focusRooms/dead2': null, 'roomMessages/dead2': null, 'userRooms/a': null });
 });
 
 test('countRealRooms ignores completed and incomplete rooms', () => {
@@ -147,7 +147,34 @@ test('room whose remaining members are all inactive is deleted with their mappin
   const plan = planRoom('r1', r, { presence, userRooms: { owner: 'r1', b: 'r1' }, now: NOW, config });
   assert.equal(plan.action, 'delete');
   assert.equal(plan.reason, 'all-inactive');
-  assert.deepEqual(plan.updates, { 'focusRooms/r1': null, 'userRooms/owner': null, 'userRooms/b': null });
+  assert.deepEqual(plan.updates, {
+    'focusRooms/r1': null, 'roomMessages/r1': null, 'userRooms/owner': null, 'userRooms/b': null,
+  });
+});
+
+test('completed rooms are deleted even while members are active', () => {
+  const presence = { owner: { lastSeen: NOW } };
+  for (const r of [room({ completed: true }), room({ status: 'completed' })]) {
+    const plan = planRoom('r1', { ...r, participants: { owner: {} } }, { presence, userRooms: { owner: 'r1' }, now: NOW, config });
+    assert.equal(plan.action, 'delete');
+    assert.equal(plan.reason, 'completed');
+    assert.deepEqual(plan.updates, { 'focusRooms/r1': null, 'roomMessages/r1': null, 'userRooms/owner': null });
+  }
+});
+
+test('rooms whose timer ended are deleted after the grace period', () => {
+  const presence = { owner: { lastSeen: NOW }, b: { lastSeen: NOW } };
+  const opts = { presence, userRooms: { owner: 'r1', b: 'r1' }, now: NOW, config: { ...config, endedRoomRemovalDelaySec: 60 } };
+  const withTimer = (endsAt) => room({ participants: { owner: {}, b: {} }, timer: { startedAt: endsAt - 600000, endsAt, duration: 600 } });
+
+  assert.equal(planRoom('r1', withTimer(NOW + MIN), opts).action, 'none');
+  assert.equal(planRoom('r1', withTimer(NOW - 30 * 1000), opts).action, 'none');
+  const ended = planRoom('r1', withTimer(NOW - 2 * MIN), opts);
+  assert.equal(ended.action, 'delete');
+  assert.equal(ended.reason, 'timer-ended');
+  assert.deepEqual(ended.updates, {
+    'focusRooms/r1': null, 'roomMessages/r1': null, 'userRooms/owner': null, 'userRooms/b': null,
+  });
 });
 
 test('scheduled rooms are not touched', () => {
@@ -164,6 +191,17 @@ test('planCleanup releases userRooms entries that point at missing rooms', () =>
     config,
   });
   assert.deepEqual(orphanUpdates, { 'userRooms/b': null });
+});
+
+test('planCleanup deletes chats of rooms that no longer exist', () => {
+  const { orphanUpdates } = planCleanup({
+    rooms: { r1: room({ participants: { a: {} } }) },
+    presence: { a: { lastSeen: NOW } },
+    roomMessages: { r1: { m1: {} }, gone: { m1: {} } },
+    now: NOW,
+    config,
+  });
+  assert.deepEqual(orphanUpdates, { 'roomMessages/gone': null });
 });
 
 test('planActivation activates due scheduled rooms and skips dead ones', () => {
@@ -194,6 +232,11 @@ test('runRoomCleanup removes dead rooms and frees removed members so they can jo
     },
     presence: { owner: { lastSeen: NOW }, idle: { lastSeen: NOW - 30 * MIN }, x: { lastSeen: NOW } },
     userRooms: { owner: 'live', idle: 'live', x: 'legacy', ghost: 'vanished' },
+    roomMessages: {
+      live: { m1: { id: 'm1', userId: 'owner', text: 'hi', timestamp: NOW } },
+      legacy: { m1: { id: 'm1', userId: 'x', text: 'old', timestamp: NOW } },
+      vanished: { m1: { id: 'm1', userId: 'ghost', text: 'orphan', timestamp: NOW } },
+    },
   });
 
   const result = await runRoomCleanup(db, { now: NOW, config, log: silent });
@@ -201,6 +244,8 @@ test('runRoomCleanup removes dead rooms and frees removed members so they can jo
   assert.deepEqual(Object.keys(db.data.focusRooms), ['live']);
   assert.deepEqual(Object.keys(db.data.focusRooms.live.participants), ['owner']);
   assert.deepEqual(db.data.userRooms, { owner: 'live' });
+  assert.deepEqual(Object.keys(db.data.roomMessages), ['live']);
+  assert.equal(result.deletedChats, 1);
   assert.deepEqual(result.deleted.sort(), ['legacy', 'stub']);
   assert.deepEqual(result.updated, ['live']);
   assert.equal(result.failed.length, 0);

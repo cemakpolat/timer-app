@@ -87,6 +87,13 @@ every 1 hour        # Run once per hour
 
 ---
 
+### 5. **ENDED_ROOM_REMOVAL_DELAY_SEC**
+**Type**: Integer (seconds)  
+**Default**: `60`  
+**Description**: Delay after a room's timer has ended before `scheduledRoomCleanup` deletes the room (and its chat in `roomMessages/<roomId>`). Only the owner may write to a room, so members can no longer mark a finished room as completed; the owner's browser deletes it ~30 seconds after the end, and this setting covers owners who already closed the tab. Rooms flagged `completed` are deleted on the next run.
+
+---
+
 ## How to Set Environment Variables
 
 ### Option 1: Via `firebase.json` (Recommended for local development)
