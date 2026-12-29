@@ -21,6 +21,7 @@
     "test:e2e": "firebase emulators:exec --only database,auth --project demo-timerapp --config firebase.e2e.json 'npx playwright test'"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.66.1",
