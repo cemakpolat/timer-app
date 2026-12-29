@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, onClose }) => {
   const normalizedThemeOpacity = Number.isFinite(Number(themeOpacity))
@@ -99,7 +100,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
                 border: `1px solid ${getTextOpacity(theme, 0.1)}`,
                 borderRadius: theme.borderRadius,
                 padding: '10px 12px',
-                color: Math.abs(normalizedThemeOpacity - preset.value) < 0.01 ? getTextOpacity(theme, 1) : theme.text,
+                color: Math.abs(normalizedThemeOpacity - preset.value) < 0.01 ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 500,
@@ -130,7 +131,7 @@ const OpacityModal = ({ theme, getTextOpacity, themeOpacity, setThemeOpacity, on
             border: 'none',
             borderRadius: theme.borderRadius,
             padding: '12px 16px',
-            color: getTextOpacity(theme, 1),
+            color: getContrastColor(theme.accent),
             cursor: 'pointer',
             fontSize: 13,
             fontWeight: 600,

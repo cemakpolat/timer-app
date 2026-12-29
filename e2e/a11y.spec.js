@@ -90,10 +90,10 @@ test.describe('axe accessibility checks: secondary screens', () => {
     try {
       await page.goto('/');
       for (const [button, dialogName] of [
-        ['App Features', /Features/],
-        ['Send Feedback', /Feedback/],
+        ['App Features', /Welcome/],
+        ['Send Feedback', /Share Your Ideas/],
         ['World Clocks', /World Clocks/],
-        ['Support developers', /Support/],
+        ['Support developers', /Support This App/],
       ]) {
         await page.getByRole('button', { name: button, exact: true }).click();
         const dialog = page.getByRole('dialog', { name: dialogName });
@@ -128,9 +128,15 @@ test.describe('axe accessibility checks: secondary screens', () => {
       await expectNoViolations(page, { include: '[role="dialog"]' });
       for (const view of ['Themes', 'Sound Settings', 'Scenes', 'Timer Visualization', 'Data & Backup', 'Break Reminders']) {
         const menu = await openSettingsView(page, view);
-        await expect(menu.getByRole('button', { name: 'Back' })).toBeVisible();
+        await expect(menu.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
         await expectNoViolations(page, { include: '[role="dialog"]' });
       }
+
+      // Break reminders with the per-reminder switches and interval sliders showing
+      const reminders = await openSettingsView(page, 'Break Reminders');
+      await reminders.getByRole('switch', { name: 'Break Reminders' }).click();
+      await expect(reminders.getByRole('slider').first()).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
     } finally {
       await context.close();
     }
@@ -159,9 +165,8 @@ test.describe('axe accessibility checks: secondary screens', () => {
     const { context, page } = await openApp(browser);
     try {
       const menu = await openSettingsView(page, 'Scenes');
-      await menu.getByRole('button', { name: /^Rain/ }).first().click();
-      await openSettingsView(page, 'Scenes');
-      await page.getByRole('button', { name: 'Edit Current Effect' }).click();
+      await menu.getByRole('button', { name: /Rain Cinematic Fine/ }).first().click();
+      await menu.getByRole('button', { name: 'Edit Current Effect' }).click();
       const dialog = page.getByRole('dialog', { name: /Customize/ });
       await expect(dialog).toBeVisible();
       await expectNoViolations(page, { include: '[role="dialog"]' });
@@ -177,6 +182,8 @@ test.describe('axe accessibility checks: secondary screens', () => {
       await menu.getByRole('button', { name: 'Open music uploads' }).click();
       const dialog = page.getByRole('dialog', { name: /Music Library/ });
       await expect(dialog).toBeVisible();
+      await expectNoViolations(page, { include: '[role="dialog"]' });
+      await dialog.getByRole('tab', { name: /Connections/ }).click();
       await expectNoViolations(page, { include: '[role="dialog"]' });
     } finally {
       await context.close();

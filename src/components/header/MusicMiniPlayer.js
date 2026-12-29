@@ -146,7 +146,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
 
       <div
         role="group"
-        aria-label="Music volume"
+        aria-label="Music volume controls"
         onMouseEnter={() => setIsFooterVolumeVisible(true)}
         onMouseLeave={() => setIsFooterVolumeVisible(false)}
         onFocus={() => setIsFooterVolumeVisible(true)}

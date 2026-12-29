@@ -4,6 +4,7 @@ import RemoteSourcesPanel from './RemoteSourcesPanel';
 import RemoteSourceConfigurator from './RemoteSourceConfigurator';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { handleTabListKeyDown, tabPanelProps, tabProps } from './tabs';
+import { getContrastColor } from '../../utils/colorContrast';
 
 function formatBytes(bytes) {
   if (!bytes) {
@@ -126,7 +127,7 @@ export default function MediaUploadsModal({
     background: activeTab === tab ? theme.accent : 'transparent',
     border: 'none',
     borderRadius: theme.borderRadius,
-    color: activeTab === tab ? '#fff' : theme.text,
+    color: activeTab === tab ? getContrastColor(theme.accent) : theme.text,
     padding: '8px 12px',
     fontSize: 12,
     fontWeight: 700,
@@ -210,7 +211,7 @@ export default function MediaUploadsModal({
             <h2 id={`${idPrefix}-title`} style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
               {assetCopy.title}
             </h2>
-            <div id={`${idPrefix}-description`} style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
+            <div id={`${idPrefix}-description`} style={{ fontSize: 12, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
               Upload files into browser storage or manage local-folder and remote-source connections from one place.
             </div>
           </div>
@@ -261,7 +262,7 @@ export default function MediaUploadsModal({
                   <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                     Browser-stored {assetCopy.plural}
                   </h3>
-                  <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+                  <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
                     These files live in browser storage and stay available even when the original file is gone.
                   </div>
                 </div>
@@ -273,7 +274,7 @@ export default function MediaUploadsModal({
                     background: isUploading ? 'rgba(255,255,255,0.08)' : theme.accent,
                     border: 'none',
                     borderRadius: theme.borderRadius,
-                    color: isUploading ? getTextOpacity(theme, 0.45) : '#fff',
+                    color: isUploading ? getTextOpacity(theme, 0.45) : getContrastColor(theme.accent),
                     padding: '8px 12px',
                     fontSize: 11,
                     fontWeight: 700,
@@ -312,7 +313,7 @@ export default function MediaUploadsModal({
                 </div>
               )}
 
-              <div role="list" aria-label={`Browser-stored ${assetCopy.plural}`} style={{ display: 'grid', gap: 8, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
+              <div role={uploadedItems.length > 0 ? "list" : undefined} aria-label={uploadedItems.length > 0 ? `Browser-stored ${assetCopy.plural}` : undefined} style={{ display: 'grid', gap: 8, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
                 {uploadedItems.map((item) => (
                   <div
                     role="listitem"
@@ -344,7 +345,7 @@ export default function MediaUploadsModal({
                       <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.name}
                       </div>
-                      <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
+                      <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.4 }}>
                         {formatBytes(item.size) || 'Stored asset'}
                       </div>
                     </div>
@@ -357,7 +358,7 @@ export default function MediaUploadsModal({
                     borderRadius: theme.borderRadius,
                     padding: '18px 12px',
                     fontSize: 12,
-                    color: getTextOpacity(theme, 0.48),
+                    color: getTextOpacity(theme, 0.62),
                     background: 'rgba(255,255,255,0.03)',
                     textAlign: 'center',
                   }}>
@@ -427,15 +428,15 @@ export default function MediaUploadsModal({
               </h3>
               <div style={{ display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.55) }}>Uploaded into browser storage</span>
+                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>Uploaded into browser storage</span>
                   <StorageBadge item={{ isStored: true }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.55) }}>Connected local folder</span>
+                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>Connected local folder</span>
                   <StorageBadge item={{ isLocal: true }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.55) }}>Remote manifest source</span>
+                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>Remote manifest source</span>
                   <StorageBadge item={{ isRemote: true }} />
                 </div>
               </div>
@@ -452,7 +453,7 @@ export default function MediaUploadsModal({
           gap: 10,
           flexWrap: 'wrap',
         }}>
-          <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+          <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
             Browser uploads use IndexedDB. Local folders and remote manifests stay outside browser storage and load on demand.
           </div>
           <button
@@ -462,7 +463,7 @@ export default function MediaUploadsModal({
               background: theme.accent,
               border: 'none',
               borderRadius: theme.borderRadius,
-              color: '#fff',
+              color: getContrastColor(theme.accent),
               padding: '9px 12px',
               fontSize: 12,
               fontWeight: 700,

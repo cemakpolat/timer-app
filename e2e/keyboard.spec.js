@@ -177,3 +177,82 @@ test('focus room create, join and start with the keyboard only', async ({ browse
     await bob.context.close();
   }
 });
+
+test('music library with the keyboard only', async ({ browser }) => {
+  const { context, page } = await openApp(browser);
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    await tabTo(page, page.getByRole('button', { name: 'Settings', exact: true }));
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('dialog', { name: 'Settings' });
+    await tabTo(page, menu.getByRole('button', { name: 'Sound Settings', exact: true }));
+    await page.keyboard.press('Enter');
+    const opener = menu.getByRole('button', { name: 'Open music uploads' });
+    await tabTo(page, opener);
+    await page.keyboard.press('Enter');
+
+    // Focus moves into the dialog and the section tabs follow the arrow keys
+    const dialog = page.getByRole('dialog', { name: 'Music Library' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    const library = dialog.getByRole('tab', { name: /Library/ });
+    const connections = dialog.getByRole('tab', { name: /Connections/ });
+    await tabTo(page, library);
+    await expect(library).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expectFocusVisible(connections);
+    await expect(connections).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByRole('tabpanel', { name: /Connections/ })).toBeVisible();
+    await page.keyboard.press('Home');
+    await expectFocusVisible(library);
+    await expect(dialog.getByRole('tabpanel', { name: /Library/ })).toBeVisible();
+
+    // The upload control and search field are reachable
+    await tabTo(page, dialog.getByRole('button', { name: /Upload/ }).first());
+    await tabTo(page, dialog.getByRole('searchbox'));
+
+    // Escape closes only the music library and focus returns to its opener
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeVisible();
+    await expect(opener).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});
+
+test('achievements and statistics with the keyboard only', async ({ browser }) => {
+  const { context, page } = await openApp(browser);
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const opener = page.getByRole('button', { name: 'Achievements', exact: true });
+    await tabTo(page, opener);
+    await page.keyboard.press('Enter');
+
+    // Focus lands on the panel heading; its controls follow in tab order
+    const heading = page.getByRole('heading', { name: 'Achievements', level: 2 });
+    await expect(heading).toBeFocused();
+    const panel = page.getByRole('region', { name: 'Achievements' });
+    await expect(panel.getByRole('list', { name: /Achievements/ })).toBeVisible();
+    await tabTo(page, panel.getByRole('button', { name: 'Close achievements' }));
+
+    // Escape closes the panel and focus returns to the header button
+    await page.keyboard.press('Escape');
+    await expect(heading).toBeHidden();
+    await expect(opener).toBeFocused();
+
+    // Reopen and close with the close button
+    await page.keyboard.press('Enter');
+    await expect(heading).toBeFocused();
+    await tabTo(page, panel.getByRole('button', { name: 'Close achievements' }));
+    await page.keyboard.press('Enter');
+    await expect(heading).toBeHidden();
+    await expect(opener).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

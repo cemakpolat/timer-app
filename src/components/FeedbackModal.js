@@ -150,7 +150,7 @@ const FeedbackModal = ({ theme, onClose }) => {
             marginBottom: 20,
             border: `1px solid ${theme.accent}20`
           }}>
-            <h3 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: theme.accent }}>
+            <h3 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 600, color: theme.text }}>
               About
             </h3>
             <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: getTextOpacity(theme, 0.8) }}>

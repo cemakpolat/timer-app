@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Film, Globe, Image as ImageIcon, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { previewRemoteMediaSource } from '../../services/remoteMediaLibraryService';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const INITIAL_FORM = {
   provider: 'generic-manifest',
@@ -148,7 +149,7 @@ export default function RemoteSourceConfigurator({
     display: 'block',
     fontSize: 11,
     fontWeight: 700,
-    color: getTextOpacity(theme, 0.58),
+    color: getTextOpacity(theme, 0.62),
     marginBottom: 6,
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
@@ -181,7 +182,7 @@ export default function RemoteSourceConfigurator({
           <h3 id={`${idPrefix}-title`} style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
             {titleLabel}
           </h3>
-          <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
+          <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
             Choose a source provider, fill in only the fields it needs, preview approved assets, and connect the source once it passes policy.
           </div>
         </div>
@@ -234,7 +235,7 @@ export default function RemoteSourceConfigurator({
               <option value="generic-manifest">HTTPS manifest</option>
               <option value="github">GitHub repository</option>
             </select>
-            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.48), marginTop: 6, lineHeight: 1.4 }}>
+            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), marginTop: 6, lineHeight: 1.4 }}>
               Switch providers to reveal the exact fields required for that source type.
             </div>
           </div>
@@ -329,7 +330,7 @@ export default function RemoteSourceConfigurator({
             border: `1px solid ${getTextOpacity(theme, 0.08)}`,
             borderRadius: theme.borderRadius,
             padding: 12,
-            color: getTextOpacity(theme, 0.55),
+            color: getTextOpacity(theme, 0.62),
             fontSize: 11,
             lineHeight: 1.45,
           }}>
@@ -346,7 +347,7 @@ export default function RemoteSourceConfigurator({
               <div style={{ fontSize: 14, fontWeight: 700, color: theme.text, marginBottom: 3 }}>
                 Preview approved assets
               </div>
-              <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
+              <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>
                 Review what users will actually see before connecting this source.
               </div>
             </div>
@@ -357,7 +358,7 @@ export default function RemoteSourceConfigurator({
                 background: !canPreview || isPreviewing ? 'rgba(255,255,255,0.08)' : theme.accent,
                 border: 'none',
                 borderRadius: theme.borderRadius,
-                color: !canPreview || isPreviewing ? getTextOpacity(theme, 0.45) : '#fff',
+                color: !canPreview || isPreviewing ? getTextOpacity(theme, 0.45) : getContrastColor(theme.accent),
                 padding: '9px 12px',
                 fontSize: 12,
                 fontWeight: 700,
@@ -485,7 +486,7 @@ export default function RemoteSourceConfigurator({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: getTextOpacity(theme, 0.45),
+                      color: getTextOpacity(theme, 0.62),
                       flexDirection: 'column',
                       gap: 8,
                     }}>
@@ -505,7 +506,7 @@ export default function RemoteSourceConfigurator({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: getTextOpacity(theme, 0.45),
+                      color: getTextOpacity(theme, 0.62),
                       flexDirection: 'column',
                       gap: 8,
                     }}>
@@ -518,7 +519,7 @@ export default function RemoteSourceConfigurator({
                     top: 8,
                     left: 8,
                     background: `${theme.accent}e6`,
-                    color: '#fff',
+                    color: getContrastColor(theme.accent),
                     borderRadius: 999,
                     padding: '3px 6px',
                     fontSize: 10,
@@ -532,7 +533,7 @@ export default function RemoteSourceConfigurator({
                   <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {asset.name}
                   </div>
-                  <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.4 }}>
                     {formatBytes(asset.size)}
                     {(asset.assetType === 'video' || asset.assetType === 'audio') && asset.duration ? ` · ${asset.duration}s` : ''}
                   </div>
@@ -547,7 +548,7 @@ export default function RemoteSourceConfigurator({
               border: `1px solid ${getTextOpacity(theme, 0.08)}`,
               borderRadius: theme.borderRadius,
               padding: 18,
-              color: getTextOpacity(theme, 0.5),
+              color: getTextOpacity(theme, 0.62),
               textAlign: 'center',
               fontSize: 12,
             }}>
@@ -561,7 +562,7 @@ export default function RemoteSourceConfigurator({
               border: `1px dashed ${getTextOpacity(theme, 0.14)}`,
               borderRadius: theme.borderRadius,
               padding: 18,
-              color: getTextOpacity(theme, 0.48),
+              color: getTextOpacity(theme, 0.62),
               textAlign: 'center',
               fontSize: 12,
             }}>
@@ -580,7 +581,7 @@ export default function RemoteSourceConfigurator({
         gap: 10,
         flexWrap: 'wrap',
       }}>
-        <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+        <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
           Mobile-safe flow: connect only after preview. The saved source will expose approved assets only.
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -610,7 +611,7 @@ export default function RemoteSourceConfigurator({
               background: preview.status !== 'ready' || preview.approvedAssets.length === 0 ? 'rgba(255,255,255,0.08)' : theme.accent,
               border: 'none',
               borderRadius: theme.borderRadius,
-              color: preview.status !== 'ready' || preview.approvedAssets.length === 0 ? getTextOpacity(theme, 0.45) : '#fff',
+              color: preview.status !== 'ready' || preview.approvedAssets.length === 0 ? getTextOpacity(theme, 0.45) : getContrastColor(theme.accent),
               padding: '9px 12px',
               fontSize: 12,
               fontWeight: 700,

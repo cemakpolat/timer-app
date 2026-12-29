@@ -6,6 +6,7 @@ import {
   SLIDE_TRANSITION_OPTIONS,
   normalizeSlideTransition,
 } from '../../utils/slideTransitions';
+import { getContrastColor } from '../../utils/colorContrast';
 
 /**
  * SlideSetPanel - Manage named collections of background media for slideshow playback.
@@ -160,11 +161,11 @@ export default function SlideSetPanel({
   };
 
   const btnStyle = (accent = false, danger = false) => ({
-    background: danger ? '#ef4444' : accent ? theme.accent : 'rgba(255,255,255,0.08)',
+    background: danger ? '#dc2626' : accent ? theme.accent : 'rgba(255,255,255,0.08)',
     border: 'none',
     borderRadius: theme.borderRadius,
     padding: '5px 10px',
-    color: '#fff',
+    color: danger ? '#fff' : accent ? getContrastColor(theme.accent) : theme.text,
     cursor: 'pointer',
     fontSize: 12,
     fontWeight: 600,
@@ -265,7 +266,7 @@ export default function SlideSetPanel({
             aria-label="New slide set name"
             value={newSetName}
             onChange={e => setNewSetName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') setCreatingSet(false); }}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { e.stopPropagation(); setCreatingSet(false); } }}
             placeholder="Slide set name…"
             style={{
               flex: 1,
@@ -285,7 +286,7 @@ export default function SlideSetPanel({
 
       {/* Empty state */}
       {slideSets.length === 0 && !creatingSet && (
-        <div style={{ textAlign: 'center', padding: '28px 0', color: getTextOpacity(theme, 0.4), fontSize: 13 }}>
+        <div style={{ textAlign: 'center', padding: '28px 0', color: getTextOpacity(theme, 0.62), fontSize: 13 }}>
           No slide sets yet.<br />
           <span style={{ fontSize: 12 }}>Create one and add background images or videos.</span>
         </div>
@@ -322,7 +323,7 @@ export default function SlideSetPanel({
                   onBlur={() => { renameSlideSet(set.id, renameValue); setRenamingId(null); }}
                   onKeyDown={e => {
                     if (e.key === 'Enter') { renameSlideSet(set.id, renameValue); setRenamingId(null); }
-                    if (e.key === 'Escape') setRenamingId(null);
+                    if (e.key === 'Escape') { e.stopPropagation(); setRenamingId(null); }
                   }}
                   style={{
                     flex: 1, background: 'rgba(255,255,255,0.08)',
@@ -340,7 +341,7 @@ export default function SlideSetPanel({
                     title="Double-click to rename"
                   >
                     {set.name}
-                    <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.5, marginLeft: 6 }}>
+                    <span style={{ fontSize: 11, fontWeight: 400, color: getTextOpacity(theme, 0.62), marginLeft: 6 }}>
                       {isActive ? ' (playing) ' : ' '}{set.mediaItems.length} item{set.mediaItems.length !== 1 ? 's' : ''}
                     </span>
                   </h4>
@@ -421,6 +422,8 @@ export default function SlideSetPanel({
                           e.currentTarget.blur();
                         }
                         if (e.key === 'Escape') {
+                          // Cancel the edit without closing the surrounding settings dialog
+                          e.stopPropagation();
                           setIntervalDrafts((prev) => {
                             const next = { ...prev };
                             delete next[set.id];
@@ -435,9 +438,9 @@ export default function SlideSetPanel({
                         padding: '3px 6px', color: theme.text, fontSize: 12, outline: 'none', textAlign: 'center',
                       }}
                     />
-                    <span style={{ opacity: 0.5, fontSize: 11 }}>sec</span>
+                    <span style={{ color: getTextOpacity(theme, 0.62), fontSize: 11 }}>sec</span>
                   </label>
-                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.45) }}>
+                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>
                     Videos play fully, then advance to the next item.
                   </span>
 
@@ -458,7 +461,7 @@ export default function SlideSetPanel({
                       ))}
                     </select>
                   </label>
-                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.45) }}>
+                  <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>
                     {getTransitionDescription(set.transition)}
                   </span>
                 </div>
@@ -466,7 +469,7 @@ export default function SlideSetPanel({
                 {/* Media in this set */}
                 {set.mediaItems.length > 0 && (
                   <div style={{ marginBottom: 10 }}>
-                    <h5 style={{ margin: 0, fontSize: 11, opacity: 0.5, marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <h5 style={{ margin: 0, fontSize: 11, color: getTextOpacity(theme, 0.62), marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       In this set
                     </h5>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -498,11 +501,11 @@ export default function SlideSetPanel({
                 )}
 
                 {/* Available images to add */}
-                <h5 style={{ margin: 0, fontSize: 11, opacity: 0.5, marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <h5 style={{ margin: 0, fontSize: 11, color: getTextOpacity(theme, 0.62), marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Add images
                 </h5>
                 {allImages.length === 0 ? (
-                  <div style={{ fontSize: 12, opacity: 0.4 }}>Upload background images first to add them here.</div>
+                  <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.62) }}>Upload background images first to add them here.</div>
                 ) : (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', maxHeight: 140, overflowY: 'auto' }}>
                     {allImages.filter(img => !set.mediaItems.some(item => item.type === 'image' && item.assetId === img.id)).map(img => (
@@ -532,11 +535,11 @@ export default function SlideSetPanel({
                   </div>
                 )}
 
-                <h5 style={{ fontSize: 11, opacity: 0.5, margin: '10px 0 6px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <h5 style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), margin: '10px 0 6px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Add videos
                 </h5>
                 {allVideos.length === 0 ? (
-                  <div style={{ fontSize: 12, opacity: 0.4 }}>Upload background videos first to add them here.</div>
+                  <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.62) }}>Upload background videos first to add them here.</div>
                 ) : (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', maxHeight: 140, overflowY: 'auto' }}>
                     {allVideos.filter(video => !set.mediaItems.some(item => item.type === 'video' && item.assetId === video.id)).map(video => (

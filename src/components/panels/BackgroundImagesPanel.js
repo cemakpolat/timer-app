@@ -6,6 +6,7 @@ import MediaUploadsModal from '../shared/MediaUploadsModal';
 import { saveLocalMediaSourceHandle, supportsLocalMediaLibrary } from '../../services/localMediaLibraryService';
 import { createLocalFolderSource } from '../../services/remoteMediaSourcesService';
 import { handleTabListKeyDown, tabPanelProps, tabProps } from '../shared/tabs';
+import { getContrastColor } from '../../utils/colorContrast';
 
 function getOriginCopy(item = {}) {
   if (item.isBuiltIn || item.id === 'None') {
@@ -460,7 +461,7 @@ export default function BackgroundImagesPanel({
     border: 'none',
     borderRadius: theme.borderRadius,
     padding: '7px 0',
-    color: activeTab === tab ? '#fff' : getTextOpacity(theme, 0.6),
+    color: activeTab === tab ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.6),
     cursor: 'pointer',
     fontSize: 12,
     fontWeight: 600,
@@ -652,7 +653,7 @@ export default function BackgroundImagesPanel({
               border: 'none',
               borderRadius: theme.borderRadius,
               padding: '6px 10px',
-              color: '#fff',
+              color: getContrastColor(theme.accent),
               cursor: 'pointer',
               fontSize: 12,
               fontWeight: 600,
@@ -677,7 +678,7 @@ export default function BackgroundImagesPanel({
             aria-label={isDeleteDisabled ? 'Delete image (select a custom image first)' : `Delete ${featuredImage?.name || 'selected image'}`}
             disabled={isDeleteDisabled}
             style={{
-              background: isDeleteDisabled ? 'rgba(255,255,255,0.1)' : '#ef4444',
+              background: isDeleteDisabled ? 'rgba(255,255,255,0.1)' : '#dc2626',
               border: 'none',
               borderRadius: theme.borderRadius,
               padding: '6px 10px',
@@ -737,7 +738,7 @@ export default function BackgroundImagesPanel({
           border: `1px dashed ${getTextOpacity(theme, 0.2)}`,
           background: 'rgba(0,0,0,0.12)',
           padding: '22px 16px',
-          color: getTextOpacity(theme, 0.55),
+          color: getTextOpacity(theme, 0.62),
           textAlign: 'center',
           fontSize: 12,
           lineHeight: 1.5,
@@ -802,7 +803,7 @@ export default function BackgroundImagesPanel({
                   <ImageIcon size={16} color={getTextOpacity(theme, 0.4)} />
                   <div style={{
                     fontSize: 9,
-                    color: getTextOpacity(theme, 0.4),
+                    color: getTextOpacity(theme, 0.62),
                     fontWeight: 500,
                     textAlign: 'center'
                   }}>
@@ -881,7 +882,7 @@ export default function BackgroundImagesPanel({
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 10,
-                  color: getTextOpacity(theme, 0.4)
+                  color: getTextOpacity(theme, 0.62)
                 }}>
                   Loading...
                 </div>
@@ -894,7 +895,7 @@ export default function BackgroundImagesPanel({
       {/* Help text */}
       <div style={{
         fontSize: 11,
-        color: getTextOpacity(theme, 0.4),
+        color: getTextOpacity(theme, 0.62),
         marginTop: 12,
         lineHeight: 1.4
       }}>

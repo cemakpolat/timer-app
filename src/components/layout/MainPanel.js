@@ -192,6 +192,7 @@ export default function MainPanel({ theme, timer, library, rooms, persistence, p
           exportData={persistence.exportData}
           importData={persistence.importData}
           formatDate={formatDate}
+          onClose={() => setActiveFeatureTab(null)}
         />
       )}
 

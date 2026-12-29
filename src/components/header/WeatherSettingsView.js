@@ -151,7 +151,7 @@ const WeatherSettingsView = ({
             }
           }}
         >
-          <span style={{ fontSize: 20 }}>{effect.icon}</span>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>{effect.icon}</span>
           <span style={{ textAlign: 'center', lineHeight: 1.2, fontWeight: 600 }}>{effect.name}</span>
           <span style={{
             fontSize: 9,
@@ -160,14 +160,15 @@ const WeatherSettingsView = ({
             textTransform: 'uppercase',
             padding: '4px 6px',
             borderRadius: 999,
-            background: weatherEffect === effect.id ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)',
-            color: weatherEffect === effect.id ? 'rgba(255,255,255,0.94)' : getTextOpacity(theme, 0.65)
+            background: weatherEffect === effect.id ? 'transparent' : 'rgba(255,255,255,0.06)',
+            border: weatherEffect === effect.id ? `1px solid ${getContrastColor(theme.accent)}` : '1px solid transparent',
+            color: weatherEffect === effect.id ? getContrastColor(theme.accent) : getTextOpacity(theme, 0.65)
           }}>{artDirectionLabel}</span>
           <span style={{
             textAlign: 'center',
             lineHeight: 1.25,
             fontSize: 10,
-            opacity: weatherEffect === effect.id ? 0.82 : 0.6,
+            opacity: weatherEffect === effect.id ? 1 : 0.75,
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
@@ -249,9 +250,10 @@ const WeatherSettingsView = ({
           }}
           onMouseEnter={(e) => { if (weatherEffect !== 'none') e.target.style.background = 'rgba(255,255,255,0.1)' }}
           onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
+          aria-label={weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect'}
           title={weatherEffect === 'none' ? 'Select an effect to edit' : 'Edit Current Effect'}
         >
-          <Edit size={18} />
+          <Edit size={18} aria-hidden="true" />
         </button>
 
         <div style={{ flex: 1 }} />

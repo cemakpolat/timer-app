@@ -125,7 +125,7 @@ export default function InfoModal({ theme, onClose }) {
 				</button>
 
 				{/* Scrollable Content */}
-				<div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 12 }}>
+				<div role="region" aria-labelledby="info-modal-title" tabIndex={0} style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginBottom: 12 }}>
 				{/* Header */}
 				<h2
 					id="info-modal-title"

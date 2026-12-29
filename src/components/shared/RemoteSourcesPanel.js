@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Link2, Plus, RefreshCw, Trash2, AlertCircle } from 'lucide-react';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const getStatusColor = (status, theme) => {
   if (status === 'ready') {
@@ -43,7 +44,7 @@ export default function RemoteSourcesPanel({
           <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, marginBottom: 4, color: theme.text, fontSize: 12, fontWeight: 700 }}>
             <Link2 size={14} aria-hidden="true" /> {title}
           </h3>
-          <div style={{ color: getTextOpacity(theme, 0.5), fontSize: 11, lineHeight: 1.4 }}>
+          <div style={{ color: getTextOpacity(theme, 0.62), fontSize: 11, lineHeight: 1.4 }}>
             {description}
           </div>
         </div>
@@ -78,7 +79,7 @@ export default function RemoteSourcesPanel({
                 background: theme.accent,
                 border: 'none',
                 borderRadius: theme.borderRadius,
-                color: '#fff',
+                color: getContrastColor(theme.accent),
                 padding: '6px 8px',
                 fontSize: 11,
                 fontWeight: 600,
@@ -122,7 +123,7 @@ export default function RemoteSourcesPanel({
           borderRadius: theme.borderRadius,
           padding: '10px 12px',
           fontSize: 11,
-          color: getTextOpacity(theme, 0.45),
+          color: getTextOpacity(theme, 0.62),
           background: 'rgba(255,255,255,0.03)',
         }}>
           {emptyStateText}
@@ -170,7 +171,7 @@ export default function RemoteSourcesPanel({
                   {source.provider}
                 </span>
               </div>
-              <div style={{ color: getTextOpacity(theme, 0.46), fontSize: 11, lineHeight: 1.35 }}>
+              <div style={{ color: getTextOpacity(theme, 0.62), fontSize: 11, lineHeight: 1.35 }}>
                 {statusLabel}
               </div>
             </div>

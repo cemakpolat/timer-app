@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Database, Film, Play, Trash2, Upload, Volume2, VolumeX } from 'lucide-react';
+import { getContrastColor } from '../../utils/colorContrast';
 
 function formatBytes(bytes) {
   if (bytes === 0) return '0 B';
@@ -83,7 +84,7 @@ export default function BackgroundVideosPanel({
             border: 'none',
             borderRadius: theme.borderRadius,
             padding: '6px 10px',
-            color: '#fff',
+            color: getContrastColor(theme.accent),
             cursor: 'pointer',
             fontSize: 12,
             fontWeight: 600,
@@ -122,7 +123,7 @@ export default function BackgroundVideosPanel({
       </div>
 
       {/* Size hint */}
-      <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.45), margin: '0 0 10px', lineHeight: 1.4 }}>
+      <p style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), margin: '0 0 10px', lineHeight: 1.4 }}>
         MP4 · WebM · OGG &nbsp;|&nbsp; Max 50 MB per video.
         Upload opens browser storage, local folder, and remote source options.
       </p>
@@ -142,7 +143,7 @@ export default function BackgroundVideosPanel({
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
         }}>
-          <span style={{ fontSize: 9, color: getTextOpacity(theme, 0.4) }}>None</span>
+          <span style={{ fontSize: 9, color: getTextOpacity(theme, 0.62) }}>None</span>
         </div>
         <span style={{ flex: 1, fontSize: 11, color: theme.text }}>None</span>
         {selectedVideoId === 'None' && (
@@ -176,7 +177,7 @@ export default function BackgroundVideosPanel({
               <div style={{ fontSize: 11, fontWeight: 500, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {video.name}
               </div>
-              <div style={{ fontSize: 9, color: getTextOpacity(theme, 0.45) }}>
+              <div style={{ fontSize: 9, color: getTextOpacity(theme, 0.62) }}>
                 {storageCopy.subtitle}
               </div>
             </div>
@@ -228,7 +229,7 @@ export default function BackgroundVideosPanel({
       </div>
 
       {videos.filter(v => v.id !== 'None').length === 0 && (
-        <div style={{ textAlign: 'center', padding: '20px 0', color: getTextOpacity(theme, 0.35), fontSize: 12 }}>
+        <div style={{ textAlign: 'center', padding: '20px 0', color: getTextOpacity(theme, 0.62), fontSize: 12 }}>
           No videos available yet.
           <br />Upload a local file or connect a remote source.
         </div>
@@ -261,7 +262,7 @@ export default function BackgroundVideosPanel({
               <div style={{ fontSize: 12, fontWeight: 600, color: theme.text }}>
                 Video Audio
               </div>
-              <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.45), lineHeight: 1.5 }}>
+              <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.5 }}>
                 Play the video's original sound, or keep it muted so the app's own music stays in control.
               </div>
             </div>
@@ -365,7 +366,7 @@ export default function BackgroundVideosPanel({
           {/* Collapsible body */}
           {loopFadeOpen && (
             <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)' }}>
-              <p style={{ fontSize: 10, color: getTextOpacity(theme, 0.4), margin: '0 0 10px', lineHeight: 1.5 }}>
+              <p style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), margin: '0 0 10px', lineHeight: 1.5 }}>
                 Briefly fades the video at the loop point so the cut from end→start is invisible.
                 Recommended off for very short loops (&lt;2 s).
               </p>
@@ -383,7 +384,7 @@ export default function BackgroundVideosPanel({
                       title="Fade-to color"
                       aria-label="Loop fade color"
                     />
-                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.45), fontFamily: 'monospace', minWidth: 52 }}>
+                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), fontFamily: 'monospace', minWidth: 52 }}>
                       {videoLoopFade.color.toUpperCase()}
                     </span>
                   </div>
@@ -399,7 +400,7 @@ export default function BackgroundVideosPanel({
                       title={`Fade depth: ${Math.round(videoLoopFade.opacity * 100)}%`}
                       aria-label="Loop fade depth"
                     />
-                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.45), minWidth: 28, textAlign: 'right' }}>
+                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), minWidth: 28, textAlign: 'right' }}>
                       {Math.round(videoLoopFade.opacity * 100)}%
                     </span>
                   </div>
@@ -415,7 +416,7 @@ export default function BackgroundVideosPanel({
                       title={`Fade duration: ${videoLoopFade.duration} ms`}
                       aria-label="Loop fade duration"
                     />
-                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.45), minWidth: 36, textAlign: 'right' }}>
+                    <span style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), minWidth: 36, textAlign: 'right' }}>
                       {videoLoopFade.duration} ms
                     </span>
                   </div>

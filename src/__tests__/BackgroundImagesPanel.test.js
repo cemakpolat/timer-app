@@ -59,11 +59,11 @@ describe('BackgroundImagesPanel', () => {
     const props = createProps();
     render(<BackgroundImagesPanel {...props} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /video/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /video/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /open video uploads/i }));
 
-    const fileInput = screen.getByLabelText(/upload video/i, { selector: 'input' });
+    const fileInput = screen.getByLabelText(/video file to upload/i, { selector: 'input' });
 
     const file = new File(['video-bytes'], 'focus.mp4', { type: 'video/mp4' });
     fireEvent.change(fileInput, { target: { files: [file] } });
@@ -81,7 +81,7 @@ describe('BackgroundImagesPanel', () => {
     const props = createProps();
     render(<BackgroundImagesPanel {...props} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /video/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /video/i }));
 
     expect(screen.getByRole('button', { name: /open local video folder/i })).toBeInTheDocument();
   });
@@ -99,7 +99,7 @@ describe('BackgroundImagesPanel', () => {
 
     render(<BackgroundImagesPanel {...props} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /video/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /video/i }));
 
     const audioToggle = screen.getByRole('switch', { name: /background video audio/i });
     expect(audioToggle).not.toBeChecked();
@@ -122,7 +122,7 @@ describe('BackgroundImagesPanel', () => {
     render(<BackgroundImagesPanel {...props} />);
 
     expect(await screen.findByAltText('Focus Background preview')).toBeInTheDocument();
-    expect(screen.getByAltText('Focus Background')).toBeInTheDocument();
-    expect(screen.getByAltText('Scenic Wallpaper')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Focus Background/ })).toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('button', { name: /^Scenic Wallpaper/ })).toBeInTheDocument();
   });
 });

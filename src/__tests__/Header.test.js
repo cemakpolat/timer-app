@@ -203,8 +203,8 @@ test('opens the music modal from the sound panel upload icon', () => {
   fireEvent.click(screen.getByRole('button', { name: /open music uploads/i }));
 
   expect(screen.getByText('Music Library')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /library/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /connections/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /library/i })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /connections/i })).toBeInTheDocument();
 });
 
 test('shows uploaded tracks and library selections in one combined music section', () => {

@@ -1,5 +1,6 @@
 import React from 'react';
 import useDialogFocus from '../../hooks/useDialogFocus';
+import { getContrastColor } from '../../utils/colorContrast';
 
 const BorderRadiusModal = ({ theme, getTextOpacity, customBorderRadius, setCustomBorderRadius, onClose }) => {
   const dialogRef = useDialogFocus({ onClose });
@@ -89,7 +90,7 @@ const BorderRadiusModal = ({ theme, getTextOpacity, customBorderRadius, setCusto
                 border: `1px solid ${getTextOpacity(theme, 0.1)}`,
                 borderRadius: theme.borderRadius,
                 padding: '10px 12px',
-                color: customBorderRadius === preset.value ? getTextOpacity(theme, 1) : theme.text,
+                color: customBorderRadius === preset.value ? getContrastColor(theme.accent) : theme.text,
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 500,
@@ -120,7 +121,7 @@ const BorderRadiusModal = ({ theme, getTextOpacity, customBorderRadius, setCusto
             border: 'none',
             borderRadius: theme.borderRadius,
             padding: '12px 16px',
-            color: getTextOpacity(theme, 1),
+            color: getContrastColor(theme.accent),
             cursor: 'pointer',
             fontSize: 13,
             fontWeight: 600,

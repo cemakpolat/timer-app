@@ -5,6 +5,7 @@ import RemoteSourcesPanel from './shared/RemoteSourcesPanel';
 import { formatMusicTime } from '../utils/formatters';
 import useDialogFocus from '../hooks/useDialogFocus';
 import { handleTabListKeyDown, tabPanelProps, tabProps } from './shared/tabs';
+import { getContrastColor } from '../utils/colorContrast';
 
 function statusCopy(status) {
   if (status === 'missing-source') {
@@ -153,7 +154,7 @@ export default function MusicLibraryModal({
     background: activeTab === tab ? theme.accent : 'transparent',
     border: 'none',
     borderRadius: theme.borderRadius,
-    color: activeTab === tab ? '#fff' : theme.text,
+    color: activeTab === tab ? getContrastColor(theme.accent) : theme.text,
     padding: '8px 12px',
     fontSize: 12,
     fontWeight: 700,
@@ -233,7 +234,7 @@ export default function MusicLibraryModal({
               <h2 id="music-library-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                 Music Library
               </h2>
-              <div id="music-library-description" style={{ fontSize: 12, color: getTextOpacity(theme, 0.55), lineHeight: 1.45 }}>
+              <div id="music-library-description" style={{ fontSize: 12, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
                 Connect local folders or cloud sources, then curate the exact track order that playback should follow.
               </div>
             </div>
@@ -302,7 +303,7 @@ export default function MusicLibraryModal({
                     <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Uploaded to Browser
                     </h3>
-                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
                       Upload tracks into browser storage, then select them directly from the sound settings list.
                     </div>
                   </div>
@@ -314,7 +315,7 @@ export default function MusicLibraryModal({
                       background: isUploading ? 'rgba(255,255,255,0.08)' : theme.accent,
                       border: 'none',
                       borderRadius: theme.borderRadius,
-                      color: isUploading ? getTextOpacity(theme, 0.45) : '#fff',
+                      color: isUploading ? getTextOpacity(theme, 0.45) : getContrastColor(theme.accent),
                       padding: '8px 12px',
                       fontSize: 11,
                       fontWeight: 700,
@@ -353,7 +354,7 @@ export default function MusicLibraryModal({
                   </div>
                 )}
 
-                <div role="list" aria-label="Uploaded tracks" style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
+                <div role={customMusicFiles.length > 0 ? "list" : undefined} aria-label={customMusicFiles.length > 0 ? "Uploaded tracks" : undefined} style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
                   {customMusicFiles.map((file) => (
                     <div
                       role="listitem"
@@ -385,7 +386,7 @@ export default function MusicLibraryModal({
                         <div style={{ fontSize: 12, fontWeight: 600, color: theme.text, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {file.name}
                         </div>
-                        <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
+                        <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.4 }}>
                           {formatBytes(file.size) || 'Stored track'}
                         </div>
                       </div>
@@ -398,7 +399,7 @@ export default function MusicLibraryModal({
                       borderRadius: theme.borderRadius,
                       padding: '18px 12px',
                       fontSize: 12,
-                      color: getTextOpacity(theme, 0.48),
+                      color: getTextOpacity(theme, 0.62),
                       background: 'rgba(255,255,255,0.03)',
                       textAlign: 'center',
                     }}>
@@ -434,7 +435,7 @@ export default function MusicLibraryModal({
                     <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Available Tracks
                     </h3>
-                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5) }}>
+                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>
                       Browse approved tracks from connected sources and add them to the saved queue.
                     </div>
                   </div>
@@ -459,7 +460,7 @@ export default function MusicLibraryModal({
                   </div>
                 </div>
 
-                <div role="list" aria-label="Available tracks" style={{ display: 'grid', gap: 8, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
+                <div role={filteredAssets.length > 0 ? "list" : undefined} aria-label={filteredAssets.length > 0 ? "Available tracks" : undefined} style={{ display: 'grid', gap: 8, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
                   {filteredAssets.map((asset) => {
                     const alreadyQueued = queuedAssetIds.has(`${asset.sourceId}:${asset.id}`);
 
@@ -495,7 +496,7 @@ export default function MusicLibraryModal({
                             {asset.name}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                            <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
+                            <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.4 }}>
                               {asset.sourceName || 'Unknown source'}
                               {formatDuration(asset.duration) ? ` · ${formatDuration(asset.duration)}` : ''}
                             </div>
@@ -510,7 +511,7 @@ export default function MusicLibraryModal({
                             background: alreadyQueued ? 'rgba(255,255,255,0.08)' : theme.accent,
                             border: 'none',
                             borderRadius: theme.borderRadius,
-                            color: alreadyQueued ? getTextOpacity(theme, 0.45) : '#fff',
+                            color: alreadyQueued ? getTextOpacity(theme, 0.45) : getContrastColor(theme.accent),
                             padding: '7px 10px',
                             fontSize: 11,
                             fontWeight: 700,
@@ -532,7 +533,7 @@ export default function MusicLibraryModal({
                       borderRadius: theme.borderRadius,
                       padding: '20px 12px',
                       fontSize: 12,
-                      color: getTextOpacity(theme, 0.48),
+                      color: getTextOpacity(theme, 0.62),
                       background: 'rgba(255,255,255,0.03)',
                       textAlign: 'center',
                     }}>
@@ -557,7 +558,7 @@ export default function MusicLibraryModal({
                     <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 4 }}>
                       Saved Playback Queue
                     </h3>
-                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
                       The player uses this order for selected music sources and streams each track on demand.
                     </div>
                   </div>
@@ -616,7 +617,7 @@ export default function MusicLibraryModal({
                             {selection.name}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                            <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.48), lineHeight: 1.4 }}>
+                            <div style={{ fontSize: 10, color: getTextOpacity(theme, 0.62), lineHeight: 1.4 }}>
                               {copy.label}
                               {formatDuration(selection.duration) ? ` · ${formatDuration(selection.duration)}` : ''}
                             </div>
@@ -689,7 +690,7 @@ export default function MusicLibraryModal({
                       borderRadius: theme.borderRadius,
                       padding: '22px 12px',
                       fontSize: 12,
-                      color: getTextOpacity(theme, 0.48),
+                      color: getTextOpacity(theme, 0.62),
                       background: 'rgba(255,255,255,0.03)',
                       textAlign: 'center',
                     }}>
@@ -775,7 +776,7 @@ export default function MusicLibraryModal({
             gap: 10,
             flexWrap: 'wrap',
           }}>
-            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.5), lineHeight: 1.45 }}>
+            <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.62), lineHeight: 1.45 }}>
               Browser uploads are stored locally. Folder and cloud sources stay connection-only and stream on demand.
             </div>
             <button
@@ -784,7 +785,7 @@ export default function MusicLibraryModal({
                 background: theme.accent,
                 border: 'none',
                 borderRadius: theme.borderRadius,
-                color: '#fff',
+                color: getContrastColor(theme.accent),
                 padding: '9px 12px',
                 fontSize: 12,
                 fontWeight: 700,

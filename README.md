@@ -92,13 +92,21 @@ leave a focus room) works with the keyboard and a screen reader:
 - All controls are reachable with Tab/Shift+Tab and operable with Enter/Space. Focus is shown
   with a high-contrast `:focus-visible` outline. Icon-only buttons have accessible names, and
   form fields have labels.
-- Dialogs (create room, room settings, room expiration, edit timer, settings menu, celebration)
-  use `role="dialog"`. Focus moves into them when they open and stays inside. Escape closes them,
+- Dialogs (create room, room settings, room expiration, edit timer, settings menu, celebration,
+  app features, feedback, world clocks, support, theme opacity/border radius/editor, scene
+  customization, music library and image/video uploads) use `role="dialog"`. Focus moves into them when they open and stays inside. Escape closes them,
   except the room expiration dialog, which needs a choice. Focus returns to the opener when they
   close. This is handled by `src/hooks/useDialogFocus.js`.
 - A polite live region (`src/components/LiveRegion.js`) announces timer start, pause, resume,
   stop and finish, the remaining time once per minute, and room participant changes. Toasts use
   `role="status"`.
+- Secondary screens follow the same patterns: section switchers in the music library, media
+  uploads and background images panel are ARIA tabs (arrow keys, Home/End;
+  `src/components/shared/tabs.js`), image and video pickers are toggle buttons with
+  `aria-pressed`, on/off controls are `role="switch"`, the music position bar is a keyboard
+  slider (`src/components/header/MusicSeekBar.js`), and track, queue, slide set and achievement
+  lists use list semantics. The achievements panel takes focus when opened from the header,
+  closes with Escape or its close button, and returns focus to the opener.
 - The page has one `h1`, a `main` landmark, labelled navigation, and `lang` on `<html>`.
 - With *reduce motion* turned on in the OS or browser, CSS animations, transitions and smooth
   scrolling are off. The confetti is not rendered, and the weather canvas draws a still frame
@@ -114,18 +122,26 @@ leave a focus room) works with the keyboard and a screen reader:
 
 - `e2e/a11y.spec.js` runs axe (WCAG 2 A/AA) on the home page, a running timer, the room list,
   the create room dialog and a room, and repeats the home page, running timer and room checks
-  in several light and mid-tone themes.
-- `e2e/keyboard.spec.js` completes the timer and room flows with the keyboard only.
+  in several light and mid-tone themes. It also covers the header dialogs, achievements and
+  statistics (including the time capsule form), the settings menu and each sub-view (themes,
+  sound, scenes, timer visualization, data & backup, break reminders), the theme opacity,
+  border radius and theme editor dialogs, scene customization, the music library (both tabs),
+  background images, slide sets, background videos and the image/video uploads dialogs.
+- `e2e/keyboard.spec.js` completes the timer and room flows with the keyboard only, and opens,
+  navigates and closes the music library and the achievements panel, checking that focus returns
+  to the opener.
 - `e2e/reduced-motion.spec.js` checks that no animations run and no confetti appears.
 
 Known limitations:
 
 - Contrast over background photos and videos depends on the image; the scrim makes text
   readable on typical photos but is not measured. Text drawn in an accent colour (rather than on
-  it) is not adjusted, and media library, statistics and slide set screens still have some
-  hardcoded white text.
-- Screens outside the main flow (media libraries, statistics, slide sets) have not been fully
-  audited.
+  it) is not adjusted.
+- The axe checks run on the default (empty) state: uploaded tracks, images, videos and slide
+  sets were reviewed in the markup but are not checked by axe.
+- The interval, workout and composite timer builders have not been audited yet. The clear cache
+  and delete theme dialogs follow the dialog pattern but are not reachable from the UI, so they
+  are not covered by e2e checks.
 
 ## Project structure
 
