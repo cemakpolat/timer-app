@@ -70,8 +70,19 @@ npm run lint                        # ESLint on src/
 npm test                            # Vitest, single run (npm run test:watch for watch mode)
 npm ci --prefix functions
 npm test --prefix functions         # Cloud Functions tests (node --test)
+npm run test:rules                  # database rules tests (Firebase emulator, needs Java 21)
+npm run test:e2e                    # end-to-end test, two browsers (Firebase emulators, needs Java 21)
 npm run build                       # production build in build/ (npm run preview serves it)
 ```
+
+The end-to-end test (`e2e/`, Playwright) builds the app, serves it with `vite preview` and points
+it at the Realtime Database and Auth emulators (`firebase.e2e.json`, demo project
+`demo-timerapp`, the real `infrastructure/database-rules.json`), so no cloud project is used.
+Two browser contexts (two anonymous users) create a room, join it, start an 8-second timer, see
+it finish and leave. Run `npx playwright install chromium` once first. `E2E_DEV_SERVER=1` uses
+the Vite dev server instead of a build; the app reads `REACT_APP_USE_FIREBASE_EMULATOR=true`
+(plus optional `REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST` / `REACT_APP_FIREBASE_AUTH_EMULATOR_HOST`)
+to connect to emulators.
 
 ## Project structure
 

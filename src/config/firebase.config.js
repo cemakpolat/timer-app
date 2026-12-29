@@ -53,6 +53,14 @@ const firebaseConfig = {
 // Room removal delay in seconds after timer end (can be overridden via env var)
 firebaseConfig.roomRemovalDelaySec = parseInt(import.meta.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
 
+// Local Firebase emulators (used by the end-to-end tests). Hosts are "host:port".
+firebaseConfig.emulators = import.meta.env.REACT_APP_USE_FIREBASE_EMULATOR === 'true'
+  ? {
+      database: import.meta.env.REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000',
+      auth: import.meta.env.REACT_APP_FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'
+    }
+  : null;
+
 // Enable/disable Firebase features
 export const FIREBASE_FEATURES = {
   ENABLE_PRESENCE: true,
