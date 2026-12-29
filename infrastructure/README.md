@@ -27,6 +27,7 @@ the CI service account with its IAM roles.
 | `services.tf` | Enabled Google APIs |
 | `firebase.tf` | Firebase web app, storage bucket, web config outputs |
 | `workload-identity.tf` | WIF pool/provider for GitHub Actions, `github-actions` service account |
+| `iam-and-sa.tf` | Roles of the `github-actions` CI service account |
 | `variables.tf`, `terraform.tfvars` | Inputs (non-secret project settings only) |
 | `removed.tf` | `removed` blocks: resources Terraform should forget without destroying |
 | `.terraform.lock.hcl` | Provider lock file (tracked) |
@@ -102,6 +103,65 @@ rm terraform.tfstate terraform.tfstate.backup
 > `timerapp-2997d-terraform-rtdb`). `removed.tf` makes Terraform *forget* these instead of
 > deleting them; check in the console whether they still exist and delete them by hand if
 > they are really unused.
+
+## CI permissions
+
+CI authenticates with Workload Identity Federation as
+`github-actions@timerapp-2997d.iam.gserviceaccount.com` (no keys). Its roles are defined in
+`iam-and-sa.tf`:
+
+| Role | Scope | Why |
+|------|-------|-----|
+| `roles/cloudfunctions.developer` | project | Create/update 2nd gen functions |
+| `roles/run.developer` | project | 2nd gen functions run on Cloud Run |
+| `roles/artifactregistry.writer` | project | Function images / cleanup policy check |
+| `roles/cloudbuild.builds.editor` | project | Function builds |
+| `roles/cloudscheduler.admin` | project | `onSchedule` jobs (`firebase-schedule-*`) |
+| `roles/firebasehosting.admin` | project | `firebase deploy --only hosting` |
+| `roles/firebasedatabase.admin` | project | `firebase deploy --only database` (rules) |
+| `roles/serviceusage.serviceUsageConsumer` | project | Use (not enable) APIs |
+| `roles/viewer` | project | Read-only `terraform plan` refresh |
+| `roles/serviceusage.apiKeysViewer` | project | Read the web app API key for the `firebase_*` outputs |
+| `roles/iam.serviceAccountUser` | default compute SA only | Functions runtime / build / scheduler identity |
+| `roles/storage.legacyBucketReader` | `timerapp-2997d-firebase-storage` | `terraform plan` refresh of the bucket |
+| `roles/storage.objectAdmin` | `timerapp-2997d-tfstate` (granted at bootstrap) | Read/write/lock Terraform state |
+
+**Dropped** (roadmap 2.6): `roles/resourcemanager.projectIamAdmin`, `roles/iam.securityAdmin`,
+`roles/iam.workloadIdentityPoolAdmin`, `roles/firebase.admin`, `roles/cloudfunctions.admin`,
+`roles/compute.admin`, `roles/pubsub.admin`, project-wide `roles/storage.admin` and
+project-wide `roles/iam.serviceAccountUser`. CI can no longer change project IAM, service
+accounts, Workload Identity or enabled APIs.
+
+**Trade-off.** This configuration also manages IAM bindings, service accounts, Workload
+Identity and APIs. CI can still *plan* them (read-only), and `apply` succeeds as long as the plan
+has no changes CI is not allowed to make. Any change to those resources (e.g. editing
+`iam-and-sa.tf`) must be applied by a project owner locally; otherwise the CI apply fails with
+`403 Permission denied`. That is intentional: a compromised workflow can't grant itself or anyone
+else more access.
+
+### Applying this change (project owner, once)
+
+After the remote state bootstrap above, and **before merging** (otherwise CI, which still holds
+the old broad roles, would try to apply the IAM changes to itself):
+
+```bash
+gcloud auth application-default login   # as a project owner
+cd infrastructure
+terraform init
+terraform plan -var-file=terraform.tfvars   # review: removes the leftovers and old roles,
+                                            # adds the roles listed above
+terraform apply -var-file=terraform.tfvars
+```
+
+Notes:
+
+- Deploys now *update* existing functions. Adding a **new** scheduled or HTTPS function makes
+  the Firebase CLI set the Cloud Run invoker policy (`run.services.setIamPolicy`), which
+  `roles/run.developer` does not allow. Deploy a new function once as an owner, or temporarily
+  grant `roles/run.admin`.
+- The default compute service account often has `roles/editor`. CI can act as it (needed to
+  deploy functions that run as it), so a dedicated runtime service account with only RTDB access
+  (set via `serviceAccount` in `setGlobalOptions`) would reduce this further.
 
 ## Local usage
 
