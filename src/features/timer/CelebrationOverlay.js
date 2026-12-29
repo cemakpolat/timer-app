@@ -68,10 +68,6 @@ export default function CelebrationOverlay({ theme, timer, timerVisualization })
                 <div style={{ fontSize: 16, fontWeight: 600, color: theme.text, marginBottom: 16,  borderRadius: theme.borderRadius, textAlign: 'center' }}>
                   Sequence: {completedSession.name}
                 </div>
-                {/* Debug: Show sequence data */}
-                <div style={{ background: 'rgba(255,0,0,0.1)', padding: 10, marginBottom: 16, borderRadius: theme.borderRadius, fontSize: 12, color: 'red', border: '1px solid red' }}>
-                  Debug: Sequence data - {JSON.stringify(completedSession.sequence, null, 2)}
-                </div>
                 {/* Always show step names list */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',  borderRadius: theme.borderRadius, gap: 16, maxWidth: 400, margin: '0 auto', marginBottom: 24 }}>
                   {/* Left: Progress Dots */}

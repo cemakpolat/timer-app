@@ -1,31 +1,8 @@
 /**
  * Firebase Configuration
  *
- * SETUP INSTRUCTIONS:
- * 1. Go to https://console.firebase.google.com/
- * 2. Create a new project (or use existing)
- * 3. Add a Web app to your project
- * 4. Copy the firebaseConfig object here
- * 5. Enable Realtime Database in Firebase Console
- * 6. Set database rules to allow read/write (see below)
- *
- * SECURITY RULES (for Realtime Database):
- * {
- *   "rules": {
- *     "presence": {
- *       ".read": true,
- *       "$userId": {
- *         ".write": "auth != null"
- *       }
- *     },
- *     "focusRooms": {
- *       ".read": true,
- *       "$roomId": {
- *         ".write": "auth != null"
- *       }
- *     }
- *   }
- * }
+ * Setup and the Realtime Database security rules are described in docs/FIREBASE.md.
+ * The rules themselves live in infrastructure/database-rules.json.
  */
 
 /**

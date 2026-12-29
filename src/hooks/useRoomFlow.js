@@ -63,7 +63,7 @@ export default function useRoomFlow({
     } else if (/room name already in use|duplicate|already exists/i.test(raw)) {
       message = 'Room name already in use. Please choose a different name.';
     } else if (/permission_denied|permission denied/i.test(raw)) {
-      message = `${action} failed: permission denied. Please enable Anonymous Auth and update your Realtime DB rules (see FIREBASE-SETUP.md).`;
+      message = `${action} failed: permission denied. Please enable Anonymous Auth and update your Realtime DB rules (see docs/FIREBASE.md).`;
     } else if (/auth|not-authorized/i.test(raw)) {
       message = `${action} failed: authentication error. Check Firebase Auth settings and authorized domains.`;
     } else {

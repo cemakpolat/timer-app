@@ -32,6 +32,7 @@ class FirebaseService extends IRealtimeService {
     this.connectedUnsubscribe = null; // .info/connected listener
     this.activeRoomId = null; // room this client is a participant of (for onDisconnect)
     this.activeParticipantInfo = null;
+    this.messageListeners = new Map(); // roomId -> chat listener state, so it can be re-attached
     this.config = {};
   }
 
@@ -249,12 +250,23 @@ class FirebaseService extends IRealtimeService {
       return;
     }
     const room = roomSnap.val();
-    if (room.participants && room.participants[uid]) return;
-    const updates = {};
-    updates[`focusRooms/${roomId}/participants/${uid}`] = this.activeParticipantInfo
-      || { joinedAt: Date.now(), displayName: `User ${uid.substr(0, 6)}` };
-    updates[`userRooms/${uid}`] = roomId;
-    await update(ref(this.db, '/'), updates);
+    if (!(room.participants && room.participants[uid])) {
+      const updates = {};
+      updates[`focusRooms/${roomId}/participants/${uid}`] = this.activeParticipantInfo
+        || { joinedAt: Date.now(), displayName: `User ${uid.substr(0, 6)}` };
+      updates[`userRooms/${uid}`] = roomId;
+      await update(ref(this.db, '/'), updates);
+    }
+    this.reattachMessages(roomId);
+  }
+
+  /**
+   * Re-attach a chat listener that the server cancelled (read access is lost while we are
+   * not a member, e.g. after the server removed us during a disconnect).
+   */
+  reattachMessages(roomId) {
+    const entry = this.messageListeners.get(roomId);
+    if (entry && !entry.closed && !entry.detach) entry.attach();
   }
 
   /**
@@ -524,7 +536,7 @@ class FirebaseService extends IRealtimeService {
     } catch (err) {
       // Convert Firebase permission errors to a clearer message
       if (err && err.code && (err.code === 'PERMISSION_DENIED' || (err.message && err.message.toLowerCase().includes('permission_denied')))) {
-        throw new Error('Permission denied: update your Realtime Database rules to allow authenticated writes to userRooms (see FIREBASE-SETUP.md). Also ensure Anonymous Auth is enabled.');
+        throw new Error('Permission denied: update your Realtime Database rules to allow authenticated writes to userRooms (see docs/FIREBASE.md). Also ensure Anonymous Auth is enabled.');
       }
       throw err;
     }
@@ -750,23 +762,44 @@ class FirebaseService extends IRealtimeService {
 
     const { ref, onValue } = this.firebase;
     const messagesRef = ref(this.db, `roomMessages/${roomId}`);
+    const MAX_REATTACH_ATTEMPTS = 3;
 
-    const unsubscribe = onValue(messagesRef, (snapshot) => {
-      const messages = [];
-      if (snapshot.exists()) {
-        snapshot.forEach((childSnapshot) => {
-          messages.push(childSnapshot.val());
-        });
-      }
-      messages.sort((a, b) => a.timestamp - b.timestamp);
-      callback(messages);
-    }, (error) => {
-      // Access is revoked when we are no longer a member (left, removed or room deleted)
-      logger.warn(`Chat listener for room ${roomId} cancelled:`, error && error.message);
-      callback([]);
+    const entry = { closed: false, detach: null, attempts: 0 };
+    entry.attach = () => {
+      entry.detach = onValue(messagesRef, (snapshot) => {
+        entry.attempts = 0;
+        const messages = [];
+        if (snapshot.exists()) {
+          snapshot.forEach((childSnapshot) => {
+            messages.push(childSnapshot.val());
+          });
+        }
+        messages.sort((a, b) => a.timestamp - b.timestamp);
+        callback(messages);
+      }, (error) => {
+        // Access is revoked when we are no longer a member (left, removed or room deleted)
+        logger.warn(`Chat listener for room ${roomId} cancelled:`, error && error.message);
+        entry.detach = null;
+        if (entry.closed) return;
+        if (this.activeRoomId === roomId && entry.attempts < MAX_REATTACH_ATTEMPTS) {
+          // Still in the room from our side (e.g. removed by the server while offline):
+          // restore membership, which re-attaches this listener.
+          entry.attempts += 1;
+          this.restoreRoomMembership(roomId).catch((e) => logger.warn('Failed to restore room membership for chat', e));
+          return;
+        }
+        callback([]);
+      });
+    };
+    entry.attach();
+    this.messageListeners.set(roomId, entry);
+
+    return this.trackSubscription(`messages_${roomId}`, () => {
+      entry.closed = true;
+      if (entry.detach) entry.detach();
+      entry.detach = null;
+      if (this.messageListeners.get(roomId) === entry) this.messageListeners.delete(roomId);
     });
-
-    return this.trackSubscription(`messages_${roomId}`, unsubscribe);
   }
 
   /**
@@ -860,10 +893,19 @@ class FirebaseService extends IRealtimeService {
       roomUpdate.currentStep = 0;
     }
     await update(roomRef, roomUpdate);
-    // Schedule room removal after timer end + configured delay
+    this.scheduleRoomRemoval(roomId, timer.endsAt);
+  }
+
+  /**
+   * Remove the owner's room once its timer has ended plus the configured delay.
+   * Replaces any removal already scheduled for the room.
+   * @param {string} roomId
+   * @param {number} endsAt - timer end time in ms
+   */
+  scheduleRoomRemoval(roomId, endsAt) {
     try {
       const delaySec = (this.config && this.config.roomRemovalDelaySec) || parseInt(import.meta.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
-      const totalMs = (timerDuration + delaySec) * 1000;
+      const totalMs = Math.max(0, endsAt - Date.now()) + delaySec * 1000;
       if (this.cleanupTimers.has(roomId)) {
         clearTimeout(this.cleanupTimers.get(roomId));
       }
@@ -882,7 +924,7 @@ class FirebaseService extends IRealtimeService {
         } catch (err) {
           logger.error('Failed to auto-remove room:', err);
         } finally {
-          this.cleanupTimers.delete(roomId);
+          if (this.cleanupTimers.get(roomId) === timeoutId) this.cleanupTimers.delete(roomId);
         }
       }, totalMs);
       this.cleanupTimers.set(roomId, timeoutId);
@@ -940,6 +982,7 @@ class FirebaseService extends IRealtimeService {
       duration: newDuration,
       extendedAt: Date.now()
     });
+    this.scheduleRoomRemoval(roomId, newEndsAt);
 
     logger.info(`Room ${roomId} timer extended by ${extensionMs}ms to ${new Date(newEndsAt).toISOString()}`);
   }

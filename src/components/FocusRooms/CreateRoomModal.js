@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { X, Users, Clock } from 'lucide-react';
 // import { useModal } from '../../context/ModalContext';
 import { useToast } from '../../context/ToastContext';
@@ -6,6 +6,7 @@ import { useTimers } from '../../hooks/useTimers';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 import { getStepDurationSec, getTotalDurationSec } from '../../utils/duration';
 import useDialogFocus from '../../hooks/useDialogFocus';
+import { getWorkoutTemplate } from '../../services/workoutTemplates';
 
 /**
  * Helper component to render a timer button
@@ -98,6 +99,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
     ...legacyTimers.filter((lt) => !allTimers.find(at => at.id === lt.id || (at.name && at.name === lt.name)))
   ];
 
+  // Workout templates live in a separate catalogue; include a prefilled one so it can be selected.
+  const prefillWorkout = prefillTemplateId && !merged.some(t => t.id === prefillTemplateId)
+    ? getWorkoutTemplate(prefillTemplateId)
+    : null;
+  if (prefillWorkout) merged.unshift(prefillWorkout);
+
   const combinedTimers = merged.length > 0 ? merged : (Array.isArray(savedTimers) ? savedTimers : []);
   const availableTimers = combinedTimers.filter(t => t !== null && t !== undefined);
 
@@ -163,10 +170,12 @@ const CreateRoomModal = ({ theme, onClose, onCreateRoom, savedTimers = [], prefi
   const { showToast } = useToast();
 
   // Load prefill template on mount or when prefillTemplateId changes
+  const appliedPrefillId = useRef(null);
   React.useEffect(() => {
-    if (prefillTemplateId && availableTimers.length > 0) {
+    if (prefillTemplateId && prefillTemplateId !== appliedPrefillId.current) {
       const template = availableTimers.find(t => t.id === prefillTemplateId);
       if (template) {
+        appliedPrefillId.current = prefillTemplateId;
         setPrefillTemplate(template);
         setSelectedTimer(template);
         setTimerTab('available');

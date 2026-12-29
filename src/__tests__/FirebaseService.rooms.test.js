@@ -74,8 +74,8 @@ vi.mock('firebase/database', () => {
       notify([r.path]);
       return { committed: true, snapshot: snapshot(r.path, next) };
     },
-    onValue: (r, cb) => {
-      const listener = { path: r.path, cb };
+    onValue: (r, cb, onCancel) => {
+      const listener = { path: r.path, cb, onCancel };
       state.listeners.push(listener);
       cb(snapshot(r.path, getAt(r.path)));
       return () => { state.listeners = state.listeners.filter((l) => l !== listener); };
@@ -94,6 +94,12 @@ vi.mock('firebase/database', () => {
       state.onDisconnectOps = [];
     },
     __setServer: (path, value) => { setAt(path, value); notify([join(path)]); },
+    // Simulates the server revoking read access: the listener is cancelled and removed.
+    __cancelListeners: (path) => {
+      const cancelled = state.listeners.filter((l) => l.path === path);
+      state.listeners = state.listeners.filter((l) => l.path !== path);
+      cancelled.forEach((l) => l.onCancel && l.onCancel(new Error('permission_denied')));
+    },
     __getServer: getAt,
   };
   return api;
@@ -300,6 +306,59 @@ describe('FirebaseService rooms', () => {
     expect(fakeDb.__getServer('focusRooms/r1/participants/me')).toMatchObject({ displayName: 'Me' });
     expect(fakeDb.__getServer('userRooms/me')).toBe('r1');
     expect(fakeDb.__getServer('presence/me')).toEqual(expect.objectContaining({ lastSeen: expect.any(Number) }));
+  });
+
+  it('re-attaches the chat listener after the server removed and we restored membership', async () => {
+    fakeDb.__setServer('focusRooms/r1', realRoom({ maxParticipants: 5 }));
+    const service = await createService();
+    await service.joinFocusRoom('r1', 'me', { displayName: 'Me' });
+    const onMessages = vi.fn();
+    service.subscribeToMessages('r1', onMessages);
+
+    // While offline the server removes us; when we come back the chat listener is rejected
+    fakeDb.__setServer('focusRooms/r1/participants/me', null);
+    fakeDb.__cancelListeners('roomMessages/r1');
+    await flush();
+    await flush();
+
+    expect(fakeDb.__getServer('focusRooms/r1/participants/me')).toMatchObject({ displayName: 'Me' });
+    onMessages.mockClear();
+    fakeDb.__setServer('roomMessages/r1/m1', { id: 'm1', text: 'back', timestamp: 1 });
+    expect(onMessages).toHaveBeenLastCalledWith([expect.objectContaining({ text: 'back' })]);
+  });
+
+  it('does not re-attach chat after leaving the room', async () => {
+    fakeDb.__setServer('focusRooms/r1', realRoom({ maxParticipants: 5 }));
+    const service = await createService();
+    await service.joinFocusRoom('r1', 'me', { displayName: 'Me' });
+    const onMessages = vi.fn();
+    service.subscribeToMessages('r1', onMessages);
+    await service.leaveFocusRoom('r1', 'me');
+    fakeDb.__cancelListeners('roomMessages/r1');
+    await flush();
+
+    expect(fakeDb.__getServer('focusRooms/r1/participants/me')).toBeNull();
+    expect(fakeDb.__state.listeners.filter((l) => l.path === 'roomMessages/r1')).toHaveLength(0);
+  });
+
+  it('reschedules room removal when the owner extends the timer', async () => {
+    const t = Date.now();
+    fakeDb.__setServer('focusRooms/r1', realRoom({
+      createdBy: 'me', participants: { me: { joinedAt: 1, displayName: 'Me' } },
+    }));
+    const service = await createService();
+    service.config = { roomRemovalDelaySec: 30 };
+    vi.useFakeTimers({ now: t });
+    await service.startRoomTimer('r1', 60);
+    await service.extendRoomTimer('r1', 5 * 60 * 1000);
+
+    // Past the original end + delay: the room must survive
+    await vi.advanceTimersByTimeAsync(91 * 1000);
+    expect(fakeDb.__getServer('focusRooms/r1')).not.toBeNull();
+
+    // Past the extended end + delay: the owner removes it
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(fakeDb.__getServer('focusRooms/r1')).toBeNull();
   });
 
   it('cancels room onDisconnect handlers when leaving', async () => {
