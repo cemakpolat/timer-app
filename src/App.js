@@ -1,18 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
-import { RotateCcw, Clock, Zap, X, ChevronRight, Users, ListChecks } from 'lucide-react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { RotateCcw, Clock, Zap, ChevronRight, Users, ListChecks } from 'lucide-react';
 import './styles/global.css';
 import { ModalProvider } from './context/ModalContext';
 import { ToastProvider } from './context/ToastContext';
 import usePresence from './hooks/usePresence';
 import useFocusRoom from './hooks/useFocusRoom';
-import useBreakReminders from './hooks/useBreakReminders';
 import useRealtimeServiceReady from './hooks/useRealtimeServiceReady';
-import useThemeManager from './hooks/useThemeManager';
-import useCompletionTracking from './hooks/useCompletionTracking';
-import useAppDataManagement from './hooks/useAppDataManagement';
-import usePersistentAppState from './hooks/usePersistentAppState';
-import { useNotifications } from './hooks/useNotifications';
-import { performMigration, migrateLegacySavedTimers } from './services/migrationService';
 import CreateRoomModal from './components/FocusRooms/CreateRoomModal';
 import FeedbackModal from './components/FeedbackModal';
 import InfoModal from './components/InfoModal';
@@ -24,9 +17,7 @@ import IntervalPanel from './components/panels/IntervalPanel';
 import CompositePanel from './components/panels/CompositePanel';
 import EditTimerModal from './components/EditTimerModal';
 import { formatDate } from './utils/formatters';
-import { AMBIENT_SOUNDS, THEMES as IMPORTED_THEMES } from './utils/constants';
-import { getWeatherEffectLabel } from './utils/weatherEffects';
-import useSettings from './hooks/useSettings';
+import { AMBIENT_SOUNDS } from './utils/constants';
 import WeatherEffect from './components/WeatherEffect';
 import { getContrastColor, getTextOpacity, inputStyle } from './utils/colorContrast';
 import { SCENES } from './features/timer/scenes';
@@ -43,25 +34,22 @@ import useRoomsController from './features/rooms/useRoomsController';
 import FocusRoomsSection from './features/rooms/FocusRoomsSection';
 import RoomTemplateSelectorModal from './features/rooms/RoomTemplateSelectorModal';
 import useMediaController from './features/media/useMediaController';
+import useAppSettings from './features/settings/useAppSettings';
+import useAppPersistence from './features/settings/useAppPersistence';
+import useBreakReminderSettings from './features/settings/useBreakReminderSettings';
+import clearAllCache from './features/settings/clearAllCache';
+import ThemeEditorModal from './features/settings/ThemeEditorModal';
+import ClearCacheModal from './features/settings/ClearCacheModal';
+import DeleteThemeModal from './features/settings/DeleteThemeModal';
+import WeatherCustomizationModal from './features/settings/WeatherCustomizationModal';
+import BreakReminderBanner from './features/settings/BreakReminderBanner';
+import useProgressTracking from './features/progress/useProgressTracking';
+import AchievementPopup from './features/progress/AchievementPopup';
+import TimeCapsuleNotification from './features/progress/TimeCapsuleNotification';
 
 // Lazy-loaded components
 const AchievementsPanel = lazy(() => import('./components/panels/AchievementsPanel'));
 const RoutinesPanel = lazy(() => import('./components/panels/RoutinesPanel'));
-
-// Use themes from constants with isDefault flag
-const DEFAULT_THEMES = IMPORTED_THEMES.map((theme) => ({
-  ...theme,
-  text: theme.text || '#ffffff',
-  isDefault: true
-}));
-
-// Initial default timers for local storage
-const defaultSavedTimers = [
-  { name: 'Pomodoro', duration: 25, unit: 'min', min: 25, color: '#ef4444', group: 'Work', scene: 'deepWork' },
-  { name: 'Short Break', duration: 5, unit: 'min', min: 5, color: '#10b981', group: 'Work', scene: 'coffee' },
-  { name: 'Deep Work', duration: 50, unit: 'min', min: 50, color: '#8b5cf6', group: 'Work', scene: 'deepWork' },
-  { name: 'Routine', duration: 30, unit: 'min', min: 30, color: '#f59e0b', group: 'Fitness', scene: 'exercise' }
-];
 
 // accentInputStyle removed (unused) to satisfy lint rules
 
@@ -79,186 +67,39 @@ export default function TimerApp() {
   const focusRoom = useFocusRoom();
   const { currentRoom, startTimer: startRoomTimer } = focusRoom;
 
+  const settings = useAppSettings();
   const {
-    themes,
-    setThemes,
     theme,
     setTheme,
-    customBorderRadius,
-    setCustomBorderRadius,
-    themeOpacity,
-    setThemeOpacity,
     effectiveTheme,
-    setShowThemes,
     previewTheme,
-    showColorPicker,
-    setShowColorPicker,
-    editingTheme,
-    setEditingTheme,
-    newThemeName,
-    setNewThemeName,
-    newThemeBg,
-    setNewThemeBg,
-    newThemeCard,
-    setNewThemeCard,
-    newThemeAccent,
-    setNewThemeAccent,
-    newThemeText,
-    setNewThemeText,
-    showDeleteThemeModal,
-    setShowDeleteThemeModal,
-    themeToDelete,
-    setThemeToDelete,
-    saveCustomTheme,
-    deleteTheme,
-  } = useThemeManager(DEFAULT_THEMES);
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-  const [showInfoModal, setShowInfoModal] = useState(false);
-  const [showWorldClocks, setShowWorldClocks] = useState(false);
-
-  // Settings states
-  const [showSettings, setShowSettings] = useState(false);
-  const [showClearCacheModal, setShowClearCacheModal] = useState(false);
-  const [settingsView, setSettingsView] = useState('main'); // 'main', 'themes', 'weather', 'sound', 'animations'
-
-  // Ref for settings panel to handle click outside
-  const settingsPanelRef = useRef(null);
+    themeOpacity,
+    alarmSoundType,
+    alarmVolume,
+    ambientSoundType,
+    ambientVolume,
+    getCustomMusicUrl,
+    weatherEffect,
+    weatherConfig,
+    showWorldClocks,
+  } = settings;
 
   // Navigation states - RESTRUCTURED: Focus Rooms is now primary
   const [activeMainTab, setActiveMainTab] = useState('rooms'); // rooms, timer, stats (elevated focus rooms to primary)
   const [activeFeatureTab, setActiveFeatureTab] = useState(null); // timer, interval, stopwatch, composite, achievements, scenes
 
-
+  const persistence = useAppPersistence(settings);
   const {
     saved,
     setSaved,
-    history,
-    setHistory,
     repeatEnabled,
     setRepeatEnabled,
     timerVisualization,
-    setTimerVisualization,
     cleanMode,
-    toggleCleanMode,
-    currentStreak,
-    setCurrentStreak,
-    lastCompletionDate,
-    setLastCompletionDate,
-    totalCompletions,
-    setTotalCompletions,
-    achievements,
-    setAchievements,
-    firstTimerDate,
-    setFirstTimerDate,
-    monthlyStats,
-    setMonthlyStats,
-    dailyChallenge,
-    setDailyChallenge,
-    timeCapsules,
-    setTimeCapsules,
-    resetPersistentState,
-  } = usePersistentAppState(defaultSavedTimers);
+  } = persistence;
 
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareLink, setShareLink] = useState('');
-  const [editingWeather, setEditingWeather] = useState(null);
-
-  // Perform migration of legacy savedSequences to new customTimers format on app load
-  const savedRef = useRef(saved);
-  useEffect(() => {
-    try {
-      const legacySavedSequences = savedRef.current.filter(t => t.isSequence) || [];
-      if (legacySavedSequences.length > 0) {
-        const result = performMigration(legacySavedSequences);
-        if (result.success) {
-          console.log(`✓ Migration successful: ${result.migratedCount} sequences migrated to customTimers`);
-        }
-      }
-
-      // Also migrate legacy simple timers (non-sequence saved items)
-      const legacySimple = savedRef.current.filter(t => !t.isSequence) || [];
-      if (legacySimple.length > 0) {
-        try {
-          const res2 = migrateLegacySavedTimers(legacySimple);
-          if (res2.migrated && res2.migrated > 0) {
-            console.log(`✓ Migrated ${res2.migrated} legacy simple timers into customTimers`);
-          }
-        } catch (err) {
-          console.warn('Legacy simple timers migration failed:', err);
-        }
-      }
-    } catch (err) {
-      console.error('Error during migration:', err);
-    }
-  }, []); // Only run once on mount
-
-  // NOTE: handleComplete is defined later; we'll update the ref after it's created
-
-
-  // Use settings hook
-  const {
-    alarmSoundType,
-    setAlarmSoundType,
-    alarmVolume,
-    setAlarmVolume,
-    weatherEffect,
-    setWeatherEffect,
-    weatherEffectFavorites,
-    setWeatherEffectFavorites,
-    weatherConfig,
-    setWeatherConfig,
-    ambientSoundType,
-    setAmbientSoundType,
-    ambientVolume,
-    setAmbientVolume,
-    customMusicFiles,
-    uploadCustomMusic,
-    deleteCustomMusic,
-    renameCustomMusic,
-    getCustomMusicUrl,
-    ensureCustomMusicUrl
-  } = useSettings();
-
-  const {
-    exportData,
-    importData,
-  } = useAppDataManagement({
-    achievements,
-    alarmSoundType,
-    alarmVolume,
-    ambientSoundType,
-    ambientVolume,
-    currentStreak,
-    firstTimerDate,
-    history,
-    lastCompletionDate,
-    monthlyStats,
-    repeatEnabled,
-    saved,
-    setAchievements,
-    setAlarmSoundType,
-    setAlarmVolume,
-    setAmbientSoundType,
-    setAmbientVolume,
-    setCurrentStreak,
-    setFirstTimerDate,
-    setHistory,
-    setLastCompletionDate,
-    setMonthlyStats,
-    setRepeatEnabled,
-    setSaved,
-    setTheme,
-    setTimeCapsules,
-    setTotalCompletions,
-    setWeatherEffect,
-    setWeatherEffectFavorites,
-    themeName: theme.name,
-    themes,
-    timeCapsules,
-    totalCompletions,
-    weatherEffect,
-    weatherEffectFavorites,
-  });
 
   const media = useMediaController({
     alarmSoundType,
@@ -349,41 +190,10 @@ export default function TimerApp() {
     refreshRemoteBackgroundVideos,
   } = background.videos;
 
-  // Notifications (used by break reminders for browser notifications)
-  const { isGranted: notificationsGranted, sendNotification, requestPermission: requestNotificationPermission } = useNotifications();
-
   // Use real active users from presence hook
   const activeUsers = realActiveUsers;
 
-  const [showCapsuleInput, setShowCapsuleInput] = useState(false);
-  const [capsuleMessage, setCapsuleMessage] = useState('');
-  const {
-    achievementDefinitions,
-    showAchievement,
-    showCapsuleNotification,
-    dismissCapsuleNotification,
-    addToHistory,
-    createTimeCapsule: saveTimeCapsule,
-  } = useCompletionTracking({
-    history,
-    setHistory,
-    currentStreak,
-    setCurrentStreak,
-    lastCompletionDate,
-    setLastCompletionDate,
-    totalCompletions,
-    setTotalCompletions,
-    achievements,
-    setAchievements,
-    firstTimerDate,
-    setFirstTimerDate,
-    setMonthlyStats,
-    dailyChallenge,
-    setDailyChallenge,
-    timeCapsules,
-    setTimeCapsules,
-  });
-
+  const progress = useProgressTracking(persistence);
 
   const timer = useTimerController({
     activeMainTab,
@@ -396,7 +206,7 @@ export default function TimerApp() {
     playAlarm,
     startAmbient,
     stopAmbient,
-    addToHistory,
+    addToHistory: progress.addToHistory,
     repeatEnabled,
     saved,
     theme,
@@ -438,22 +248,9 @@ export default function TimerApp() {
     resetTimer,
     moveSequenceStep,
     applySharedTimer,
-    resetTimerState,
   } = timer;
 
-  // Break reminders
-  const {
-    settings: breakReminderSettings,
-    updateSettings: updateBreakReminderSettings,
-    toggleEnabled: toggleBreakReminders,
-    toggleReminder: toggleBreakReminder,
-    setReminderInterval: setBreakReminderInterval,
-    pendingReminder,
-    resetReminder,
-    dismissReminder,
-    BREAK_REMINDERS,
-  } = useBreakReminders(isRunning, notificationsGranted ? sendNotification : null);
-
+  const breakReminders = useBreakReminderSettings(isRunning);
 
   const library = useTimerLibrary({ timer, saved, setSaved });
   const {
@@ -464,7 +261,6 @@ export default function TimerApp() {
     closeEditTimer,
     saveEditedTimer,
     cloneTemplateForEditing,
-    resetTimerLibraryState,
     collapsedGroups,
     setCollapsedGroups,
     confirmDelete,
@@ -487,27 +283,6 @@ export default function TimerApp() {
     setPrefillTemplateId,
     showTemplateSelector,
   } = rooms;
-
-
-  // Handle clicks outside settings panel to close it
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (showSettings && settingsPanelRef.current && !settingsPanelRef.current.contains(event.target)) {
-        setShowSettings(false);
-      }
-    };
-
-    if (showSettings) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showSettings]);
-
-  // Update active users count every 30 seconds with realistic variation
-  // Active users now managed by usePresence hook
 
   // Parse URL parameters for shared timers and rooms (run once)
   useEffect(() => {
@@ -540,34 +315,13 @@ export default function TimerApp() {
     }
   }, [applySharedTimer, handleJoinRoom]);
 
-  // Clear all cache and reset to default state
-  const clearAllCache = () => {
-    try {
-      // Clear localStorage
-      localStorage.clear();
-      
-      // Reset all state to defaults
-      resetPersistentState();
-      setTheme(DEFAULT_THEMES[0]);
-      setThemes([...DEFAULT_THEMES]);
-      setCollapsedGroups({});
-      resetTimerState();
-      
-      
-      // Reset UI states
-      setActiveMainTab('rooms');
-      setActiveFeatureTab(null);
-      resetTimerLibraryState();
-      setShowThemes(false);
-      setShowSettings(false);
-      
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: '✅ Cache cleared! App reset to initial state.', type: 'success', ttl: 3000 } }));
-      setShowClearCacheModal(false);
-    } catch (error) {
-      console.error('Failed to clear cache:', error);
-      window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: '❌ Failed to clear cache', type: 'error', ttl: 3000 } }));
-    }
-  };
+  const clearCache = () => clearAllCache({
+    settings,
+    persistence,
+    timer,
+    library,
+    navigation: { setActiveMainTab, setActiveFeatureTab },
+  });
 
   const shareCurrentTimer = () => {
     let timerData = {};
@@ -605,74 +359,6 @@ export default function TimerApp() {
     setShareLink(url); setShowShareModal(true); navigator.clipboard.writeText(url);
     window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: 'Share link copied to clipboard!', type: 'success', ttl: 3000 } }));
   };
-
-  // Time capsule functions
-  const createTimeCapsule = () => {
-    if (!saveTimeCapsule(capsuleMessage)) return;
-
-    setCapsuleMessage('');
-    setShowCapsuleInput(false);
-  };
-
-
-    // Smart suggestions based on history
-    const getSmartSuggestions = useCallback(() => {
-        if (history.length < 3) return [];
-
-        const suggestions = [];
-
-        // Analyze completion times
-        const morningCompletions = history.filter(h => {
-            const hour = new Date(h.completedAt).getHours();
-            return hour >= 6 && hour < 12;
-        }).length;
-
-        const afternoonCompletions = history.filter(h => {
-            const hour = new Date(h.completedAt).getHours();
-            return hour >= 12 && hour < 18;
-        }).length;
-
-        const eveningCompletions = history.filter(h => {
-            const hour = new Date(h.completedAt).getHours();
-            return hour >= 18 && hour < 24;
-        }).length;
-
-        // Time of day suggestion
-        if (morningCompletions > afternoonCompletions && morningCompletions > eveningCompletions) {
-            suggestions.push({ icon: '🌅', text: `You're ${Math.round((morningCompletions / history.length) * 100)}% more productive in the morning` });
-        } else if (eveningCompletions > morningCompletions && eveningCompletions > afternoonCompletions) {
-            suggestions.push({ icon: '🌙', text: `You focus best in the evening (${Math.round((eveningCompletions / history.length) * 100)}% of completions)` });
-        }
-
-        // Average session length
-        const avgSeconds = history.reduce((sum, h) => sum + (h.totalSeconds || 0), 0) / history.length;
-        const avgMins = Math.round(avgSeconds / 60);
-        if (avgMins > 0) {
-            suggestions.push({ icon: '⏱️', text: `Your average session is ${avgMins} minutes` });
-        }
-
-        // Day of week pattern
-        const dayCompletions = {};
-        history.forEach(h => {
-            const day = new Date(h.completedAt).getDay();
-            dayCompletions[day] = (dayCompletions[day] || 0) + 1;
-        });
-        const bestDay = Object.entries(dayCompletions).sort((a, b) => b[1] - a[1])[0];
-        if (bestDay) {
-            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            suggestions.push({ icon: '📅', text: `${dayNames[bestDay[0]]} is your most productive day` });
-        }
-
-        // Motivational based on streak
-        if (currentStreak >= 3) {
-            suggestions.push({ icon: '🔥', text: `Keep it up! ${currentStreak} day streak is impressive` });
-        }
-
-        return suggestions.slice(0, 3); // Max 3 suggestions
-    }, [history, currentStreak]);
-
-    // Timer management effect - removed unused calculateTotalRemaining function
-
 
   // Determine which background to use (scene takes priority when timer is running)
   // Determine if we should show a scene background
@@ -777,108 +463,13 @@ export default function TimerApp() {
       {/* Global toasts rendered by ToastProvider (forwarded from legacy calls) */}
 
       {/* Achievement Unlock Popup */}
-      {showAchievement && (
-        <div style={{ position: 'fixed', top: 80, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', padding: '20px 32px', borderRadius: theme.borderRadius, zIndex: 1001, fontSize: 14, fontWeight: 600, boxShadow: '0 12px 40px rgba(0,0,0,0.4)', border: '2px solid rgba(255,255,255,0.2)', animation: 'slideDown 0.5s ease-out' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ fontSize: 40 }}>{showAchievement.icon}</div>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>🎉 Achievement Unlocked!</div>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>{showAchievement.name}</div>
-              <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>{showAchievement.description}</div>
-            </div>
-          </div>
-        </div>
-      )}
+      {progress.showAchievement && <AchievementPopup theme={theme} achievement={progress.showAchievement} />}
 
       {/* Time Capsule Notification */}
-      {showCapsuleNotification && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10001 }}>
-          <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 48, maxWidth: 500, width: '90%', textAlign: 'center' }}>
-            <div style={{ fontSize: 64, marginBottom: 16 }}>📬</div>
-            <h2 style={{ fontSize: 28, fontWeight: 700, marginBottom: 16, margin: 0 }}>
-              Time Capsule Opened!
-            </h2>
-            <p style={{ fontSize: 16, color: getTextOpacity(theme, 0.7), marginBottom: 32 }}>
-              A message from your past self, {Math.floor((Date.now() - showCapsuleNotification.createdAt) / (1000 * 60 * 60 * 24))} days ago:
-            </p>
-            <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 15, marginBottom: 32, fontSize: 16, lineHeight: 1.6, fontStyle: 'italic' }}>
-              "{showCapsuleNotification.message}"
-            </div>
-            <button
-              onClick={dismissCapsuleNotification}
-              style={{ width: '100%', background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: 15, color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 16, fontWeight: 600 }}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      {progress.showCapsuleNotification && <TimeCapsuleNotification theme={theme} capsule={progress.showCapsuleNotification} onClose={progress.dismissCapsuleNotification} />}
 
       {/* Smart Break Reminder Banner */}
-      {pendingReminder && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0,
-          zIndex: 10002,
-          background: `linear-gradient(135deg, ${effectiveTheme.card}f5, ${effectiveTheme.card}ee)`,
-          backdropFilter: 'blur(16px)',
-          borderBottom: `2px solid ${effectiveTheme.accent}60`,
-          padding: '14px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-          animation: 'slideDown 0.3s ease-out',
-        }}>
-          <span style={{ fontSize: 26, flexShrink: 0 }}>{pendingReminder.icon}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: effectiveTheme.text, marginBottom: 2 }}>
-              {pendingReminder.label}
-            </div>
-            <div style={{ fontSize: 12, color: `${effectiveTheme.text}cc`, lineHeight: 1.4 }}>
-              {pendingReminder.description}
-            </div>
-            {pendingReminder.tip && (
-              <div style={{ fontSize: 11, color: effectiveTheme.accent, marginTop: 3, fontStyle: 'italic' }}>
-                💡 {pendingReminder.tip}
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-            <button
-              onClick={() => { resetReminder(pendingReminder.id); }}
-              style={{
-                background: effectiveTheme.accent,
-                border: 'none',
-                borderRadius: effectiveTheme.borderRadius,
-                padding: '7px 12px',
-                color: '#fff',
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              ✓ Done
-            </button>
-            <button
-              onClick={dismissReminder}
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: 'none',
-                borderRadius: effectiveTheme.borderRadius,
-                padding: '7px 10px',
-                color: `${effectiveTheme.text}99`,
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: 500,
-              }}
-            >
-              Later
-            </button>
-          </div>
-        </div>
-      )}
+      {breakReminders.pendingReminder && <BreakReminderBanner effectiveTheme={effectiveTheme} breakReminders={breakReminders} />}
 
       {/* Celebration Screen */}
       <CelebrationOverlay theme={theme} timer={timer} timerVisualization={timerVisualization} />
@@ -886,461 +477,21 @@ export default function TimerApp() {
       {showShareModal && <ShareLinkModal theme={theme} shareLink={shareLink} onClose={() => setShowShareModal(false)} />}
       {library.showDeleteModal && <DeleteTimerModal theme={theme} timerName={library.timerToDelete?.name} onClose={() => library.setShowDeleteModal(false)} onConfirm={library.executeDelete} />}
       {showCreateRoomModal && <CreateRoomModal theme={theme} onClose={() => { setShowCreateRoomModal(false); setPrefillTemplateId(null); }} onCreateRoom={rooms.handleCreateRoom} savedTimers={saved} prefillTemplateId={rooms.prefillTemplateId} />}
-      {showFeedbackModal && <FeedbackModal theme={theme} onClose={() => setShowFeedbackModal(false)} />}
-      {showInfoModal && <InfoModal theme={theme} onClose={() => setShowInfoModal(false)} />}
-      {showWorldClocks && <WorldClocks theme={theme} onClose={() => setShowWorldClocks(false)} weatherEffect={weatherEffect} weatherConfig={weatherConfig} />}
+      {settings.showFeedbackModal && <FeedbackModal theme={theme} onClose={() => settings.setShowFeedbackModal(false)} />}
+      {settings.showInfoModal && <InfoModal theme={theme} onClose={() => settings.setShowInfoModal(false)} />}
+      {showWorldClocks && <WorldClocks theme={theme} onClose={() => settings.setShowWorldClocks(false)} weatherEffect={weatherEffect} weatherConfig={weatherConfig} />}
 
       {/* Create Scene Modal */}
       <CreateSceneModal theme={theme} open={library.showCreateSceneModal} onClose={() => library.setShowCreateSceneModal(false)} />
 
       {/* Color Picker Modal */}
-      {showColorPicker && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: 20
-          }}
-          onClick={() => {
-            setShowColorPicker(false);
-            setEditingTheme(null);
-          }}
-        >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: '24px 20px',
-              maxWidth: 500,
-              width: '100%',
-              maxHeight: '90vh',
-              overflowY: 'auto'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ margin: 0, marginBottom: 20, fontSize: 18, fontWeight: 700 }}>
-              {editingTheme ? '✏️ Edit Theme' : '🎨 Create Custom Theme'}
-            </h2>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {/* Theme Name */}
-              <div>
-                <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
-                  Theme Name
-                </label>
-                <input
-                  type="text"
-                  value={newThemeName}
-                  onChange={(e) => setNewThemeName(e.target.value)}
-                  placeholder="Enter theme name..."
-                  style={{
-                    width: '100%',
-                    background: 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 12,
-                    color: theme.text,
-                    fontSize: 14
-                  }}
-                />
-              </div>
-
-              {/* Color Pickers */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                    Background
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={newThemeBg}
-                      onChange={(e) => setNewThemeBg(e.target.value)}
-                      style={{
-                        width: 100,
-                        height: 40,
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        cursor: 'pointer'
-                      }}
-                    />
-                    <input
-                      type="text"
-                      value={newThemeBg}
-                      onChange={(e) => setNewThemeBg(e.target.value)}
-                      style={{
-                        flex: 1,
-                        background: 'rgba(255,255,255,0.05)',
-                        border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 8px',
-                        color: theme.text,
-                        fontSize: 12,
-                        fontFamily: 'monospace'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                    Card
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={newThemeCard}
-                      onChange={(e) => setNewThemeCard(e.target.value)}
-                      style={{
-                        width: 100,
-                        height: 40,
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        cursor: 'pointer'
-                      }}
-                    />
-                    <input
-                      type="text"
-                      value={newThemeCard}
-                      onChange={(e) => setNewThemeCard(e.target.value)}
-                      style={{
-                        flex: 1,
-                        background: 'rgba(255,255,255,0.05)',
-                        border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 8px',
-                        color: theme.text,
-                        fontSize: 12,
-                        fontFamily: 'monospace'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                    Accent
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={newThemeAccent}
-                      onChange={(e) => setNewThemeAccent(e.target.value)}
-                      style={{
-                        width: 50,
-                        height: 32,
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        cursor: 'pointer'
-                      }}
-                    />
-                    <input
-                      type="text"
-                      value={newThemeAccent}
-                      onChange={(e) => setNewThemeAccent(e.target.value)}
-                      style={{
-                        flex: 1,
-                        background: 'rgba(255,255,255,0.05)',
-                        border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 8px',
-                        color: theme.text,
-                        fontSize: 12,
-                        fontFamily: 'monospace'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', marginBottom: 8, fontSize: 12, fontWeight: 500, color: theme.text }}>
-                    Text
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input
-                      type="color"
-                      value={newThemeText}
-                      onChange={(e) => setNewThemeText(e.target.value)}
-                      style={{
-                        width: 100,
-                        height: 40,
-                        border: 'none',
-                        borderRadius: theme.borderRadius,
-                        cursor: 'pointer'
-                      }}
-                    />
-                    <input
-                      type="text"
-                      value={newThemeText}
-                      onChange={(e) => setNewThemeText(e.target.value)}
-                      style={{
-                        flex: 1,
-                        background: 'rgba(255,255,255,0.05)',
-                        border: `1px solid ${getTextOpacity(theme, 0.1)}`,
-                        borderRadius: theme.borderRadius,
-                        padding: '6px 8px',
-                        color: theme.text,
-                        fontSize: 12,
-                        fontFamily: 'monospace'
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Preview */}
-              <div>
-                <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 600, color: theme.text }}>
-                  Preview
-                </label>
-                <div
-                  style={{
-                    background: newThemeBg,
-                    border: `2px solid ${newThemeAccent}`,
-                    borderRadius: theme.borderRadius,
-                    padding: 16,
-                    minHeight: 60,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <div
-                    style={{
-                      background: newThemeCard,
-                      color: newThemeText,
-                      padding: '8px 16px',
-                      borderRadius: theme.borderRadius,
-                      fontSize: 14,
-                      fontWeight: 600
-                    }}
-                  >
-                    Sample Text
-                  </div>
-                </div>
-              </div>
-
-              {/* Buttons */}
-              <div style={{ display: 'flex', flexDirection: window.innerWidth < 400 ? 'column' : 'row', gap: 10, marginTop: 8 }}>
-                <button
-                  onClick={() => {
-                    setShowColorPicker(false);
-                    setEditingTheme(null);
-                  }}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255,255,255,0.1)',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '14px',
-                    color: theme.text,
-                    cursor: 'pointer',
-                    fontSize: 14,
-                    fontWeight: 600
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={saveCustomTheme}
-                  disabled={!newThemeName.trim()}
-                  style={{
-                    flex: 1,
-                    background: newThemeName.trim() ? newThemeAccent : 'rgba(255,255,255,0.1)',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '14px',
-                    color: newThemeName.trim() ? getContrastColor(newThemeAccent) : theme.text,
-                    cursor: newThemeName.trim() ? 'pointer' : 'not-allowed',
-                    fontSize: 14,
-                    fontWeight: 600,
-                    opacity: newThemeName.trim() ? 1 : 0.5
-                  }}
-                >
-                  {editingTheme ? 'Update Theme' : 'Save Theme'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {settings.showColorPicker && <ThemeEditorModal theme={theme} settings={settings} />}
 
       {/* Clear Cache Confirmation Modal */}
-      {showClearCacheModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: 20
-          }}
-          onClick={() => setShowClearCacheModal(false)}
-        >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: 32,
-              width: '90%',
-              maxWidth: 450,
-              border: '1px solid rgba(255,255,255,0.1)',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.3)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-              <div style={{ fontSize: 32 }}>⚠️</div>
-              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
-                Clear All Cache?
-              </h3>
-            </div>
-            <p style={{ color: getTextOpacity(theme, 0.7), marginBottom: 24, lineHeight: 1.6 }}>
-              This action will permanently delete all your data, including:
-            </p>
-            <ul style={{ color: getTextOpacity(theme, 0.6), marginBottom: 24, marginLeft: 20, lineHeight: 1.8 }}>
-              <li>All saved timers</li>
-              <li>Timer history</li>
-              <li>Custom themes</li>
-              <li>Achievements and statistics</li>
-              <li>All settings</li>
-            </ul>
-            <p style={{ color: getTextOpacity(theme, 0.7), marginBottom: 24, fontWeight: 500 }}>
-              The app will reset to its initial state. This action cannot be undone.
-            </p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                onClick={() => setShowClearCacheModal(false)}
-                style={{
-                  flex: 1,
-                  background: 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: 14,
-                  color: theme.text,
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  transition: 'all 0.2s'
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.15)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={clearAllCache}
-                style={{
-                  flex: 1,
-                  background: '#ef4444',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: 14,
-                  color: getContrastColor('#ef4444'),
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  transition: 'all 0.2s',
-                  boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)'
-                }}
-                onMouseEnter={(e) => e.target.style.transform = 'translateY(-1px)'}
-                onMouseLeave={(e) => e.target.style.transform = 'translateY(0)'}
-              >
-                Clear Everything
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {settings.showClearCacheModal && <ClearCacheModal theme={theme} onClose={() => settings.setShowClearCacheModal(false)} onConfirm={clearCache} />}
 
       {/* Delete Theme Confirmation Modal */}
-      {showDeleteThemeModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: 20
-          }}
-          onClick={() => setShowDeleteThemeModal(false)}
-        >
-          <div
-            style={{
-              background: theme.card,
-              borderRadius: theme.borderRadius,
-              padding: '24px',
-              maxWidth: 400,
-              width: '100%',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.3)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <div style={{ fontSize: 28 }}>🗑️</div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Delete Theme?</h3>
-            </div>
-            <p style={{ color: getTextOpacity(theme, 0.7), marginBottom: 20, lineHeight: 1.5, fontSize: 14 }}>
-              Are you sure you want to delete <strong style={{ color: theme.text }}>"{themeToDelete?.name}"</strong>? This action cannot be undone.
-            </p>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={() => {
-                  setShowDeleteThemeModal(false);
-                  setThemeToDelete(null);
-                }}
-                style={{
-                  flex: 1,
-                  background: 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '12px',
-                  color: theme.text,
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  transition: 'all 0.2s'
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.15)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => deleteTheme(themeToDelete)}
-                style={{
-                  flex: 1,
-                  background: '#ef4444',
-                  border: 'none',
-                  borderRadius: theme.borderRadius,
-                  padding: '12px',
-                  color: getContrastColor('#ef4444'),
-                  cursor: 'pointer',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  transition: 'all 0.2s',
-                  boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)'
-                }}
-                onMouseEnter={(e) => e.target.style.transform = 'translateY(-1px)'}
-                onMouseLeave={(e) => e.target.style.transform = 'translateY(0)'}
-              >
-                Delete Theme
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {settings.showDeleteThemeModal && <DeleteThemeModal theme={theme} settings={settings} />}
 
       {/* Main Container with Header and Content */}
       <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 12px', position: 'relative', zIndex: 2, opacity: normalizedThemeVisibility, transition: 'opacity 0.3s ease-in-out' }}>
@@ -1348,40 +499,40 @@ export default function TimerApp() {
         <Header
           theme={effectiveTheme}
           themeOpacity={themeOpacity}
-          setThemeOpacity={setThemeOpacity}
-          onShowInfo={() => setShowInfoModal(true)}
+          setThemeOpacity={settings.setThemeOpacity}
+          onShowInfo={() => settings.setShowInfoModal(true)}
           onShowAchievements={() => {
             setActiveMainTab('rooms');
             setActiveFeatureTab('achievements');
           }}
-          onShowFeedback={() => setShowFeedbackModal(true)}
-          onShowWorldClocks={() => setShowWorldClocks(true)}
-          onShowSettings={() => setShowSettings(!showSettings)}
-          showSettings={showSettings}
-          setShowSettings={setShowSettings}
-          settingsView={settingsView}
-          setSettingsView={setSettingsView}
+          onShowFeedback={() => settings.setShowFeedbackModal(true)}
+          onShowWorldClocks={() => settings.setShowWorldClocks(true)}
+          onShowSettings={() => settings.setShowSettings(!settings.showSettings)}
+          showSettings={settings.showSettings}
+          setShowSettings={settings.setShowSettings}
+          settingsView={settings.settingsView}
+          setSettingsView={settings.setSettingsView}
           cleanMode={cleanMode}
-          toggleCleanMode={toggleCleanMode}
-          themes={themes}
+          toggleCleanMode={persistence.toggleCleanMode}
+          themes={settings.themes}
           setTheme={setTheme}
-          setEditingTheme={setEditingTheme}
-          setShowColorPicker={setShowColorPicker}
+          setEditingTheme={settings.setEditingTheme}
+          setShowColorPicker={settings.setShowColorPicker}
           alarmVolume={alarmVolume}
-          setAlarmVolume={setAlarmVolume}
+          setAlarmVolume={settings.setAlarmVolume}
           ambientVolume={ambientVolume}
-          setAmbientVolume={setAmbientVolume}
+          setAmbientVolume={settings.setAmbientVolume}
           getTextOpacity={getTextOpacity}
           weatherEffect={weatherEffect}
-          setWeatherEffect={setWeatherEffect}
-          weatherEffectFavorites={weatherEffectFavorites}
-          setWeatherEffectFavorites={setWeatherEffectFavorites}
+          setWeatherEffect={settings.setWeatherEffect}
+          weatherEffectFavorites={settings.weatherEffectFavorites}
+          setWeatherEffectFavorites={settings.setWeatherEffectFavorites}
           SCENES={SCENES}
           AMBIENT_SOUNDS={AMBIENT_SOUNDS}
           ambientSound={ambientSoundType}
-          setAmbientSound={setAmbientSoundType}
-          setEditingWeather={setEditingWeather}
-          customMusicFiles={customMusicFiles}
+          setAmbientSound={settings.setAmbientSoundType}
+          setEditingWeather={settings.setEditingWeather}
+          customMusicFiles={settings.customMusicFiles}
           musicSelections={musicSelections}
           musicSources={musicSources}
           musicSourceStatuses={musicSourceStatuses}
@@ -1397,12 +548,12 @@ export default function TimerApp() {
           releaseMusicSelectionUrl={releaseMusicSelectionUrl}
           getMusicSelectionStatus={getMusicSelectionStatus}
           supportsLocalMusicFolders={supportsLocalMusicFolders}
-          uploadCustomMusic={uploadCustomMusic}
-          deleteCustomMusic={deleteCustomMusic}
+          uploadCustomMusic={settings.uploadCustomMusic}
+          deleteCustomMusic={settings.deleteCustomMusic}
           getCustomMusicUrl={getCustomMusicUrl}
-          ensureCustomMusicUrl={ensureCustomMusicUrl}
+          ensureCustomMusicUrl={settings.ensureCustomMusicUrl}
           getSoundFile={getSoundFile}
-          renameCustomMusic={renameCustomMusic}
+          renameCustomMusic={settings.renameCustomMusic}
           startAmbient={startAmbient}
           stopAmbient={stopAmbient}
           ambientAudioRef={ambientAudioRef}
@@ -1449,20 +600,20 @@ export default function TimerApp() {
           videoAudioEnabled={videoAudioEnabled}
           setVideoAudioEnabled={setVideoAudioEnabled}
           refreshRemoteBackgroundVideos={refreshRemoteBackgroundVideos}
-          breakReminderSettings={breakReminderSettings}
-          updateBreakReminderSettings={updateBreakReminderSettings}
-          toggleBreakReminders={toggleBreakReminders}
-          toggleBreakReminder={toggleBreakReminder}
-          setBreakReminderInterval={setBreakReminderInterval}
-          notificationsGranted={notificationsGranted}
-          requestNotificationPermission={requestNotificationPermission}
-          BREAK_REMINDERS={BREAK_REMINDERS}
+          breakReminderSettings={breakReminders.breakReminderSettings}
+          updateBreakReminderSettings={breakReminders.updateBreakReminderSettings}
+          toggleBreakReminders={breakReminders.toggleBreakReminders}
+          toggleBreakReminder={breakReminders.toggleBreakReminder}
+          setBreakReminderInterval={breakReminders.setBreakReminderInterval}
+          notificationsGranted={breakReminders.notificationsGranted}
+          requestNotificationPermission={breakReminders.requestNotificationPermission}
+          BREAK_REMINDERS={breakReminders.BREAK_REMINDERS}
           // Timer visualization props
           timerVisualization={timerVisualization}
-          setTimerVisualization={setTimerVisualization}
+          setTimerVisualization={persistence.setTimerVisualization}
           // Border radius props
-          customBorderRadius={customBorderRadius}
-          setCustomBorderRadius={setCustomBorderRadius}
+          customBorderRadius={settings.customBorderRadius}
+          setCustomBorderRadius={settings.setCustomBorderRadius}
         />
 
         {/* Primary Navigation Tabs - RESTRUCTURED */}
@@ -1661,7 +812,7 @@ export default function TimerApp() {
                   timer={timer}
                   activeBackground={activeBackground}
                   timerVisualization={timerVisualization}
-                  customMusicFiles={customMusicFiles}
+                  customMusicFiles={settings.customMusicFiles}
                 />
               )}
 
@@ -1768,19 +919,19 @@ export default function TimerApp() {
               {activeMainTab === 'rooms' && activeFeatureTab === 'achievements' && !(isRunning || time > 0 || isTransitioning) && (
                 <AchievementsPanel
                   theme={theme}
-                  ACHIEVEMENTS={achievementDefinitions}
-                  achievements={achievements}
-                  getSmartSuggestions={getSmartSuggestions}
-                  dailyChallenge={dailyChallenge}
-                  timeCapsules={timeCapsules}
-                  showCapsuleInput={showCapsuleInput}
-                  capsuleMessage={capsuleMessage}
-                  history={history}
-                  setShowCapsuleInput={setShowCapsuleInput}
-                  setCapsuleMessage={setCapsuleMessage}
-                  createTimeCapsule={createTimeCapsule}
-                  exportData={exportData}
-                  importData={importData}
+                  ACHIEVEMENTS={progress.achievementDefinitions}
+                  achievements={persistence.achievements}
+                  getSmartSuggestions={progress.getSmartSuggestions}
+                  dailyChallenge={persistence.dailyChallenge}
+                  timeCapsules={persistence.timeCapsules}
+                  showCapsuleInput={progress.showCapsuleInput}
+                  capsuleMessage={progress.capsuleMessage}
+                  history={persistence.history}
+                  setShowCapsuleInput={progress.setShowCapsuleInput}
+                  setCapsuleMessage={progress.setCapsuleMessage}
+                  createTimeCapsule={progress.createTimeCapsule}
+                  exportData={persistence.exportData}
+                  importData={persistence.importData}
                   formatDate={formatDate}
                 />
               )}
@@ -1817,133 +968,7 @@ export default function TimerApp() {
         {showTemplateSelector && <RoomTemplateSelectorModal theme={theme} rooms={rooms} />}
 
       {/* Weather Customization Modal */}
-      {editingWeather && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.8)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          backdropFilter: 'blur(5px)'
-        }} onClick={() => setEditingWeather(null)}>
-          <div style={{
-            background: theme.card,
-            borderRadius: theme.borderRadius,
-            padding: 24,
-            width: '90%',
-            maxWidth: 400,
-            border: '1px solid rgba(255,255,255,0.1)',
-            boxShadow: '0 20px 50px rgba(0,0,0,0.5)'
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: theme.text }}>
-                Customize {getWeatherEffectLabel(editingWeather)}
-              </h3>
-              <button
-                onClick={() => setEditingWeather(null)}
-                style={{ background: 'none', border: 'none', color: theme.text, cursor: 'pointer', opacity: 0.7 }}
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
-                  Color
-                </label>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <input
-                    type="color"
-                    value={weatherConfig[editingWeather]?.color || '#ffffff'}
-                    onChange={(e) => setWeatherConfig(prev => ({
-                      ...prev,
-                      [editingWeather]: { ...prev[editingWeather], color: e.target.value }
-                    }))}
-                    style={{
-                      width: 50,
-                      height: 50,
-                      padding: 0,
-                      border: 'none',
-                      borderRadius: theme.borderRadius,
-                      cursor: 'pointer',
-                      background: 'none'
-                    }}
-                  />
-                  <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 12px', background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, color: theme.text, fontSize: 14 }}>
-                    {weatherConfig[editingWeather]?.color || '#ffffff'}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
-                  Opacity ({Math.round((weatherConfig[editingWeather]?.opacity ?? 1) * 100)}%)
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.1"
-                  value={weatherConfig[editingWeather]?.opacity ?? 1}
-                  onChange={(e) => setWeatherConfig(prev => ({
-                    ...prev,
-                    [editingWeather]: { ...prev[editingWeather], opacity: parseFloat(e.target.value) }
-                  }))}
-                  style={{
-                    width: '100%',
-                    accentColor: theme.accent
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 500, color: theme.text, opacity: 0.8 }}>
-                  Velocity ({Math.round((weatherConfig[editingWeather]?.velocity ?? 1) * 100)}%)
-                </label>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="3"
-                  step="0.1"
-                  value={weatherConfig[editingWeather]?.velocity ?? 1}
-                  onChange={(e) => setWeatherConfig(prev => ({
-                    ...prev,
-                    [editingWeather]: { ...prev[editingWeather], velocity: parseFloat(e.target.value) }
-                  }))}
-                  style={{
-                    width: '100%',
-                    accentColor: theme.accent
-                  }}
-                />
-                <div style={{ fontSize: 12, color: theme.text, opacity: 0.6, marginTop: 4 }}>
-                  Slow ← | → Fast
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-                <button
-                  onClick={() => setEditingWeather(null)}
-                  style={{
-                    background: theme.accent,
-                    color: '#000',
-                    border: 'none',
-                    borderRadius: theme.borderRadius,
-                    padding: '12px 24px',
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {settings.editingWeather && <WeatherCustomizationModal theme={theme} settings={settings} />}
 
       </ToastProvider>
       </ModalProvider>
