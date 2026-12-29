@@ -14,8 +14,21 @@ export const getLuminance = (hexColor) => {
 
 export const isLightColor = (hexColor) => getLuminance(hexColor) > 0.5;
 
+export const getContrastRatio = (colorA, colorB) => {
+  const [light, dark] = [getLuminance(colorA), getLuminance(colorB)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+// White text unless it falls below WCAG AA (4.5:1) and black reads better
+// (e.g. on mid-tone accents like #3b82f6, where white only reaches 3.7:1).
 export const getContrastColor = (bgColor) => {
-  return isLightColor(bgColor) ? '#000000' : '#ffffff';
+  if (typeof bgColor !== 'string') return '#ffffff';
+  if (!/^#?[0-9a-f]{6}$/i.test(bgColor.trim())) {
+    return isLightColor(bgColor) ? '#000000' : '#ffffff';
+  }
+  const whiteRatio = getContrastRatio(bgColor, '#ffffff');
+  if (whiteRatio >= 4.5) return '#ffffff';
+  return getContrastRatio(bgColor, '#000000') > whiteRatio ? '#000000' : '#ffffff';
 };
 
 export const getTextOpacity = (theme, opacity = 0.7) => {

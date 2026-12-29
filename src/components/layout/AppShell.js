@@ -2,6 +2,7 @@ import React from 'react';
 import { ModalProvider } from '../../context/ModalContext';
 import { ToastProvider } from '../../context/ToastContext';
 import AppStyles from './AppStyles';
+import LiveRegion from '../LiveRegion';
 
 // Outer app container: page background, crossfading media layers, providers and global styles.
 export default function AppShell({ background, textColor, effectiveTheme, isMusicFooterVisible, backgroundMedia, children }) {
@@ -28,6 +29,7 @@ export default function AppShell({ background, textColor, effectiveTheme, isMusi
       <ModalProvider theme={effectiveTheme}>
       <ToastProvider theme={effectiveTheme}>
       <AppStyles />
+      <LiveRegion />
       {children}
       </ToastProvider>
       </ModalProvider>

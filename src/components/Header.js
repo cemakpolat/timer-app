@@ -230,6 +230,8 @@ const Header = ({
             justifyContent: 'center',
           }}
           title={cleanMode ? 'Exit Clean Mode' : 'Clean Mode (hide UI)'}
+          aria-label="Clean Mode (hide UI)"
+          aria-pressed={!!cleanMode}
         >
           {cleanMode ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -283,7 +285,7 @@ const Header = ({
         </HeaderIconButton>
 
         <div style={{ position: 'relative' }}>
-          <HeaderIconButton theme={theme} onClick={onShowSettings} title="Settings">
+          <HeaderIconButton theme={theme} onClick={onShowSettings} title="Settings" aria-haspopup="dialog" aria-expanded={!!showSettings}>
             <Settings size={18} />
           </HeaderIconButton>
 

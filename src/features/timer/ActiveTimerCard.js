@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pause, Play, RotateCcw, X, Repeat } from 'lucide-react';
 import {
   CompactTimerVisualization,
@@ -6,9 +6,10 @@ import {
   CardStackTimerVisualization,
   TimelineTimerVisualization
 } from '../../components/TimerVisualizations';
-import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
+import { getTextOpacity } from '../../utils/colorContrast';
 import { formatTime } from './formatTime';
 import { SCENES } from './scenes';
+import useTimerAnnouncements from './useTimerAnnouncements';
 
 // Scene badge and the running timer card with its pause/restart/cancel/repeat controls.
 export default function ActiveTimerCard({ theme, timer, timerVisualization, repeatEnabled, setRepeatEnabled }) {
@@ -25,11 +26,33 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
     restartTimer,
     rounds,
     sequence,
+    showCelebration,
     showCritical,
     showWarning,
     time,
     toggleRunning,
   } = timer;
+
+  useTimerAnnouncements({ isActive, isRunning, time, mode, showCelebration });
+
+  const toggleLabel = isRunning ? 'Pause timer' : 'Resume timer';
+
+  // Starting a timer unmounts the start controls; keep keyboard focus on the timer controls
+  const toggleButtonRef = useRef(null);
+  const wasActiveRef = useRef(isActive);
+  useEffect(() => {
+    const wasActive = wasActiveRef.current;
+    wasActiveRef.current = isActive;
+    if (wasActive === isActive) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    if (isActive) {
+      toggleButtonRef.current?.focus();
+    } else {
+      // Stopped: the controls are gone, so continue from the start of the main content
+      document.getElementById('main-content')?.focus();
+    }
+  }, [isActive]);
 
   return (
     <>
@@ -186,11 +209,11 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
                 </div>
               )}
               <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button onClick={toggleRunning} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}>{isRunning ? <Pause size={18} /> : <Play size={18} />}</span></button>
-                <button onClick={restartTimer} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><RotateCcw size={18} /></span></button>
-                <button onClick={cancelTimer} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: '#ffffff', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><X size={18} /></span></button>
+                <button ref={toggleButtonRef} onClick={toggleRunning} aria-label={toggleLabel} title={toggleLabel} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}>{isRunning ? <Pause size={18} /> : <Play size={18} />}</span></button>
+                <button onClick={restartTimer} aria-label="Restart timer" title="Restart timer" style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><RotateCcw size={18} /></span></button>
+                <button onClick={cancelTimer} aria-label="Stop timer" title="Stop timer" style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><X size={18} /></span></button>
                 {mode !== 'stopwatch' && (
-                  <button onClick={() => setRepeatEnabled(!repeatEnabled)} style={{ background: 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: repeatEnabled ? getContrastColor(theme.accent) : theme.text, cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span style={{ display: 'flex', alignItems: 'center' }}><Repeat size={16} /></span></button>
+                  <button onClick={() => setRepeatEnabled(!repeatEnabled)} aria-label="Repeat timer" aria-pressed={!!repeatEnabled} title={repeatEnabled ? 'Repeat on' : 'Repeat off'} style={{ background: repeatEnabled ? getTextOpacity(theme, 0.15) : 'transparent', border: 'none', borderRadius: theme.borderRadius, padding: '12px', color: repeatEnabled ? theme.accent : getTextOpacity(theme, 0.7), cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, transition: 'all 0.1s ease' }} className='animate-button-press'><span aria-hidden="true" style={{ display: 'flex', alignItems: 'center' }}><Repeat size={16} /></span></button>
                 )}
               </div>
             </div>

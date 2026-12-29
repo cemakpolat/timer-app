@@ -27,6 +27,7 @@ const MenuItem = ({ theme, onClick, title, children }) => (
     style={menuItemStyle(theme)}
     {...subtleHoverHandlers}
     title={title}
+    aria-label={title}
   >
     {children}
   </button>
@@ -99,6 +100,7 @@ const SettingsMainMenu = ({ theme, setSettingsView, alarmVolume, breakReminderSe
         onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
         onMouseLeave={(e) => e.target.style.background = breakReminderSettings?.enabled ? `${theme.accent}20` : 'rgba(255,255,255,0.05)'}
         title="Break Reminders"
+        aria-label="Break Reminders"
       >
         {breakReminderSettings?.enabled ? <BellRing size={18} /> : <Bell size={18} />}
       </button>
