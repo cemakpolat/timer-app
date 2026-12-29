@@ -22,7 +22,8 @@
     "build": "react-scripts build",
     "lint": "eslint src --ext .js,.jsx",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "test:rules": "firebase emulators:exec --only database --project demo-timerapp --config firebase.rules-test.json 'node --test rules-tests/database.rules.test.js'"
   },
   "eslintConfig": {
     "extends": [
@@ -41,5 +42,9 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase-tools": "^15.40.0"
   }
 }
