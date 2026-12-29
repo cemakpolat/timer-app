@@ -103,9 +103,7 @@ test('two users create, join, start, finish and leave a focus room', async ({ br
   }
 });
 
-// Opening a share link in a fresh tab races two realtime-service initialisations
-// (room list + join), so the join often fails with permission_denied. Enable once fixed.
-test.fixme('a second user joins through the share link', async ({ browser }) => {
+test('a second user joins through the share link', async ({ browser }) => {
   const roomName = `E2E Link Room ${Date.now()}`;
   const alice = await openApp(browser, { seedTimer: true });
   const bob = await openApp(browser);

@@ -24,6 +24,7 @@ export const ServiceType = {
 class RealtimeServiceFactory {
   static instance = null;
   static currentService = null;
+  static pendingService = null;
   static initListeners = [];
   static errorListeners = [];
 
@@ -44,7 +45,21 @@ class RealtimeServiceFactory {
     if (this.currentService) {
       return this.currentService;
     }
+    // Concurrent callers share one initialisation; two parallel anonymous
+    // sign-ins would leave one service with a stale uid.
+    if (this.pendingService) {
+      return this.pendingService;
+    }
 
+    this.pendingService = this.initializeService(type, config, options);
+    try {
+      return await this.pendingService;
+    } finally {
+      this.pendingService = null;
+    }
+  }
+
+  static async initializeService(type, config, options) {
     let service;
 
     switch (type) {
@@ -137,6 +152,7 @@ class RealtimeServiceFactory {
       await this.currentService.disconnect();
       this.currentService = null;
     }
+    this.pendingService = null;
   }
 }
 
