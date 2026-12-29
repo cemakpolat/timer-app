@@ -30,23 +30,23 @@ Finished when a group can complete a session in background tabs without wrong ti
 
 ### Rooms
 
-- [ ] **1.3 Really disconnect when someone leaves a room.** `FirebaseService.js` passes the wrong value to `off()` in six places, so listeners stay active. Call the function that `onValue` returns instead.
+- [x] **1.3 Really disconnect when someone leaves a room.** `FirebaseService.js` passes the wrong value to `off()` in six places, so listeners stay active. Call the function that `onValue` returns instead.
   - Done when a test shows no updates after leaving.
 - [ ] **1.4 Retest issue #95.** Task 1.3 probably fixes it.
   - Done when two browsers confirm that a user who left is unaffected by a restarted session, and the issue is closed.
-- [ ] **1.5 Keep people present when they switch tabs.** `usePresence.js` deletes presence as soon as the tab is hidden. Remove that, and use Firebase `onDisconnect` for real departures.
+- [x] **1.5 Keep people present when they switch tabs.** `usePresence.js` deletes presence as soon as the tab is hidden. Remove that, and use Firebase `onDisconnect` for real departures.
   - Done when a member can work in another tab for 20 minutes and stay in the room.
-- [ ] **1.6 Clean up dead rooms.** `functions/index.js` treats a room without a creation date as brand new, so it is never deleted.
+- [x] **1.6 Clean up dead rooms.** `functions/index.js` treats a room without a creation date as brand new, so it is never deleted.
   - Done when such rooms are removed and the one now in production is gone.
-- [ ] **1.7 Stop dead rooms from being created.** Clients can write `completed` to a room that was already deleted.
+- [x] **1.7 Stop dead rooms from being created.** Clients can write `completed` to a room that was already deleted.
   - Done when that write is rejected or skipped.
-- [ ] **1.8 Count only real rooms toward the 100-room limit.**
+- [x] **1.8 Count only real rooms toward the 100-room limit.**
   - Done when completed and incomplete entries are ignored.
-- [ ] **1.9 Release members who are removed as inactive.** Their `userRooms` entry can stay behind and block them from joining another room.
+- [x] **1.9 Release members who are removed as inactive.** Their `userRooms` entry can stay behind and block them from joining another room.
   - Done when a removed member can join a new room.
-- [ ] **1.10 Move the creator's cleanup of inactive members to the server.** The database rules reject the current browser version.
+- [x] **1.10 Move the creator's cleanup of inactive members to the server.** The database rules reject the current browser version.
   - Done when only the Cloud Function removes other people.
-- [ ] **1.11 Let one source advance multi-step room timers.** Every member's browser currently tries to start the next step. Calculate the step from the start time instead.
+- [x] **1.11 Let one source advance multi-step room timers.** Every member's browser currently tries to start the next step. Calculate the step from the start time instead.
   - Done when several browsers stay on the same step without extra writes.
 
 ### Security
@@ -65,7 +65,7 @@ Finished when a group can complete a session in background tabs without wrong ti
 
 ### Delivery
 
-- [ ] **1.17 Run tests and lint before every deployment.** Fix the lint error in `Header.test.js` first.
+- [x] **1.17 Run tests and lint before every deployment.** Fix the lint error in `Header.test.js` first.
   - Done when a failing test blocks deployment.
 - [ ] **1.18 Protect `main`.**
   - Done when changes need a pull request with passing checks.
@@ -80,23 +80,27 @@ Finished when the repository holds only code that is used, and deployments are m
   - Done when the files and the tests that only cover them are gone, and the build and remaining tests pass.
 - [x] **2.2 Remove the unused `threejs` package.**
   - Done when the app builds without it.
-- [ ] **2.3 Stop tracking generated files.** 5,668 of 5,925 tracked files are `functions/node_modules` or Terraform binaries. Also remove the saved test output and `functions-artifact.zip`, together with the Terraform resource that uploads the zip.
+- [x] **2.3 Stop tracking generated files.** 5,668 of 5,925 tracked files are `functions/node_modules` or Terraform binaries. Also remove the saved test output and `functions-artifact.zip`, together with the Terraform resource that uploads the zip.
   - Done when `.gitignore` covers them and CI still deploys.
 - [ ] **2.4 Move Terraform state to a storage bucket.** The copy in git dates from November 2025.
   - Done when CI reads and writes the shared state.
-- [ ] **2.5 Remove leftover infrastructure.** Terraform still creates a Pub/Sub topic and scheduler for the old cleanup function.
+  - Status: Code done (GCS backend); waits for the one-time bucket bootstrap in `infrastructure/README.md`.
+- [x] **2.5 Remove leftover infrastructure.** Terraform still creates a Pub/Sub topic and scheduler for the old cleanup function.
   - Done when only used resources remain.
 - [ ] **2.6 Reduce CI permissions.** The deployment account can change project permissions.
   - Done when it has only the roles a deployment needs.
+  - Status: Code done; IAM is now applied by the owner, not CI. Needs one owner `terraform apply`.
 - [ ] **2.7 Replace the long-lived Firebase deploy token.** CI already signs in to Google Cloud without a stored key.
   - Done when Firebase deployments use that sign-in and the token is revoked.
-- [ ] **2.8 Shrink or drop large media.** The sunset video is 48 MB, and several sounds are uncompressed WAV files.
+  - Status: Code done (Workload Identity); revoke the old token and delete the `FIREBASE_DEPLOY_TOKEN` secret.
+- [x] **2.8 Shrink or drop large media.** The sunset video is 48 MB, and several sounds are uncompressed WAV files.
   - Done when no video exceeds 5 MB and no sound exceeds 3 MB.
 - [ ] **2.9 Record media licences.**
   - Done when every sound, image and video has a source and licence, and anything unclear is removed.
-- [ ] **2.10 Update the functions' dependencies.** `npm audit` reports 4 critical and 8 high issues there.
+  - Status: `docs/MEDIA_LICENSES.md` lists every file; files with unknown licence await the owner's decision.
+- [x] **2.10 Update the functions' dependencies.** `npm audit` reports 4 critical and 8 high issues there.
   - Done when none remain.
-- [ ] **2.11 Correct the documentation.** The README overstates security and privacy, and several reports are outdated.
+- [x] **2.11 Correct the documentation.** The README overstates security and privacy, and several reports are outdated.
   - Done when the README matches the app and old reports are gone.
 
 ## Phase 3: Restructure
