@@ -4,13 +4,15 @@ This folder contains a scheduled Cloud Function that cleans up finished/empty fo
 
 How it works
 
-- The scheduled function `scheduledRoomCleanup` runs every 5 minutes.
-- It scans `/focusRooms` and finds rooms whose `timer.endsAt` + `delay` has passed.
-- The delay is determined by, in order of precedence:
-  1. `focusRooms/{roomId}/emptyRoomRemovalDelaySec` (per-room setting)
-  2. `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment variable for the function
-  3. Default of 120 seconds
-- If the room has no participants it is deleted. If it has participants, the function checks `/presence/{uid}.lastSeen` and will delete the room only if participants have been inactive for at least 2 minutes.
+- `scheduledRoomCleanup` (default: every 15 minutes, `CLEANUP_SCHEDULE`) is the only place that removes other people from rooms. For each room in `/focusRooms`:
+  - Dead rooms (missing a valid `createdAt`, `name` or `createdBy`, e.g. a stub holding only `completed`) are deleted.
+  - Scheduled rooms are skipped until `activateScheduledRooms` activates them.
+  - Members whose `/presence/{uid}.lastSeen` is older than `STALE_THRESHOLD_MS` (5 min) are removed, and their `userRooms/{uid}` entry is cleared when it points to that room. If the owner is removed, `ownerDisconnected` is set.
+  - Rooms that are empty past their grace period, or whose remaining members were all inactive for `PRESENCE_INACTIVE_THRESHOLD_MS` (2 min), are deleted together with their members' `userRooms` entries.
+  - `userRooms` entries pointing at rooms that no longer exist are cleared.
+- The empty-room grace period is, in order of precedence: `focusRooms/{roomId}/emptyRoomRemovalDelaySec`, the `EMPTY_ROOM_REMOVAL_DELAY_SEC` environment variable, then 120 seconds.
+- `activateScheduledRooms` starts scheduled rooms when `scheduledFor` arrives; `scheduledUserCleanup` removes old `users` and `presence` entries.
+- The decision logic lives in `lib/roomCleanup.js` as pure functions; run its tests with `npm test`.
 
 Deployment
 
