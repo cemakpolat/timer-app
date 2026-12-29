@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { formatTime } from '../utils/formatters';
+import { prefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 
 // Utility function for text opacity
 const getTextOpacity = (theme, opacity) => {
@@ -425,7 +426,7 @@ const TimelineTimerVisualization = ({ time, totalTime, sequence, currentStep, mo
       
       listElement.scrollTo({
         top: Math.max(0, scrollTop),
-        behavior: 'smooth'
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
       });
     }
   }, [currentStep]);

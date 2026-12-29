@@ -3,6 +3,7 @@ import { ChevronLeft, VolumeX, Volume2, Upload, Download, Pencil, Trash, Check, 
 import { useModal } from '../../context/ModalContext';
 import { CUSTOM_MUSIC_SOURCE, LIBRARY_MUSIC_SOURCE } from '../../utils/musicPlaylist';
 import { formatMusicTime, getNextRepeatMode, stripExtension, truncate } from './headerShared';
+import { prefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 const SoundSettingsView = ({
   theme,
@@ -56,7 +57,7 @@ const SoundSettingsView = ({
     lastScrolledAmbientSoundRef.current = ambientSound;
 
     if (selectedSoundButtonRef.current && soundListRef.current) {
-      selectedSoundButtonRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      selectedSoundButtonRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     }
   }, [ambientSound]);
 

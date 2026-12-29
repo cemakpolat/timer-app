@@ -7,6 +7,8 @@ import {
 } from '../../components/TimerVisualizations';
 import { getContrastColor, getTextOpacity } from '../../utils/colorContrast';
 import { formatTime } from './formatTime';
+import useDialogFocus from '../../hooks/useDialogFocus';
+import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
 
 // Confetti + "Well Done!" screen shown after a timer, interval or sequence completes.
 export default function CelebrationOverlay({ theme, timer, timerVisualization }) {
@@ -17,17 +19,21 @@ export default function CelebrationOverlay({ theme, timer, timerVisualization })
     restartCompletedSession,
     showCelebration,
   } = timer;
+  const isVisible = !!(showCelebration && confettiActiveDuration > 0);
+  const dialogRef = useDialogFocus({ isOpen: isVisible, onClose: dismissCelebration });
+  const prefersReducedMotion = usePrefersReducedMotion();
 
-  if (!(showCelebration && confettiActiveDuration > 0)) {
+  if (!isVisible) {
     return null;
   }
 
   return (
     <>
-      {[...Array(50)].map((_, i) => (
+      {!prefersReducedMotion && [...Array(50)].map((_, i) => (
         <div
           key={i}
           className="confetti"
+          aria-hidden="true"
           style={{
             left: `${Math.random() * 100}%`,
             background: ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'][Math.floor(Math.random() * 7)],
@@ -38,16 +44,16 @@ export default function CelebrationOverlay({ theme, timer, timerVisualization })
       ))}
 
       <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }}>
-        <div style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 48, maxWidth: 500, width: '90%', textAlign: 'center' }}>
-          <div style={{ fontSize: 64, marginBottom: 16 }}>🎉</div>
-          <h2 style={{ fontSize: 32, fontWeight: 700, marginBottom: 16, margin: 0 }}>
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="celebration-title" aria-describedby="celebration-description" data-testid="celebration-dialog" style={{ background: theme.card, borderRadius: theme.borderRadius, padding: 48, maxWidth: 500, width: '90%', textAlign: 'center' }}>
+          <div aria-hidden="true" style={{ fontSize: 64, marginBottom: 16 }}>🎉</div>
+          <h2 id="celebration-title" style={{ fontSize: 32, fontWeight: 700, marginBottom: 16, margin: 0 }}>
             Well Done!
           </h2>
-          <p style={{ fontSize: 18, color: getTextOpacity(theme, 0.7), marginBottom: 32 }}>
+          <p id="celebration-description" style={{ fontSize: 18, color: getTextOpacity(theme, 0.7), marginBottom: 32 }}>
             You completed your {completedSession?.type}!
           </p>
           <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius, padding: 24, marginBottom: 32 }}>
-            <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.5), marginBottom: 8 }}>Total Time</div>
+            <div style={{ fontSize: 14, color: getTextOpacity(theme, 0.7), marginBottom: 8 }}>Total Time</div>
             <div style={{ fontSize: 48, fontWeight: 700, color: theme.accent }}>
               {formatTime(completedSession?.totalSeconds || 0)}
             </div>
@@ -154,12 +160,15 @@ export default function CelebrationOverlay({ theme, timer, timerVisualization })
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <button
+              type="button"
+              data-autofocus
               onClick={dismissCelebration}
               style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: theme.borderRadius, padding: '20px', color: theme.text, cursor: 'pointer', fontSize: 16, fontWeight: 600 }}
             >
               Done
             </button>
             <button
+              type="button"
               onClick={restartCompletedSession}
               style={{ flex: 1, background: theme.accent, border: 'none', borderRadius: theme.borderRadius, padding: '20px', color: getContrastColor(theme.accent), cursor: 'pointer', fontSize: 16, fontWeight: 600 }}
             >
