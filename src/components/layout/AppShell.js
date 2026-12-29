@@ -3,10 +3,19 @@ import { ModalProvider } from '../../context/ModalContext';
 import { ToastProvider } from '../../context/ToastContext';
 import AppStyles from './AppStyles';
 import LiveRegion from '../LiveRegion';
+import { getBackdropScrim } from '../../utils/colorContrast';
+
+const isLayerShown = (layer) => Boolean(layer && layer.type !== 'none' && layer.src && layer.visible);
 
 // Outer app container: page background, crossfading media layers, providers and global styles.
-export default function AppShell({ background, textColor, effectiveTheme, isMusicFooterVisible, backgroundMedia, children }) {
+export default function AppShell({ background, isSceneBackground = false, textColor, effectiveTheme, isMusicFooterVisible, backgroundMedia, children }) {
   const { renderBackgroundLayer, currentBackgroundLayer, incomingBackgroundLayer } = backgroundMedia;
+  const hasMedia = isLayerShown(currentBackgroundLayer) || isLayerShown(incomingBackgroundLayer);
+  const scrim = getBackdropScrim({
+    textColor,
+    sceneBackground: isSceneBackground ? background : null,
+    hasMedia,
+  });
 
   return (
     <div
@@ -25,6 +34,13 @@ export default function AppShell({ background, textColor, effectiveTheme, isMusi
     >
       {renderBackgroundLayer(currentBackgroundLayer, 'background-current')}
       {renderBackgroundLayer(incomingBackgroundLayer, 'background-incoming', true)}
+      {scrim && (
+        <div
+          aria-hidden="true"
+          data-testid="backdrop-scrim"
+          style={{ position: 'fixed', inset: 0, background: scrim, zIndex: 0, pointerEvents: 'none' }}
+        />
+      )}
 
       <ModalProvider theme={effectiveTheme}>
       <ToastProvider theme={effectiveTheme}>

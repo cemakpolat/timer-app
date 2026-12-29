@@ -330,7 +330,7 @@ const RoomSettingsModal = ({ theme, room, onClose, onSave, customMusicFiles = []
                 color: 'white'
               }}
             />
-            <div id="room-settings-empty-delay-hint" style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 8 }}>Set to 0 to disable automatic empty-room removal.</div>
+            <div id="room-settings-empty-delay-hint" style={{ fontSize: 12, color: getTextOpacity(theme, 0.7), marginTop: 8 }}>Set to 0 to disable automatic empty-room removal.</div>
           </div>
 
           {/* Music Playback Controls */}

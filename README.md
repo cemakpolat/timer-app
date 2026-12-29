@@ -103,18 +103,27 @@ leave a focus room) works with the keyboard and a screen reader:
 - With *reduce motion* turned on in the OS or browser, CSS animations, transitions and smooth
   scrolling are off. The confetti is not rendered, and the weather canvas draws a still frame
   (`src/hooks/usePrefersReducedMotion.js`).
+- Text meets WCAG AA contrast (4.5:1) in every built-in theme
+  (`src/__tests__/themeContrast.test.js`). Dimmed secondary text (`getTextOpacity`) is raised
+  just enough to stay readable on the theme's background and cards, text on accent and timer
+  colours is black or white (`getContrastColor`), and a custom theme whose text colour is too
+  faint falls back to black or white (`src/utils/colorContrast.js`). Background photos and videos
+  get a scrim, and scene backgrounds get one when the theme's text would be hard to read on them.
 
 `npm run test:e2e` also runs the accessibility checks:
 
 - `e2e/a11y.spec.js` runs axe (WCAG 2 A/AA) on the home page, a running timer, the room list,
-  the create room dialog and a room.
+  the create room dialog and a room, and repeats the home page, running timer and room checks
+  in several light and mid-tone themes.
 - `e2e/keyboard.spec.js` completes the timer and room flows with the keyboard only.
 - `e2e/reduced-motion.spec.js` checks that no animations run and no confetti appears.
 
 Known limitations:
 
-- The checks cover the default theme. Some user-selectable themes, accent colours and
-  background images can lower text contrast.
+- Contrast over background photos and videos depends on the image; the scrim makes text
+  readable on typical photos but is not measured. Text drawn in an accent colour (rather than on
+  it) is not adjusted, and media library, statistics and slide set screens still have some
+  hardcoded white text.
 - Screens outside the main flow (media libraries, statistics, slide sets) have not been fully
   audited.
 

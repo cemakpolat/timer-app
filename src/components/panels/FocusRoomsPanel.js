@@ -212,7 +212,7 @@ function FocusRoomsPanel({
             <div style={{ marginBottom: 24 }}>
               {/* Search Input */}
               <div style={{ position: 'relative', marginBottom: 16 }}>
-                <Search size={16} aria-hidden="true" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)' }} />
+                <Search size={16} aria-hidden="true" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: getTextOpacity(theme, 0.5) }} />
                 <input
                   type="search"
                   aria-label="Search rooms"
@@ -242,7 +242,7 @@ function FocusRoomsPanel({
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
-                      color: 'rgba(255,255,255,0.7)',
+                      color: getTextOpacity(theme, 0.7),
                       cursor: 'pointer',
                       padding: 4
                     }}
@@ -292,22 +292,22 @@ function FocusRoomsPanel({
 
               {/* Room Count */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span role="status" style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
+                <span role="status" style={{ fontSize: 14, color: getTextOpacity(theme, 0.7) }}>
                   {filteredRooms.length} room{filteredRooms.length !== 1 ? 's' : ''} found
                 </span>
               </div>
             </div>
 
             {roomsLoading && rooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.7)' }}>
+              <div style={{ textAlign: 'center', padding: 40, color: getTextOpacity(theme, 0.7) }}>
                 Loading rooms...
               </div>
             ) : roomsLoading && rooms.length > 0 ? (
-              <div style={{ textAlign: 'center', padding: 12, color: 'rgba(255,255,255,0.7)' }}>
+              <div style={{ textAlign: 'center', padding: 12, color: getTextOpacity(theme, 0.7) }}>
                 Updating rooms...
               </div>
             ) : filteredRooms.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.7)' }}>
+              <div style={{ textAlign: 'center', padding: 40, color: getTextOpacity(theme, 0.7) }}>
                 {rooms.length === 0 ? 'No active rooms. Create one to get started!' : 'No rooms match your search criteria.'}
               </div>
             ) : (
@@ -667,7 +667,7 @@ function FocusRoomsPanel({
 
             {/* Participants */}
             <section aria-labelledby="room-participants-heading" style={{ marginBottom: 24 }}>
-              <h3 id="room-participants-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <h3 id="room-participants-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: getTextOpacity(theme, 0.7), textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Participants ({getParticipantCount(currentRoom)}/{currentRoom.maxParticipants})
               </h3>
               <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 8, listStyle: 'none', margin: 0, padding: 0 }}>
@@ -731,14 +731,14 @@ function FocusRoomsPanel({
                           {currentRoom.timerType === 'composite' && compositeItems.length > 0 && (
                             <div style={{ position: 'absolute', right: 24, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 100 }}>
                               {compositeItems.map((item, idx) => (
-                                <div key={idx} style={{ fontSize: 10, color: idx === (currentRoom.currentStep || 0) ? item.color : idx < (currentRoom.currentStep || 0) ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.2)', fontWeight: idx === (currentRoom.currentStep || 0) ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
+                                <div key={idx} style={{ fontSize: 10, color: idx === (currentRoom.currentStep || 0) ? item.color : idx < (currentRoom.currentStep || 0) ? getTextOpacity(theme, 0.4) : getTextOpacity(theme, 0.2), fontWeight: idx === (currentRoom.currentStep || 0) ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
                               ))}
                             </div>
                           )}
                           <div style={{ fontSize: 72, fontWeight: 300, color: theme.accent, marginBottom: 8 }}>
                             {formatTime(remainingTime)}
                           </div>
-                          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
+                          <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7) }}>
                             {currentRoom.timerType === 'composite' ? `${itemType === 'steps' ? 'Step' : 'Exercise'} ${(currentRoom.currentStep || 0) + 1} of ${compositeItems.length}` : 'Time Remaining'}
                           </div>
                         </div>
@@ -790,7 +790,7 @@ function FocusRoomsPanel({
 
             {/* Chat */}
             <section aria-labelledby="room-chat-heading">
-              <h3 id="room-chat-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <h3 id="room-chat-heading" style={{ fontSize: 12, fontWeight: 400, margin: '0 0 12px', color: getTextOpacity(theme, 0.7), textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Chat
               </h3>
               <div
@@ -810,7 +810,7 @@ function FocusRoomsPanel({
                 }}
               >
                 {messages.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.7)', fontSize: 13 }}>
+                  <div style={{ textAlign: 'center', padding: 20, color: getTextOpacity(theme, 0.7), fontSize: 13 }}>
                     No messages yet. Say hi! 👋
                   </div>
                 ) : (
@@ -832,7 +832,7 @@ function FocusRoomsPanel({
                             alt=""
                             style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover' }}
                           />
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 4 }}>
+                          <div style={{ fontSize: 11, color: getTextOpacity(theme, 0.7), marginBottom: 4 }}>
                             {participant?.displayName || 'Unknown'}
                           </div>
                         </div>
@@ -940,28 +940,28 @@ function FocusRoomsPanel({
             <div style={{ marginBottom: 24, padding: 16, background: 'rgba(255,255,255,0.05)', borderRadius: theme.borderRadius }}>
               {calendarExportRoom.scheduledFor ? (
                 <>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 8 }}>
+                  <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7), marginBottom: 8 }}>
                     📆 Scheduled for: <strong>{new Date(calendarExportRoom.scheduledFor).toLocaleString()}</strong>
                   </div>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
+                  <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7) }}>
                     ⏱️ Duration: <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
                   </div>
                 </>
               ) : (
                 <>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 8 }}>
+                  <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7), marginBottom: 8 }}>
                     📝 Room: <strong>{calendarExportRoom.name}</strong>
                   </div>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
+                  <div style={{ fontSize: 13, color: getTextOpacity(theme, 0.7) }}>
                     ⏱️ Default Duration: <strong>{Math.floor(calendarExportRoom.duration / 60)} minutes</strong>
                   </div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 8, fontStyle: 'italic' }}>
+                  <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.5), marginTop: 8, fontStyle: 'italic' }}>
                     💡 This room is not scheduled. You can still export it with a custom time in your calendar.
                   </div>
                 </>
               )}
             </div>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, marginBottom: 24 }}>
+            <p style={{ color: getTextOpacity(theme, 0.7), fontSize: 14, marginBottom: 24 }}>
               Choose how to export this room to your calendar:
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

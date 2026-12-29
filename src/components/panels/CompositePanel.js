@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Save, ChevronUp, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { WORKOUT_CATEGORIES, WORKOUT_DIFFICULTIES, COMMON_TAGS } from '../../services/workoutTemplates';
-import { getTextOpacity } from '../../utils/colorContrast';
+import { getTextOpacity, getContrastColor } from '../../utils/colorContrast';
 
 const SESSION_TYPES = {
   routine: { name: 'Routine', icon: '📝', description: 'Multi-step routines and sequences' },
@@ -94,7 +94,7 @@ const CompositePanel = ({
             border: 'none', 
             borderRadius: theme.borderRadius, 
             padding: '8px 16px', 
-            color: 'white', 
+            color: getContrastColor(theme.accent), 
             cursor: 'pointer', 
             fontSize: 14, 
             fontWeight: 600 
@@ -141,7 +141,7 @@ const CompositePanel = ({
                       style={{ 
                         background: 'transparent', 
                         border: 'none', 
-                        color: idx === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.5)', 
+                        color: idx === 0 ? getTextOpacity(theme, 0.2) : getTextOpacity(theme, 0.5), 
                         cursor: idx === 0 ? 'default' : 'pointer', 
                         padding: 0 
                       }}
@@ -154,7 +154,7 @@ const CompositePanel = ({
                       style={{ 
                         background: 'transparent', 
                         border: 'none', 
-                        color: idx === sequence.length - 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.5)', 
+                        color: idx === sequence.length - 1 ? getTextOpacity(theme, 0.2) : getTextOpacity(theme, 0.5), 
                         cursor: idx === sequence.length - 1 ? 'default' : 'pointer', 
                         padding: 0 
                       }}
@@ -320,7 +320,7 @@ const CompositePanel = ({
                       border: 'none', 
                       borderRadius: theme.borderRadius, 
                       padding: 15, 
-                      color: 'white', 
+                      color: getContrastColor(theme.accent), 
                       cursor: 'pointer', 
                       fontSize: 14, 
                       fontWeight: 600 

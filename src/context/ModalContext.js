@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import useDialogFocus from '../hooks/useDialogFocus';
+import { getTextOpacity } from '../utils/colorContrast';
 
 const ModalContext = createContext(null);
 
@@ -51,7 +52,7 @@ function ModalDialog({ modal, setModal }) {
         <div style={{ position: 'relative', zIndex: 1210, width: 'min(540px, 92%)' }}>
         <div ref={dialogRef} role={modal.type === 'alert' ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby="app-modal-title" aria-describedby="app-modal-message" style={{ background: modal.theme?.card || '#111', borderRadius: (modal.theme?.borderRadius ?? 12), padding: 18, color: modal.theme?.text || '#fff', boxShadow: '0 12px 40px rgba(0,0,0,0.6)' }}>
           <h2 id="app-modal-title" style={{ fontSize: 16, fontWeight: 700, marginBottom: 8, marginTop: 0 }}>{modal.title}</h2>
-          <div id="app-modal-message" style={{ fontSize: 14, marginBottom: 12, color: 'rgba(255,255,255,0.85)' }}>{modal.message}</div>
+          <div id="app-modal-message" style={{ fontSize: 14, marginBottom: 12, color: getTextOpacity(modal.theme || {}, 0.85) }}>{modal.message}</div>
 
           {modal.type === 'prompt' && (
             <input
@@ -74,7 +75,7 @@ function ModalDialog({ modal, setModal }) {
             {modal.type === 'confirm' && (
               <button
                 onClick={() => { modal.resolve(false); setModal(null); }}
-                style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: 'white' }}
+                style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: (modal.theme?.text || '#fff') }}
               >
                 Cancel
               </button>
@@ -82,7 +83,7 @@ function ModalDialog({ modal, setModal }) {
             {modal.type === 'prompt' && (
               <button
                 onClick={() => { modal.resolve(null); setModal(null); }}
-                style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: 'white' }}
+                style={{ padding: '8px 12px', borderRadius: (modal.theme?.borderRadius ?? 8), background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: (modal.theme?.text || '#fff') }}
               >
                 Cancel
               </button>

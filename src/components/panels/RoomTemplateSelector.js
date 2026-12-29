@@ -1,6 +1,7 @@
 import React from 'react';
 import { ROOM_TEMPLATES } from '../../services/roomTemplates';
 import { Clock, Users, Target } from 'lucide-react';
+import { getTextOpacity } from '../../utils/colorContrast';
 
 /**
  * RoomTemplateSelector Component
@@ -39,7 +40,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
         <h2 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 12px 0', color: theme.text }}>
           Create a New Room
         </h2>
-        <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', margin: 0 }}>
+        <p style={{ fontSize: 14, color: getTextOpacity(theme, 0.6), margin: 0 }}>
           Choose a template or create a custom room
         </p>
       </div>
@@ -52,7 +53,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
             <div style={{ 
               fontSize: 14, 
               fontWeight: 700, 
-              color: 'rgba(255,255,255,0.6)',
+              color: getTextOpacity(theme, 0.6),
               marginBottom: 16,
               display: 'flex',
               alignItems: 'center',
@@ -109,7 +110,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
                   {/* Description */}
                   <p style={{
                     fontSize: 13,
-                    color: 'rgba(255,255,255,0.6)',
+                    color: getTextOpacity(theme, 0.6),
                     margin: '0 0 16px 0',
                     lineHeight: 1.4
                   }}>
@@ -128,7 +129,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
-                      color: 'rgba(255,255,255,0.6)'
+                      color: getTextOpacity(theme, 0.6)
                     }}>
                       <Clock size={14} />
                       {Math.floor(template.duration / 60)}m
@@ -138,7 +139,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
-                      color: 'rgba(255,255,255,0.6)'
+                      color: getTextOpacity(theme, 0.6)
                     }}>
                       <Users size={14} />
                       Up to {template.maxParticipants}
@@ -156,7 +157,7 @@ export default function RoomTemplateSelector({ theme, onSelectTemplate, onSkip }
                     marginBottom: 16
                   }}>
                     <Target size={14} style={{ marginTop: 2, color: theme.accent, flexShrink: 0 }} />
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
+                    <div style={{ fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
                       {template.goal}
                     </div>
                   </div>
