@@ -1,5 +1,7 @@
 import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
+import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
+import { countActiveRooms } from '../../utils/roomUtils';
 
 /**
  * Firebase implementation of IRealtimeService
@@ -18,9 +20,12 @@ class FirebaseService extends IRealtimeService {
     this.auth = null;
     this.currentUserId = null;
     this.presenceInterval = null;
+    // key -> Set of unsubscribe functions returned by onValue
     this.subscriptions = new Map();
     this.cleanupTimers = new Map(); // timers for scheduled room removals
-  this.participantCleanupTimers = new Map(); // periodic cleanup timers for stale participants (creator-only)
+    this.connectedUnsubscribe = null; // .info/connected listener
+    this.activeRoomId = null; // room this client is a participant of (for onDisconnect)
+    this.activeParticipantInfo = null;
     this.config = {};
   }
 
@@ -31,7 +36,7 @@ class FirebaseService extends IRealtimeService {
   async initialize(config) {
     try {
       const { initializeApp } = await import('firebase/app');
-  const { getDatabase, ref, set, get, onValue, off, remove, serverTimestamp, runTransaction, update } = await import('firebase/database');
+      const { getDatabase, ref, set, get, onValue, remove, serverTimestamp, runTransaction, update, onDisconnect } = await import('firebase/database');
       const { getAuth, signInAnonymously } = await import('firebase/auth');
 
       // Initialize Firebase
@@ -40,7 +45,7 @@ class FirebaseService extends IRealtimeService {
       this.auth = getAuth(app);
 
   // Store Firebase methods for later use
-  this.firebase = { ref, set, get, onValue, off, remove, serverTimestamp, runTransaction, update };
+  this.firebase = { ref, set, get, onValue, remove, serverTimestamp, runTransaction, update, onDisconnect };
   // store config (e.g., roomRemovalDelaySec)
   this.config = config || {};
 
@@ -157,12 +162,16 @@ class FirebaseService extends IRealtimeService {
    * Calls updatePresence every 60 seconds
    */
   startPresenceHeartbeat(intervalMs = 60000, metadata = {}) {
+    // Avoid leaking a previous interval when called more than once
+    this.stopPresenceHeartbeat();
+    this.enablePresenceTracking();
+
     // Initial update
-    this.updatePresence(this.currentUserId, metadata);
+    this.updatePresence(this.currentUserId, metadata).catch((e) => logger.warn('Presence update failed', e));
 
     // Setup interval
     this.presenceInterval = setInterval(() => {
-      this.updatePresence(this.currentUserId, metadata);
+      this.updatePresence(this.currentUserId, metadata).catch((e) => logger.warn('Presence update failed', e));
     }, intervalMs);
   }
 
@@ -188,16 +197,130 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
+   * Listen to .info/connected and (re-)register onDisconnect handlers every time the
+   * connection is (re-)established. Firebase clears onDisconnect handlers once they fire,
+   * so they must be registered again after each reconnect.
+   * Real departures (tab closed, network lost) are handled by the server via onDisconnect;
+   * hidden tabs keep their presence.
+   */
+  enablePresenceTracking() {
+    if (!this.db || this.connectedUnsubscribe) return;
+    const { ref, onValue } = this.firebase;
+    let wasConnected = false;
+    this.connectedUnsubscribe = onValue(ref(this.db, '.info/connected'), (snapshot) => {
+      if (!snapshot || snapshot.val() !== true) return;
+      const isReconnect = wasConnected;
+      wasConnected = true;
+      this.registerDisconnectHandlers(isReconnect).catch((e) => logger.warn('Failed to register onDisconnect handlers', e));
+    });
+  }
+
+  async registerDisconnectHandlers(isReconnect = false) {
+    if (!this.db || !this.currentUserId) return;
+    const { ref, onDisconnect } = this.firebase;
+    const uid = this.currentUserId;
+
+    await onDisconnect(ref(this.db, `presence/${uid}`)).remove();
+
+    const roomId = this.activeRoomId;
+    if (roomId) {
+      await this.registerRoomDisconnectHandlers(roomId);
+      // After a reconnect the server may already have removed our membership; restore it
+      if (isReconnect) await this.restoreRoomMembership(roomId);
+    }
+
+    await this.updatePresence(uid);
+  }
+
+  async registerRoomDisconnectHandlers(roomId, uid = this.currentUserId) {
+    const { ref, onDisconnect } = this.firebase;
+    await onDisconnect(ref(this.db, `focusRooms/${roomId}/participants/${uid}`)).remove();
+    await onDisconnect(ref(this.db, `userRooms/${uid}`)).remove();
+  }
+
+  async cancelRoomDisconnectHandlers(roomId, uid = this.currentUserId) {
+    const { ref, onDisconnect } = this.firebase;
+    await onDisconnect(ref(this.db, `focusRooms/${roomId}/participants/${uid}`)).cancel();
+    await onDisconnect(ref(this.db, `userRooms/${uid}`)).cancel();
+  }
+
+  async restoreRoomMembership(roomId, uid = this.currentUserId) {
+    const { ref, get, update } = this.firebase;
+    const roomSnap = await get(ref(this.db, `focusRooms/${roomId}`));
+    if (!roomSnap.exists()) {
+      // Room is gone; stop tracking it
+      if (this.activeRoomId === roomId) {
+        this.activeRoomId = null;
+        this.activeParticipantInfo = null;
+      }
+      return;
+    }
+    const room = roomSnap.val();
+    if (room.participants && room.participants[uid]) return;
+    const updates = {};
+    updates[`focusRooms/${roomId}/participants/${uid}`] = this.activeParticipantInfo || { joinedAt: Date.now() };
+    updates[`userRooms/${uid}`] = roomId;
+    await update(ref(this.db, '/'), updates);
+  }
+
+  /**
+   * Track an unsubscribe function under a key so leaveFocusRoom/disconnect can detach it.
+   * Returns an idempotent unsubscribe function.
+   */
+  trackSubscription(key, unsubscribe) {
+    if (!this.subscriptions.has(key)) this.subscriptions.set(key, new Set());
+    const set = this.subscriptions.get(key);
+    let active = true;
+    const wrapped = () => {
+      if (!active) return;
+      active = false;
+      try { unsubscribe(); } catch (e) { logger.warn('Unsubscribe failed for', key, e); }
+      set.delete(wrapped);
+      if (set.size === 0 && this.subscriptions.get(key) === set) this.subscriptions.delete(key);
+    };
+    set.add(wrapped);
+    return wrapped;
+  }
+
+  unsubscribeKey(key) {
+    const set = this.subscriptions.get(key);
+    if (!set) return;
+    Array.from(set).forEach((unsub) => unsub());
+    this.subscriptions.delete(key);
+  }
+
+  /**
+   * Returns true when focusRooms/{roomId} exists. Used to avoid writes that would
+   * recreate a stub of a room that was already deleted.
+   */
+  async roomExists(roomId) {
+    const { ref, get } = this.firebase;
+    const snap = await get(ref(this.db, `focusRooms/${roomId}`));
+    return snap.exists();
+  }
+
+  /**
+   * Mark a room completed and clear its timer, but only if the room still exists.
+   * Returns true if the write happened.
+   */
+  async markRoomCompletedIfExists(roomId) {
+    if (!(await this.roomExists(roomId))) return false;
+    const { ref, update } = this.firebase;
+    await update(ref(this.db, `focusRooms/${roomId}`), { completed: true, timer: null });
+    return true;
+  }
+
+  /**
    * Subscribe to active users count (real-time)
    * Only use this if you need live updates, otherwise use getActiveUsersCount()
    */
   subscribeToActiveUsers(callback) {
     if (!this.db) throw new Error('Service not initialized');
 
-    const { ref, onValue, off } = this.firebase;
+    const { ref, onValue } = this.firebase;
     const presenceRef = ref(this.db, 'presence');
 
-    const listener = onValue(presenceRef, (snapshot) => {
+    const unsubscribe = onValue(presenceRef, (snapshot) => {
       const now = Date.now();
       const ACTIVE_THRESHOLD = 2 * 60 * 1000;
 
@@ -214,8 +337,7 @@ class FirebaseService extends IRealtimeService {
       callback(count);
     });
 
-    // Return unsubscribe function
-    return () => off(presenceRef, 'value', listener);
+    return this.trackSubscription('presence', unsubscribe);
   }
 
   // === FOCUS ROOMS ===
@@ -292,9 +414,8 @@ class FirebaseService extends IRealtimeService {
     const focusRoomsSnapshot = await get(focusRoomsRef);
     let activeRoomCount = 0;
     if (focusRoomsSnapshot.exists()) {
-      const rooms = focusRoomsSnapshot.val();
-      // Count only active and scheduled rooms (not completed)
-      activeRoomCount = Object.values(rooms).filter(r => r && r.status !== 'completed').length;
+      // Count only real, not completed rooms (stubs and completed rooms are ignored)
+      activeRoomCount = countActiveRooms(focusRoomsSnapshot.val());
     }
     if (activeRoomCount >= 100) {
       throw new Error('Maximum number of active rooms (100) has been reached. Please try again later.');
@@ -458,12 +579,21 @@ class FirebaseService extends IRealtimeService {
         }
       }
 
-      await set(participantRef, {
+      const participantInfo = {
         joinedAt: Date.now(),
         displayName: userInfo.displayName || `User ${userId.substr(0, 6)}`,
         avatarUrl,
         ...userInfo
-      });
+      };
+      await set(participantRef, participantInfo);
+      if (userId === this.currentUserId) {
+        this.activeRoomId = roomId;
+        this.activeParticipantInfo = participantInfo;
+        // Remove our membership server-side if this client really goes away
+        this.registerRoomDisconnectHandlers(roomId, userId)
+          .catch((e) => logger.warn('Failed to register room onDisconnect handlers', e));
+        this.enablePresenceTracking();
+      }
       // If a scheduled cleanup/removal exists for this room (eg. room was empty), cancel it because someone re-joined
       if (this.cleanupTimers.has(roomId)) {
         clearTimeout(this.cleanupTimers.get(roomId));
@@ -498,6 +628,14 @@ class FirebaseService extends IRealtimeService {
 
     try {
       await update(rootRef, updates);
+      if (userId === this.currentUserId) {
+        if (this.activeRoomId === roomId) {
+          this.activeRoomId = null;
+          this.activeParticipantInfo = null;
+        }
+        this.cancelRoomDisconnectHandlers(roomId, userId)
+          .catch((e) => logger.warn('Failed to cancel room onDisconnect handlers', e));
+      }
     } catch (err) {
       if (err && err.code && (err.code === 'PERMISSION_DENIED' || (err.message && err.message.toLowerCase().includes('permission_denied')))) {
         throw new Error('Permission denied when leaving room: ensure Realtime DB rules allow the user to remove their participant and userRooms entries.');
@@ -556,14 +694,7 @@ class FirebaseService extends IRealtimeService {
                   logger.info('Attempting full removal updates:', updates2);
                   await update(rootRef(this.db, '/'), updates2);
                   logger.info(`Empty room ${roomId} removed by creator ${this.currentUserId}`);
-                } else {
-                  // mark completed (safe for non-creator)
-                  const { ref: rootRef, update } = this.firebase;
-                  const updates2 = {};
-                  updates2[`focusRooms/${roomId}/completed`] = true;
-                  updates2[`focusRooms/${roomId}/timer`] = null;
-                  logger.info('Attempting mark-completed updates:', updates2);
-                  await update(rootRef(this.db, '/'), updates2);
+                } else if (await this.markRoomCompletedIfExists(roomId)) {
                   logger.info(`Empty room ${roomId} marked completed by non-creator ${this.currentUserId}`);
                 }
               } else {
@@ -582,35 +713,23 @@ class FirebaseService extends IRealtimeService {
       logger.warn('Post-leave room check failed:', e);
     }
 
-    // Clean up any subscriptions for this room to prevent ghost updates
-    const keysToCleanup = [`room_${roomId}`, `messages_${roomId}`, `timer_${roomId}`];
-    keysToCleanup.forEach(key => {
-      const sub = this.subscriptions.get(key);
-      if (sub) {
-        try {
-          const { off } = this.firebase;
-          off(sub.ref, 'value', sub.listener);
-          this.subscriptions.delete(key);
-          console.log(`Cleaned up subscription for ${key} after user ${userId} left room ${roomId}`);
-        } catch (e) {
-          console.warn('Failed to cleanup subscription', key, e);
-        }
-      }
-    });
-
-    console.log(`User ${userId} left room ${roomId}. Subscriptions remaining:`, this.subscriptions.size);
+    // Detach every listener for this room's messages and timer so the user who left gets no more updates.
+    // Room-level listeners are detached too; callers that still want the room in a list re-subscribe.
+    [`room_${roomId}`, `messages_${roomId}`, `timer_${roomId}`].forEach((key) => this.unsubscribeKey(key));
+    logger.info(`User ${userId} left room ${roomId}. Subscriptions remaining:`, this.subscriptions.size);
   }
 
   /**
    * Subscribe to focus room updates
+   * Removing inactive members is done server-side (Cloud Function); clients only remove themselves.
    */
   subscribeToFocusRoom(roomId, callback) {
     if (!this.db) throw new Error('Service not initialized');
 
-    const { ref, onValue, off } = this.firebase;
+    const { ref, onValue } = this.firebase;
     const roomRef = ref(this.db, `focusRooms/${roomId}`);
 
-    const listener = onValue(roomRef, (snapshot) => {
+    const unsubscribe = onValue(roomRef, (snapshot) => {
       if (snapshot.exists()) {
         callback({ id: roomId, ...snapshot.val() });
       } else {
@@ -618,100 +737,7 @@ class FirebaseService extends IRealtimeService {
       }
     });
 
-    const key = `room_${roomId}`;
-    this.subscriptions.set(key, { ref: roomRef, listener });
-
-    // If the current client is the room creator, start a periodic cleanup job to remove stale participants
-    // This will run whenever we receive an update and the room indicates this client is creator
-    const maybeStartCreatorCleanup = async (snapshotVal) => {
-      try {
-        const room = snapshotVal;
-        if (!room) return;
-        if (room.createdBy && room.createdBy === this.currentUserId) {
-          // start cleanup if not already running
-          if (!this.participantCleanupTimers.has(roomId)) {
-            const intervalMs = 60 * 1000; // run every minute
-            const inactiveThresholdMs = (2 * 60 * 1000); // 2 minutes
-            const timerId = setInterval(async () => {
-              try {
-                await this.cleanupStaleParticipants(roomId, inactiveThresholdMs);
-              } catch (e) {
-                logger.warn('Participant cleanup failed for', roomId, e);
-              }
-            }, intervalMs);
-            this.participantCleanupTimers.set(roomId, timerId);
-          }
-        } else {
-          // not creator: ensure no cleanup running
-          if (this.participantCleanupTimers.has(roomId)) {
-            clearInterval(this.participantCleanupTimers.get(roomId));
-            this.participantCleanupTimers.delete(roomId);
-          }
-        }
-      } catch (e) {
-        // ignore
-      }
-    };
-
-    // run initial check based on current snapshot value
-    // Note: listener above already calls callback with snapshot val; we also fetch once to decide cleanup start
-    (async () => {
-      try {
-        const snap = await this.firebase.get(roomRef);
-        maybeStartCreatorCleanup(snap.exists() ? snap.val() : null);
-      } catch (e) {}
-    })();
-
-    return () => {
-      off(roomRef, 'value', listener);
-      // stop any creator cleanup for this room
-      if (this.participantCleanupTimers.has(roomId)) {
-        clearInterval(this.participantCleanupTimers.get(roomId));
-        this.participantCleanupTimers.delete(roomId);
-      }
-      this.subscriptions.delete(key);
-    };
-  }
-
-  /**
-   * Remove stale participants from a room. Only the room creator should call this.
-   * It looks at presence/{uid}.lastSeen and removes participants whose lastSeen is older than inactiveThresholdMs.
-   */
-  async cleanupStaleParticipants(roomId, inactiveThresholdMs = 2 * 60 * 1000) {
-    if (!this.db) throw new Error('Service not initialized');
-    const { ref, get, update } = this.firebase;
-
-    const roomRef = ref(this.db, `focusRooms/${roomId}`);
-    const roomSnap = await get(roomRef);
-    if (!roomSnap.exists()) return;
-    const room = roomSnap.val();
-
-    // Only the creator may remove other participants
-    if (!room.createdBy || room.createdBy !== this.currentUserId) return;
-
-    const participants = room.participants || {};
-    if (Object.keys(participants).length === 0) return;
-
-    const presenceRef = ref(this.db, 'presence');
-    const presenceSnap = await get(presenceRef);
-    const now = Date.now();
-
-    const updates = {};
-    let any = false;
-    Object.keys(participants).forEach((uid) => {
-      if (uid === room.createdBy) return; // never remove creator
-      const p = presenceSnap.exists() && presenceSnap.child(uid).exists() ? presenceSnap.child(uid).val() : null;
-      const lastSeen = p && p.lastSeen ? p.lastSeen : 0;
-      if ((now - lastSeen) > inactiveThresholdMs) {
-        updates[`focusRooms/${roomId}/participants/${uid}`] = null;
-        updates[`userRooms/${uid}`] = null;
-        any = true;
-      }
-    });
-
-    if (any) {
-      await update(ref(this.db, '/'), updates);
-    }
+    return this.trackSubscription(`room_${roomId}`, unsubscribe);
   }
 
   /**
@@ -719,6 +745,9 @@ class FirebaseService extends IRealtimeService {
    */
   async sendMessage(roomId, userId = this.currentUserId, message) {
     if (!this.db) throw new Error('Service not initialized');
+
+    // Writing under a deleted room would recreate a stub room
+    if (!(await this.roomExists(roomId))) throw new Error('Room not found');
 
     const { ref, set } = this.firebase;
     const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -738,10 +767,10 @@ class FirebaseService extends IRealtimeService {
   subscribeToMessages(roomId, callback) {
     if (!this.db) throw new Error('Service not initialized');
 
-    const { ref, onValue, off } = this.firebase;
+    const { ref, onValue } = this.firebase;
     const messagesRef = ref(this.db, `focusRooms/${roomId}/messages`);
 
-    const listener = onValue(messagesRef, (snapshot) => {
+    const unsubscribe = onValue(messagesRef, (snapshot) => {
       const messages = [];
       if (snapshot.exists()) {
         snapshot.forEach((childSnapshot) => {
@@ -752,13 +781,7 @@ class FirebaseService extends IRealtimeService {
       callback(messages);
     });
 
-    const key = `messages_${roomId}`;
-    this.subscriptions.set(key, { ref: messagesRef, listener });
-
-    return () => {
-      off(messagesRef, 'value', listener);
-      this.subscriptions.delete(key);
-    };
+    return this.trackSubscription(`messages_${roomId}`, unsubscribe);
   }
 
   /**
@@ -812,7 +835,7 @@ class FirebaseService extends IRealtimeService {
       }
     }
 
-    const { ref, set, get, update } = this.firebase;
+    const { ref, get, update } = this.firebase;
 
     // Check if room is scheduled and time hasn't arrived yet
     const roomRef = ref(this.db, `focusRooms/${roomId}`);
@@ -825,29 +848,29 @@ class FirebaseService extends IRealtimeService {
       throw new Error('This room is scheduled for ' + new Date(room.scheduledFor).toLocaleString() + '. You cannot start the timer until the scheduled time.');
     }
 
-    // Handle composite timers
-    let timerDuration = duration;
-    if (timerType === 'composite' && timerData?.steps) {
-      const currentStepData = timerData.steps[timerData.currentStep || 0];
-      timerDuration = currentStepData ? (currentStepData.unit === 'sec' ? currentStepData.duration : currentStepData.duration * 60) : duration;
-    } else if (timerType === 'composite' && timerData?.exercises) {
-      const currentExerciseData = timerData.exercises[timerData.currentStep || 0];
-      timerDuration = currentExerciseData ? (currentExerciseData.unit === 'sec' || currentExerciseData.unit === 'seconds' ? currentExerciseData.duration : currentExerciseData.duration * 60) : duration;
-    }
-
-    const timerRef = ref(this.db, `focusRooms/${roomId}/timer`);
+    // Composite timers are written once for the whole sequence; every client derives the
+    // current step from startedAt + step durations (see utils/roomTimerSteps), so nobody
+    // has to write to the room when a step ends.
     const now = Date.now();
-    await set(timerRef, {
+    const compositeItems = timerType === 'composite' && timerData ? (timerData.steps || timerData.exercises || []) : [];
+    const isComposite = compositeItems.length > 0;
+    const startStep = isComposite ? Math.min(Math.max(0, timerData.currentStep || 0), compositeItems.length - 1) : 0;
+    const timerDuration = isComposite ? getCompositeTotalSec(compositeItems, startStep) : duration;
+
+    const timer = {
       startedAt: now,
       endsAt: now + (timerDuration * 1000),
       duration: timerDuration
-    });
+    };
+    if (isComposite) {
+      timer.composite = true;
+      timer.startStep = startStep;
+    }
 
-    // Update room with timerType and compositeTimer
-    const roomUpdate = { timerType };
+    const roomUpdate = { timer, timerType };
     if (timerType === 'composite' && timerData) {
       roomUpdate.compositeTimer = timerData;
-      roomUpdate.currentStep = timerData.currentStep || 0;
+      roomUpdate.currentStep = startStep;
     } else {
       roomUpdate.compositeTimer = null;
       roomUpdate.currentStep = 0;
@@ -856,7 +879,7 @@ class FirebaseService extends IRealtimeService {
     // Schedule room removal after timer end + configured delay
     try {
       const delaySec = (this.config && this.config.roomRemovalDelaySec) || parseInt(process.env.REACT_APP_ROOM_REMOVAL_DELAY_SEC || '30', 10);
-      const totalMs = (duration + delaySec) * 1000;
+      const totalMs = (timerDuration + delaySec) * 1000;
       if (this.cleanupTimers.has(roomId)) {
         clearTimeout(this.cleanupTimers.get(roomId));
       }
@@ -880,12 +903,8 @@ class FirebaseService extends IRealtimeService {
               updates[`userRooms/${room.createdBy}`] = null;
               await update(rootRef, updates);
               logger.info(`Room ${roomId} removed after timeout by creator`);
-            } else {
+            } else if (await this.markRoomCompletedIfExists(roomId)) {
               // Mark room as completed and clear the timer so viewers know it's finished.
-              const roomUpdates = {};
-              roomUpdates[`focusRooms/${roomId}/completed`] = true;
-              roomUpdates[`focusRooms/${roomId}/timer`] = null;
-              await update(ref(this.db, '/'), roomUpdates);
               logger.info(`Room ${roomId} marked completed after timeout (cleanup by non-creator)`);
             }
           }
@@ -1004,6 +1023,7 @@ class FirebaseService extends IRealtimeService {
     if (!this.db) throw new Error('Service not initialized');
     const { ref, update } = this.firebase;
     try {
+      if (!(await this.roomExists(roomId))) throw new Error('Room not found');
       const roomRef = ref(this.db, `focusRooms/${roomId}`);
       // update at the room ref to apply partial updates
       await update(roomRef, updates);
@@ -1078,20 +1098,14 @@ class FirebaseService extends IRealtimeService {
   subscribeToRoomTimer(roomId, callback) {
     if (!this.db) throw new Error('Service not initialized');
 
-    const { ref, onValue, off } = this.firebase;
+    const { ref, onValue } = this.firebase;
     const timerRef = ref(this.db, `focusRooms/${roomId}/timer`);
 
-    const listener = onValue(timerRef, (snapshot) => {
+    const unsubscribe = onValue(timerRef, (snapshot) => {
       callback(snapshot.exists() ? snapshot.val() : null);
     });
 
-    const key = `timer_${roomId}`;
-    this.subscriptions.set(key, { ref: timerRef, listener });
-
-    return () => {
-      off(timerRef, 'value', listener);
-      this.subscriptions.delete(key);
-    };
+    return this.trackSubscription(`timer_${roomId}`, unsubscribe);
   }
 
   /**
@@ -1105,11 +1119,12 @@ class FirebaseService extends IRealtimeService {
     await this.removePresence();
 
     // Unsubscribe from all
-    this.subscriptions.forEach(({ ref, listener }) => {
-      const { off } = this.firebase;
-      off(ref, 'value', listener);
-    });
+    Array.from(this.subscriptions.keys()).forEach((key) => this.unsubscribeKey(key));
     this.subscriptions.clear();
+    if (this.connectedUnsubscribe) {
+      this.connectedUnsubscribe();
+      this.connectedUnsubscribe = null;
+    }
 
     logger.info('Firebase service disconnected');
   }

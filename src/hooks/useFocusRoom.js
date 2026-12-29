@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import RealtimeServiceFactory, { ServiceType } from '../services/RealtimeServiceFactory';
 import firebaseConfig from '../config/firebase.config';
 import { logger } from '../utils/logger';
+import { deriveRoomTimerView } from '../utils/roomTimerSteps';
 
 /**
  * Hook for managing focus rooms
@@ -27,6 +28,11 @@ const useFocusRoom = () => {
   const subscriptionsRef = useRef(new Map());
   // Track room IDs that the user has explicitly left (to prevent re-subscription)
   const leftRoomIdsRef = useRef(new Set());
+  // Unsubscribe for the joined room's room/messages/timer listeners. Kept in a ref because
+  // currentRoom is replaced by every snapshot and would lose a property attached to it.
+  const activeRoomUnsubRef = useRef(null);
+  // Bumped at composite step boundaries so the derived step is recomputed without any writes
+  const [stepTick, setStepTick] = useState(0);
 
   /**
    * Initial fetch to get room list, then subscribe to each room for real-time updates
@@ -240,8 +246,10 @@ const useFocusRoom = () => {
         setRoomTimer(timer);
       });
 
-      // Store unsubscribe functions
-      room._unsubscribe = () => {
+      if (activeRoomUnsubRef.current) {
+        try { activeRoomUnsubRef.current(); } catch (e) {}
+      }
+      activeRoomUnsubRef.current = () => {
         unsubscribeRoom();
         unsubscribeMessages();
         unsubscribeTimer();
@@ -354,9 +362,9 @@ const useFocusRoom = () => {
       }
       subscribedRoomIdsRef.current.delete(currentRoom.id);
 
-      // Also call currentRoom._unsubscribe if present (legacy - for room, messages, timer)
-      if (currentRoom._unsubscribe) {
-        try { currentRoom._unsubscribe(); } catch (e) {}
+      if (activeRoomUnsubRef.current) {
+        try { activeRoomUnsubRef.current(); } catch (e) {}
+        activeRoomUnsubRef.current = null;
       }
 
       // Remove the left room from rooms list to prevent re-subscription and ghost updates
@@ -466,11 +474,31 @@ const useFocusRoom = () => {
    */
   useEffect(() => {
     return () => {
-      if (currentRoom && currentRoom._unsubscribe) {
-        currentRoom._unsubscribe();
+      if (activeRoomUnsubRef.current) {
+        try { activeRoomUnsubRef.current(); } catch (e) {}
+        activeRoomUnsubRef.current = null;
       }
     };
-  }, [currentRoom]);
+  }, []);
+
+  /**
+   * Current room with the composite step derived from the shared start time.
+   */
+  const currentRoomView = useMemo(
+    () => deriveRoomTimerView(currentRoom, Date.now()),
+    // stepTick forces recomputation when a step boundary passes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentRoom, stepTick]
+  );
+
+  useEffect(() => {
+    const timer = currentRoomView && currentRoomView.timer;
+    if (!timer || !timer.composite || typeof timer.stepEndsAt !== 'number') return undefined;
+    const delay = timer.stepEndsAt - Date.now();
+    if (delay <= 0 || timer.stepEndsAt >= timer.endsAt) return undefined;
+    const timeoutId = setTimeout(() => setStepTick((n) => n + 1), delay + 20);
+    return () => clearTimeout(timeoutId);
+  }, [currentRoomView]);
 
   /**
    * Subscribe to room updates as the rooms list changes
@@ -589,7 +617,7 @@ const useFocusRoom = () => {
   return {
     // State
     rooms,
-    currentRoom,
+    currentRoom: currentRoomView,
     messages,
     roomTimer,
     loading,

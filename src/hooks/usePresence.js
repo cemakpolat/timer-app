@@ -11,6 +11,7 @@ import { logger } from '../utils/logger';
  * Features:
  * - Efficient polling (not continuous connection)
  * - Automatic heartbeat
+ * - Presence survives hidden tabs; onDisconnect removes it on real departures
  * - Cleanup on unmount
  */
 const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollInterval = 30000 } = {}) => {
@@ -129,12 +130,12 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
     };
   }, [enableHeartbeat, heartbeatInterval, pollInterval, fetchActiveUsers]);
 
-  // Handle page visibility changes
+  // A hidden tab is still present (the user may be working in another tab). Real departures
+  // are handled server-side by onDisconnect (see FirebaseService.enablePresenceTracking).
+  // When the tab becomes visible again, refresh lastSeen in case timers were throttled.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        removePresence();
-      } else if (enableHeartbeat) {
+      if (!document.hidden && enableHeartbeat) {
         updatePresence();
       }
     };
@@ -144,7 +145,7 @@ const usePresence = ({ enableHeartbeat = true, heartbeatInterval = 60000, pollIn
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [enableHeartbeat, updatePresence, removePresence]);
+  }, [enableHeartbeat, updatePresence]);
 
   return {
     activeUsers,

@@ -1,5 +1,6 @@
 import { IRealtimeService } from '../interfaces/IRealtimeService';
 import { logger } from '../../utils/logger';
+import { getCompositeTotalSec } from '../../utils/roomTimerSteps';
 
 /**
  * Mock implementation for testing without Firebase
@@ -156,6 +157,7 @@ class MockRealtimeService extends IRealtimeService {
   }
 
   startPresenceHeartbeat(intervalMs = 60000) {
+    this.stopPresenceHeartbeat();
     this.updatePresence();
     this.heartbeatInterval = setInterval(() => {
       this.updatePresence();
@@ -165,6 +167,7 @@ class MockRealtimeService extends IRealtimeService {
   stopPresenceHeartbeat() {
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
     }
   }
 
@@ -376,7 +379,7 @@ class MockRealtimeService extends IRealtimeService {
   }
 
   async startRoomTimer(roomId, duration, timerType = 'timer', timerData = null) {
-    console.log('startRoomTimer called with', roomId, duration, timerType, timerData);
+    logger.debug('startRoomTimer called with', roomId, duration, timerType, timerData);
     const rooms = JSON.parse(localStorage.getItem('mockRooms') || '[]');
     const room = rooms.find(r => r.id === roomId);
 
@@ -392,40 +395,33 @@ class MockRealtimeService extends IRealtimeService {
 
     const now = Date.now();
 
-    // Set timer type and data
+    // Same model as FirebaseService: one timer write for the whole composite sequence;
+    // the current step is derived by clients (utils/roomTimerSteps).
     room.timerType = timerType;
+    const items = timerType === 'composite' && timerData ? (timerData.steps || timerData.exercises || []) : [];
+    const isComposite = items.length > 0;
+    const startStep = isComposite ? Math.min(Math.max(0, timerData.currentStep || 0), items.length - 1) : 0;
     if (timerType === 'composite') {
       room.compositeTimer = timerData;
-      room.currentStep = timerData?.currentStep || 0;
+      room.currentStep = startStep;
     }
-
-    // For composite timers, use the duration of the current step
-    let stepDuration = duration;
-    if (timerType === 'composite' && timerData?.steps) {
-      const currentStepData = timerData.steps[room.currentStep || 0];
-      if (currentStepData) {
-        stepDuration = currentStepData.unit === 'sec' ? currentStepData.duration : currentStepData.duration * 60;
-      }
-    }
+    const stepDuration = isComposite ? getCompositeTotalSec(items, startStep) : duration;
 
     room.timer = {
       startedAt: now,
       endsAt: now + (stepDuration * 1000),
       duration: stepDuration
     };
+    if (isComposite) {
+      room.timer.composite = true;
+      room.timer.startStep = startStep;
+    }
 
     localStorage.setItem('mockRooms', JSON.stringify(rooms));
 
     // Notify both timer and room listeners
     this.notifyListeners(`timer_${roomId}`, room.timer);
     this.notifyListeners(`room_${roomId}`, room);
-
-    // Auto-advance composite timer steps
-    if (timerType === 'composite' && timerData?.steps) {
-      setTimeout(() => {
-        this.advanceCompositeStep(roomId);
-      }, stepDuration * 1000);
-    }
 
     // Schedule room removal after timer end + mock-configured delay
     try {
@@ -444,43 +440,6 @@ class MockRealtimeService extends IRealtimeService {
       }, (stepDuration + delaySec) * 1000);
     } catch (e) {
       // ignore
-    }
-  }
-
-  advanceCompositeStep(roomId) {
-    const rooms = JSON.parse(localStorage.getItem('mockRooms') || '[]');
-    const room = rooms.find(r => r.id === roomId);
-
-    if (!room || room.timerType !== 'composite' || !room.compositeTimer?.steps) return;
-
-    const nextStep = (room.currentStep || 0) + 1;
-
-    if (nextStep < room.compositeTimer.steps.length) {
-      room.currentStep = nextStep;
-      const nextStepData = room.compositeTimer.steps[nextStep];
-      const stepDuration = nextStepData.unit === 'sec' ? nextStepData.duration : nextStepData.duration * 60;
-
-      const now = Date.now();
-      room.timer = {
-        startedAt: now,
-        endsAt: now + (stepDuration * 1000),
-        duration: stepDuration
-      };
-
-      localStorage.setItem('mockRooms', JSON.stringify(rooms));
-      this.notifyListeners(`room_${roomId}`, room);
-      this.notifyListeners(`timer_${roomId}`, room.timer);
-
-      // Schedule next step
-      setTimeout(() => {
-        this.advanceCompositeStep(roomId);
-      }, stepDuration * 1000);
-    } else {
-      // Composite timer completed
-      room.timer = null;
-      room.currentStep = 0;
-      localStorage.setItem('mockRooms', JSON.stringify(rooms));
-      this.notifyListeners(`room_${roomId}`, room);
     }
   }
 

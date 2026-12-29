@@ -670,9 +670,10 @@ function FocusRoomsPanel({
               >
                 {(() => {
                   // (Log removed for production cleanliness)
-                  const remainingTime = Math.max(0, Math.floor((currentRoom.timer.endsAt - Date.now()) / 1000));
+                  // stepEndsAt/stepDurationSec are derived per client for composite rooms (useFocusRoom)
+                  const remainingTime = Math.max(0, Math.floor(((currentRoom.timer.stepEndsAt || currentRoom.timer.endsAt) - Date.now()) / 1000));
                   const totalTime = currentRoom.timerType === 'composite' ? 
-                    (currentRoom.compositeTimer?.steps?.[currentRoom.currentStep || 0]?.duration || 
+                    (currentRoom.timer.stepDurationSec || currentRoom.compositeTimer?.steps?.[currentRoom.currentStep || 0]?.duration || 
                      currentRoom.compositeTimer?.exercises?.[currentRoom.currentStep || 0]?.duration || 0) : 
                     currentRoom.timer.duration;
                   const compositeItems = currentRoom.compositeTimer?.steps || currentRoom.compositeTimer?.exercises || [];

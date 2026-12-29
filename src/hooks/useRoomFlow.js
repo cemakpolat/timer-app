@@ -128,8 +128,12 @@ export default function useRoomFlow({
   const handleJoinRoom = useCallback(async (roomId) => {
     try {
       const displayName = getOrCreateDisplayName();
-      await joinRoom(roomId, { displayName });
-      startCompositeRoomTimer();
+      const joinedRoom = await joinRoom(roomId, { displayName });
+      // Joining must not restart a timer that is already running for the other members
+      const hasRunningTimer = joinedRoom && joinedRoom.timer && joinedRoom.timer.endsAt > Date.now();
+      if (!hasRunningTimer) {
+        startCompositeRoomTimer();
+      }
     } catch (err) {
       console.error('Join room error (UI):', err);
       showRealtimeErrorToast(err, 'Joining room');
