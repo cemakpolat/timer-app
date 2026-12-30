@@ -1,10 +1,8 @@
 # Roles for the CI deployment service account (github-actions@, see workload-identity.tf).
 #
-# Least privilege: CI can deploy Hosting, RTDB rules and 2nd gen Cloud Functions, and run
-# `terraform plan` (read-only) against this configuration. It can NOT change IAM policies,
-# service accounts, Workload Identity or enabled APIs. Changes to those resources (including
-# this file) must be applied by a project owner from a workstation; see README.md
-# ("CI permissions").
+# CI is the only place Terraform is applied (push to main), so it keeps the admin roles needed
+# to manage the IAM bindings, service accounts, Workload Identity and APIs in this
+# configuration (local.ci_terraform_roles). See README.md ("CI permissions").
 
 data "google_project" "this" {
   project_id = var.project_id
@@ -35,6 +33,69 @@ locals {
     # terraform plan: read the web app config (API key) for the firebase_* outputs
     "roles/serviceusage.apiKeysViewer",
   ])
+
+  # Needed by `terraform apply` itself. Granted before the roadmap 2.6 split and kept, because
+  # dropping them in the same CI apply that still has to change IAM would lock CI out mid-run.
+  ci_terraform_roles = toset([
+    "roles/resourcemanager.projectIamAdmin", # project IAM bindings
+    "roles/iam.securityAdmin",               # IAM on service accounts, buckets, Cloud Run
+    "roles/iam.serviceAccountAdmin",         # create/delete service accounts
+    "roles/iam.serviceAccountUser",          # act as any runtime service account
+    "roles/iam.workloadIdentityPoolAdmin",   # GitHub Workload Identity pool/provider
+    "roles/serviceusage.serviceUsageAdmin",  # enable APIs (google_project_service)
+    "roles/firebase.admin",                  # Firebase project, web app, RTDB instance
+    "roles/cloudfunctions.admin",
+    "roles/storage.admin", # Firebase storage bucket and state bucket bootstrap
+    "roles/pubsub.admin",  # remove the legacy cleanup topic
+  ])
+}
+
+resource "google_project_iam_member" "github_actions_terraform_roles" {
+  for_each = local.ci_terraform_roles
+
+  project = var.project_id
+  role    = each.value
+  member  = local.ci_member
+}
+
+moved {
+  from = google_project_iam_member.github_actions_project_iam_admin
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/resourcemanager.projectIamAdmin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_wif
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/iam.securityAdmin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_iam_serviceAccountUser
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/iam.serviceAccountUser"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_wif_admin
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/iam.workloadIdentityPoolAdmin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_firebase_admin
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/firebase.admin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_cloud_functions
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/cloudfunctions.admin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_storage
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/storage.admin"]
+}
+
+moved {
+  from = google_project_iam_member.github_actions_pubsub
+  to   = google_project_iam_member.github_actions_terraform_roles["roles/pubsub.admin"]
 }
 
 resource "google_project_iam_member" "github_actions_roles" {
@@ -76,6 +137,8 @@ resource "google_service_account" "functions_runtime" {
   account_id   = "timer-functions-runtime"
   display_name = "Timer app Cloud Functions runtime"
   project      = var.project_id
+
+  depends_on = [google_project_iam_member.github_actions_terraform_roles]
 }
 
 locals {
