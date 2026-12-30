@@ -1809,13 +1809,15 @@
 }
 
 @media (max-width: 600px) {
-  /* Bottom navigation on phones; the offset rises above the music mini player when it shows */
+  /* Bottom navigation on phones. Heights are measured at runtime (--ff-bottom-nav-height,
+     --ff-mini-player-height) so the music player can dock on top of the tabs as one unit. */
   [data-ff-nav='bottom'] {
     --ff-bottom-nav-offset: calc(12px + env(safe-area-inset-bottom));
+    --ff-bottom-dock-height: calc(var(--ff-bottom-nav-offset) + var(--ff-bottom-nav-height, 62px));
   }
 
-  [data-ff-nav='bottom']:has(.ff-mini-player) {
-    --ff-bottom-nav-offset: calc(64px + env(safe-area-inset-bottom));
+  [data-ff-nav='bottom']:has(.ff-mainnav):has(.ff-mini-player) {
+    --ff-bottom-dock-height: calc(var(--ff-bottom-nav-offset) + var(--ff-bottom-nav-height, 62px) + var(--ff-mini-player-height, 56px));
   }
 
   [data-ff-nav='bottom'] .ff-mainnav {
@@ -1833,11 +1835,55 @@
   }
 
   [data-ff-nav='bottom']:has(.ff-mainnav) .app-content {
-    padding-bottom: calc(var(--ff-bottom-nav-offset) + 84px) !important;
+    padding-bottom: calc(var(--ff-bottom-dock-height) + 20px) !important;
   }
 
   [data-ff-nav='bottom']:has(.ff-mainnav) .ff-assistant-fab {
-    bottom: calc(var(--ff-bottom-nav-offset) + 74px);
+    bottom: calc(var(--ff-bottom-dock-height) + 12px);
+  }
+
+  /* Music dock: the player sits on the tabs and shares their glass card */
+  [data-ff-nav='bottom']:has(.ff-mini-player) .ff-mainnav {
+    border-radius: 0 0 24px 24px;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--ff-bottom-nav-offset) + var(--ff-bottom-nav-height, 62px) - 1px);
+    z-index: 901;
+    padding: 8px 8px 6px 16px;
+    border: 1px solid var(--ff-border);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: color-mix(in srgb, var(--ff-surface-solid) 82%, transparent);
+    box-shadow: 0 -12px 32px -16px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player__expand {
+    display: inline-flex;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player:not(.is-expanded) {
+    flex-wrap: nowrap;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player:not(.is-expanded) :is(.ff-mini-player__seek, .ff-mini-player__secondary) {
+    display: none;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player:not(.is-expanded) .ff-mini-player__controls {
+    flex: none;
+    gap: 4px;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-mini-player:not(.is-expanded) .ff-mini-player__controls .ff-icon-btn--sm {
+    width: 36px;
+    height: 36px;
+    min-width: 36px !important;
+    min-height: 36px !important;
   }
 }
 

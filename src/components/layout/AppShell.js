@@ -51,7 +51,7 @@ export default function AppShell({ background, isSceneBackground = false, textCo
         minHeight: '100vh',
         background,
         color: textColor,
-        paddingBottom: isMusicFooterVisible ? '72px' : '20px',
+        paddingBottom: isMusicFooterVisible ? 'calc(var(--ff-mini-player-height, 56px) + 16px)' : '20px',
         transition: 'color 0.3s ease-in-out',
         position: 'relative',
         zIndex: 1,

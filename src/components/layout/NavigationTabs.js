@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { RotateCcw, Clock, Zap, ChevronRight, Users, ListChecks } from 'lucide-react';
 import { useDesign } from '../../design/DesignContext';
+import useElementHeightVar from '../../hooks/useElementHeightVar';
 
 const MAIN_TAB_ICONS = { rooms: Users, timer: Clock, routines: ListChecks };
 const TIMER_TYPE_ICONS = { interval: Zap, timerblocks: Clock, stopwatch: RotateCcw, composite: ChevronRight };
@@ -20,6 +21,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
   }, [mainTabs, activeMainTab, setActiveMainTab, setActiveFeatureTab]);
 
   const showNav = !(theme.isCleanMode || cleanMode) && !isRunning && time === 0 && !isTransitioning;
+  const navRef = useElementHeightVar('--ff-bottom-nav-height', showNav);
   if (!showNav) return null;
 
   const selectTimerType = (value) => {
@@ -34,7 +36,7 @@ export default function NavigationTabs({ theme, cleanMode, timer, navigation }) 
 
   return (
     <>
-      <nav aria-label="Main sections" className="ff-seg ff-glass ff-mainnav">
+      <nav ref={navRef} aria-label="Main sections" className="ff-seg ff-glass ff-mainnav">
         {mainTabs.map((value) => {
           const Icon = MAIN_TAB_ICONS[value];
           return (
