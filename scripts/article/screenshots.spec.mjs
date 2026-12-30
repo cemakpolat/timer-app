@@ -4,7 +4,7 @@
 //   firebase emulators:exec --only database,auth --project demo-timerapp --config firebase.e2e.json \
 //     'npx playwright test -c scripts/article/playwright.config.mjs'
 //
-// Desktop shots are 1440x900 at deviceScaleFactor 2; mobile shots use the iPhone 13 descriptor.
+// Desktop shots default to 1440x900 at deviceScaleFactor 2; mobile shots use the iPhone 13 descriptor.
 import { test, expect, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
@@ -214,6 +214,65 @@ test('14 mobile Settings and themes', async ({ browser }) => {
     const settings = await openSettingsView(page, 'Themes');
     await expect(settings.getByRole('button', { name: 'Close Settings', exact: true })).toBeInViewport({ ratio: 1 });
     await shot(page, '14-mobile-settings.png');
+  } finally {
+    await context.close();
+  }
+});
+
+test('15 AI assistant sets a theme and starts a timer', async ({ browser }) => {
+  const { context, page } = await openContext(browser, {
+    device: { viewport: { width: 800, height: 930 }, deviceScaleFactor: 2 },
+  });
+  const prompt = 'Switch to Ocean and start a 25-minute focus timer.';
+  const reply = 'Switched to **Ocean** and started a **25-minute focus timer**.';
+  const tools = [
+    { id: 'theme', name: 'set_theme', args: { name: 'Ocean' }, result: { ok: true, theme: 'Ocean' } },
+    { id: 'timer', name: 'start_timer', args: { minutes: 25 }, result: { ok: true, seconds: 1500 } },
+  ];
+
+  try {
+    // Stub only the model endpoint. The chat and tool actions run through the real app.
+    await context.addInitScript(() => {
+      localStorage.setItem('assistantSettings', JSON.stringify({
+        enabled: true,
+        baseUrls: { openai: `${location.origin}/_article-assistant` },
+      }));
+      localStorage.setItem('assistantApiKeys', JSON.stringify({ openai: 'article-demo' }));
+    });
+    await context.route('**/_article-assistant/chat/completions', async (route) => {
+      const { messages } = route.request().postDataJSON();
+      const last = messages.at(-1);
+      let message;
+      if (last.role === 'user') {
+        expect(last.content).toBe(prompt);
+        message = {
+          role: 'assistant',
+          content: null,
+          tool_calls: tools.map(({ id, name, args }) => ({
+            id,
+            type: 'function',
+            function: { name, arguments: JSON.stringify(args) },
+          })),
+        };
+      } else {
+        expect(messages.filter(({ role }) => role === 'tool').map(({ tool_call_id, content }) => ({
+          id: tool_call_id, result: JSON.parse(content),
+        }))).toEqual(tools.map(({ id, result }) => ({ id, result })));
+        message = { role: 'assistant', content: reply };
+      }
+      await route.fulfill({ json: { choices: [{ message }] } });
+    });
+
+    await goHome(page);
+    await page.getByRole('button', { name: 'Open AI assistant' }).click();
+    const assistant = page.getByRole('dialog', { name: 'AI assistant' });
+    const input = assistant.getByRole('textbox', { name: 'Message the assistant' });
+    await input.fill(prompt);
+    await assistant.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(assistant.getByText(reply.replaceAll('**', ''), { exact: true })).toBeVisible();
+    await expect(activeTimer(page).getByRole('button', { name: 'Pause timer' })).toBeVisible();
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.SELECTED_THEME_NAME)).toBe('Ocean');
+    await shot(page, '15-ai-assistant.png');
   } finally {
     await context.close();
   }

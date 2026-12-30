@@ -103,18 +103,24 @@ back up or find a sliver of background to tap.
 ### An assistant that can operate the app
 
 The optional AI assistant does more than explain where to click. Ask it to
-“switch to Ocean, start a 25-minute timer, and play a track from my playlist,” and it
-can make those changes directly. It can also build and save a multi-step routine, create
+“switch to Ocean and start a 25-minute focus timer,” and it can make both changes directly.
+It can also play music from your playlist, build and save a multi-step routine, create
 a focus room around it, and return the invite link. You can type a request or dictate it,
 then review the transcript before sending.
+
+![Assistant chat showing the user's request, successful theme and timer actions, and the running focus countdown](images/15-ai-assistant.png)
+
+*The model response is simulated for this screenshot; the app really applies the theme
+and starts the countdown.*
 
 The model gets a set of app tools, not access to the source code. It can look up available
 options, call a tool with validated inputs, and use the result to choose the next step.
 Each request is capped at 12 model calls, and you can turn off content creation separately
 from app controls.
 
-To try it, open **Settings → AI Assistant** and bring your own OpenAI, Anthropic, DeepSeek
-or Qwen API key. The key is saved in the browser and excluded from backups. The model
+To try it, enable the assistant in **Settings → AI Assistant** and add your own OpenAI,
+Anthropic, DeepSeek or Qwen API key. Then select the robot icon to open the chat.
+The key is saved in the browser and excluded from backups. The model
 provider you select receives your messages, a short app-state summary and tool results,
 and bills usage to your account. The timers and rooms don't require the assistant.
 See the [assistant documentation](../ASSISTANT.md) for setup and the full tool list.
