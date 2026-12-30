@@ -60,10 +60,15 @@ state during plan/apply, so CI runs and local runs cannot overwrite each other.
 The bucket is deliberately **not** managed by this Terraform configuration (it has to exist
 before `terraform init`).
 
-### One-time bootstrap (project owner)
+### One-time bootstrap
 
-Run once, as a project owner, **before merging** the change that introduced the backend (until
-the bucket exists, `terraform init` fails in CI):
+CI does this automatically: the "Bootstrap Terraform state bucket" step in
+`.github/workflows/deploy.yml` runs while `terraform/state/default.tfstate` is missing from the
+bucket. It creates the bucket, grants the CI account `roles/storage.objectAdmin` on it and seeds
+it from the last committed `terraform.tfstate`. It relies on the CI account's legacy
+project-level `roles/storage.admin`, so it must run before the first apply removes that role.
+
+The manual equivalent, as a project owner:
 
 ```bash
 PROJECT=timerapp-2997d

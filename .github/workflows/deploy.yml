@@ -102,6 +102,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # state bootstrap restores the last committed terraform.tfstate from history
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
@@ -118,6 +120,42 @@ jobs:
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.13.5
+
+      # One-time migration from the git-tracked state file to the GCS backend. Skipped once
+      # the remote state object exists. Relies on the CI account's legacy project-level
+      # roles/storage.admin, which the first apply of iam-and-sa.tf removes; the bucket-level
+      # objectAdmin granted here keeps state access afterwards.
+      - name: Bootstrap Terraform state bucket
+        working-directory: ./infrastructure
+        env:
+          BUCKET: gs://timerapp-2997d-tfstate
+          PROJECT: timerapp-2997d
+          CI_SA: github-actions@timerapp-2997d.iam.gserviceaccount.com
+        run: |
+          set -euo pipefail
+          if gcloud storage objects describe "$BUCKET/terraform/state/default.tfstate" >/dev/null 2>&1; then
+            echo "✅ Remote state already exists, nothing to bootstrap"
+            exit 0
+          fi
+
+          echo "🪣 Creating $BUCKET (if missing)"
+          if ! gcloud storage buckets describe "$BUCKET" >/dev/null 2>&1; then
+            gcloud storage buckets create "$BUCKET" --project="$PROJECT" --location=us-central1 \
+              --uniform-bucket-level-access --public-access-prevention
+          fi
+          gcloud storage buckets update "$BUCKET" --versioning
+          gcloud storage buckets add-iam-policy-binding "$BUCKET" \
+            --member="serviceAccount:$CI_SA" --role=roles/storage.objectAdmin >/dev/null
+
+          DELETED_IN=$(git log -1 --format=%H --diff-filter=D -- infrastructure/terraform.tfstate)
+          if [ -z "$DELETED_IN" ]; then
+            echo "❌ No committed terraform.tfstate found in history; cannot seed remote state" >&2
+            exit 1
+          fi
+          git show "${DELETED_IN}^:infrastructure/terraform.tfstate" > terraform.tfstate
+          echo "📦 Seeding remote state from ${DELETED_IN}^ ($(jq '.resources | length' terraform.tfstate) resources)"
+          terraform init -input=false -migrate-state -force-copy
+          rm -f terraform.tfstate terraform.tfstate.backup
 
       - name: Terraform Init
         working-directory: ./infrastructure
