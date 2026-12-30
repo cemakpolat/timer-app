@@ -21,6 +21,9 @@ const useHeaderMusicPlayer = ({
 }) => {
   const [selectedMusicId, setSelectedMusicId] = useState(null);
   const [isHeaderMusicPlaying, setIsHeaderMusicPlaying] = useState(false);
+  // The selected track is persisted, so a selection alone doesn't mean the user played anything
+  // this session; the mini-player only appears once playback has actually started.
+  const [hasPlaybackSession, setHasPlaybackSession] = useState(false);
   const [headerMusicRepeatMode, setHeaderMusicRepeatMode] = useState('sequential'); // sequential, random, repeat-one
   const [musicCurrentTime, setMusicCurrentTime] = useState(0);
   const [musicDuration, setMusicDuration] = useState(0);
@@ -263,6 +266,7 @@ const useHeaderMusicPlayer = ({
     currentPlayingIdRef.current = null;
     currentPlayingEntryRef.current = null;
     setIsHeaderMusicPlaying(false);
+    setHasPlaybackSession(false);
     setMusicCurrentTime(0);
     setMusicDuration(0);
     setAmbientSound('None');
@@ -451,6 +455,12 @@ const useHeaderMusicPlayer = ({
   }, [ambientSound, getAmbientTrackLabel, headerMusicRepeatMode, isHeaderMusicPlaying, musicCurrentTime, musicDuration]);
 
   useEffect(() => {
+    if (isHeaderMusicPlaying) {
+      setHasPlaybackSession(true);
+    }
+  }, [isHeaderMusicPlaying]);
+
+  useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = ambientVolume ?? 0.3;
     }
@@ -537,6 +547,7 @@ const useHeaderMusicPlayer = ({
     setSelectedMusicId,
     selectAndPlayAmbientValue,
     isHeaderMusicPlaying,
+    hasPlaybackSession,
     pauseCurrentPlayback,
     resumeSelectedAmbient,
     stopCurrentPlayback,

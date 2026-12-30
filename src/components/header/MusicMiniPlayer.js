@@ -5,13 +5,15 @@ import { formatMusicTime } from '../../utils/formatters';
 import MusicSeekBar from './MusicSeekBar';
 import '../../styles/ff-media.css';
 
-// Floating bar at the bottom of the screen while a track remains selected.
-// Always mounted (renders nothing without a track) so the volume hover state survives track changes.
+// Floating bar at the bottom of the screen once a track has been played this session and while it
+// remains selected. Always mounted (renders nothing otherwise) so the volume hover state survives
+// track changes.
 const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume, player }) => {
   const [isFooterVolumeVisible, setIsFooterVolumeVisible] = useState(false);
   const {
     getAmbientTrackLabel,
     isHeaderMusicPlaying,
+    hasPlaybackSession,
     pauseCurrentPlayback,
     resumeSelectedAmbient,
     stopCurrentPlayback,
@@ -30,7 +32,7 @@ const MusicMiniPlayer = ({ theme, ambientSound, ambientVolume, setAmbientVolume,
     seekMusicToPercent,
   } = player;
 
-  if (!ambientSound || ambientSound === 'None') {
+  if (!ambientSound || ambientSound === 'None' || !hasPlaybackSession) {
     return null;
   }
 
