@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant O as Owner browser
+  participant DB as Realtime Database
+  participant G as Guest browser
+  O->>DB: create focusRooms/{id}
+  O-->>G: share link ?joinRoom={id}
+  G->>DB: participants/{guestUid} = me
+  O->>DB: timer = {startedAt, endsAt, duration} (+ compositeTimer)
+  DB-->>O: room snapshot
+  DB-->>G: room snapshot
+  Note over O,G: Each browser derives remaining time<br/>and current step from startedAt + wall clock.<br/>No writes when a step ends.
+  G->>DB: roomMessages/{id}/{msgId}
+  DB-->>O: new chat message
+  G--xDB: tab closed: onDisconnect removes presence + membership

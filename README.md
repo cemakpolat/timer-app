@@ -40,7 +40,9 @@ Live: <https://timerapp-2997d.web.app>
 - **Frontend:** React 19, built with [Vite](https://vite.dev/); unit tests with Vitest and
   React Testing Library
 - **Realtime backend:** Firebase Anonymous Authentication and Firebase Realtime Database
-- **Server jobs:** three scheduled Cloud Functions (2nd gen, Node.js 22) in [`functions/`](functions/)
+- **Server jobs:** five Cloud Functions (2nd gen, Node.js 22) in [`functions/`](functions/):
+  three scheduled cleanup/activation jobs and two Realtime Database triggers for the
+  "active now" count
 - **Hosting:** Firebase Hosting
 - **Infrastructure:** Terraform in [`infrastructure/`](infrastructure/), state in a GCS bucket
 - **CI/CD:** GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml))
@@ -71,15 +73,16 @@ npm test                            # Vitest, single run (npm run test:watch for
 npm ci --prefix functions
 npm test --prefix functions         # Cloud Functions tests (node --test)
 npm run test:rules                  # database rules tests (Firebase emulator, needs Java 21)
-npm run test:e2e                    # end-to-end test, two browsers (Firebase emulators, needs Java 21)
+npm run test:e2e                    # Playwright end-to-end and accessibility tests (Firebase emulators, needs Java 21)
 npm run build                       # production build in build/ (npm run preview serves it)
 ```
 
 The end-to-end test (`e2e/`, Playwright) builds the app, serves it with `vite preview` and points
 it at the Realtime Database and Auth emulators (`firebase.e2e.json`, demo project
 `demo-timerapp`, the real `infrastructure/database-rules.json`), so no cloud project is used.
-Two browser contexts (two anonymous users) create a room, join it, start an 8-second timer, see
-it finish and leave. Run `npx playwright install chromium` once first. `E2E_DEV_SERVER=1` uses
+The specs cover the timer modes, routines, settings, the header menus, focus rooms (two browser
+contexts as two anonymous users create, join, chat, run a timer to the end and leave),
+keyboard-only use, reduced motion and axe checks. Run `npx playwright install chromium` once first. `E2E_DEV_SERVER=1` uses
 the Vite dev server instead of a build; the app reads `REACT_APP_USE_FIREBASE_EMULATOR=true`
 (plus optional `REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST` / `REACT_APP_FIREBASE_AUTH_EMULATOR_HOST`)
 to connect to emulators.
@@ -147,12 +150,17 @@ Known limitations:
 
 ```
 src/
-  App.js               main component (timer modes, layout)
-  components/          UI: header, panels, room modals, effects
+  App.js               wires the feature controllers to the layout
+  features/            timer, rooms, media, settings, progress (controller hooks + views)
+  components/          layout shell, header menus, panels, room dialogs, ui primitives, effects
+  design/              design system: schema, engine, provider, window.focusFit.design API
   hooks/               timer clock, rooms, presence, media, settings
   services/            Firebase service, media providers, templates, sharing
-  utils/               timer clock maths, room step helpers, constants
-functions/             scheduled Cloud Functions (logic in lib/roomCleanup.js)
+  styles/              design-system stylesheets (ff-*.css)
+  utils/               timer clock maths, room step helpers, colour contrast, constants
+functions/             Cloud Functions (logic in lib/roomCleanup.js and lib/activeUsers.js)
+rules-tests/           Realtime Database rules tests
+e2e/                   Playwright end-to-end and accessibility tests
 infrastructure/        Terraform and Realtime Database rules (database-rules.json)
 index.html             Vite entry page (loads src/index.js)
 public/                static files, built-in sounds, images and videos
@@ -164,7 +172,8 @@ docs/                  architecture, Firebase, CI/CD, infrastructure, roadmap, m
 Pushes to `main` run lint and tests, then Terraform, the build and a Firebase deploy of the
 database rules, Cloud Functions and hosting. GitHub Actions signs in to Google Cloud with
 Workload Identity Federation, so no service account keys or Firebase tokens are stored.
-Pull requests to `main` or `develop` run the checks, a Terraform plan and the build, but don't
+All infrastructure changes, including IAM and the Terraform state bucket (created by CI on the
+first run), go through this pipeline; nothing has to be set up by hand. Pull requests to `main` or `develop` run the checks, a Terraform plan and the build, but don't
 deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastructure/README.md).
 
 ## Privacy and security
@@ -181,14 +190,13 @@ deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastr
 - **Stored only in your browser:** saved timers, themes, settings, history, streaks,
   achievements and notes (`localStorage`), and uploaded audio, images and videos (IndexedDB).
   None of this is sent to a server.
-- **Cleanup** (scheduled Cloud Functions in [`functions/`](functions/)):
+- **Cleanup** (Cloud Functions in [`functions/`](functions/)):
   - every 15 minutes: members not seen for 5 minutes are removed from rooms, and rooms that
     are empty, inactive, finished or incomplete are deleted together with their chat
   - every 6 hours: profiles created more than 24 hours ago and presence entries not updated
     for 24 hours are deleted
-- **Third parties:** room avatars are loaded from DiceBear (`api.dicebear.com`, using your
-  user ID as the seed), and remote media sources you add (for example GitHub) are fetched
-  directly by your browser. There is no analytics or tracking code.
+- **Third parties:** remote media sources you add (for example GitHub) are fetched directly
+  by your browser. Room avatars are drawn locally from your anonymous user ID. There is no analytics or tracking code.
 - **Access control** is enforced by Firebase Realtime Database rules; see
   [`infrastructure/database-rules.json`](infrastructure/database-rules.json). Room links act as
   invitations, so only share them with people you want in the room. The app adds no
@@ -203,6 +211,7 @@ deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastr
 - [functions/README.md](functions/README.md) and [functions/CLOUD_FUNCTIONS_CONFIG.md](functions/CLOUD_FUNCTIONS_CONFIG.md): Cloud Functions
 - [docs/ROADMAP.md](docs/ROADMAP.md): project plan and open tasks
 - [docs/MEDIA_LICENSES.md](docs/MEDIA_LICENSES.md): sources and licences of built-in media
+- [docs/article/medium-article.md](docs/article/medium-article.md): project write-up (goal, architecture, lessons learned) with diagrams and screenshots
 
 ## Licence
 

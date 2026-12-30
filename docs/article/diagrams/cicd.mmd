@@ -1,0 +1,7 @@
+flowchart LR
+  push["push to main"] --> test & e2e
+  pr["pull request"] --> test & e2e
+  test["test<br/>lint, 1,280 unit,<br/>43 rules, 21 functions"] --> infra
+  e2e["e2e<br/>87 Playwright + axe<br/>on emulators"] --> infra
+  infra["infrastructure<br/>WIF sign-in, state bootstrap,<br/>terraform plan / apply"] --> build["build<br/>vite build with<br/>Terraform outputs"]
+  build --> deploy["deploy (main only)<br/>rules, functions, hosting"]

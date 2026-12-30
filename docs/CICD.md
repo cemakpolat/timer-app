@@ -23,6 +23,7 @@ e2e  ─┘
    - `npm ci`
    - lint: `npm run lint` (`eslint src --max-warnings=0`)
    - unit tests: `npm test` (Vitest, single run)
+   - database rules tests: Java 21, `npm run test:rules` (RTDB emulator)
    - Cloud Functions tests: `npm ci --prefix functions && npm test --prefix functions`
 1. **e2e** (also gates everything else, runs in parallel with `test`)
    - Java 21 for the Firebase emulators, `npx playwright install --with-deps chromium`
@@ -32,8 +33,13 @@ e2e  ─┘
 2. **infrastructure**
    - Signs in to Google Cloud with Workload Identity Federation as
      `github-actions@timerapp-2997d.iam.gserviceaccount.com`
+   - **Bootstrap Terraform state bucket**: on the first run creates `gs://timerapp-2997d-tfstate`
+     (versioned), grants CI `roles/storage.objectAdmin` on it, seeds it with the last
+     `terraform.tfstate` that was committed to git (hence `fetch-depth: 0`) and runs
+     `terraform init -migrate-state`. Skipped once `terraform/state/default.tfstate` exists.
    - `terraform init` (state in `gs://timerapp-2997d-tfstate`), `validate`, `plan`
-   - `terraform apply` of the saved plan on pushes to `main` only
+   - `terraform apply` of the saved plan on pushes to `main` only. This includes IAM, service
+     accounts, Workload Identity and enabled APIs.
    - Reads the Firebase web config from the Terraform outputs (`firebase_api_key`,
      `firebase_auth_domain`, ...), writes it to a file, encrypts it with OpenSSL using the
      `CREDENTIALS_ENCRYPTION_KEY` secret and uploads it as an artifact (kept for one day)
@@ -52,9 +58,19 @@ e2e  ─┘
    - `firebase deploy --only hosting`
 
 The CI service account's roles and the reasoning behind them are documented in
-[infrastructure/README.md](../infrastructure/README.md#ci-permissions). Changes to IAM, service
-accounts, Workload Identity or enabled APIs can't be applied by CI and must be applied by a
-project owner.
+[infrastructure/README.md](../infrastructure/README.md#ci-permissions). CI is the only place
+Terraform is applied, so it keeps the admin roles Terraform needs (project IAM, service
+accounts, Workload Identity, service usage, Functions, Pub/Sub, storage). Anyone who can push to
+`main` can therefore change the project's IAM: protect the branch.
+
+Terraform also grants the bindings the Firebase CLI would otherwise try (and fail) to add on
+the first Functions deploy: `serviceAccountTokenCreator` for the Pub/Sub service agent,
+`run.invoker` and `eventarc.eventReceiver` for the default compute service account, and
+`eventarc.serviceAgent` for the Eventarc service agent.
+
+Actions in use: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v6`,
+`actions/upload-artifact@v7`, `actions/download-artifact@v8`, `google-github-actions/auth@v3`,
+`google-github-actions/setup-gcloud@v3`, `hashicorp/setup-terraform@v4`.
 
 ## Secrets
 
@@ -95,12 +111,16 @@ For Terraform, see [INFRASTRUCTURE.md](INFRASTRUCTURE.md).
   `npm test --prefix functions` locally.
 - **e2e fails:** download the `playwright-report` artifact and open a trace with
   `npx playwright show-trace test-results/<test>/trace.zip`, or run `npm run test:e2e` locally.
-- **`terraform init` fails:** the state bucket must exist and CI needs
-  `roles/storage.objectAdmin` on it (see the bootstrap in
-  [infrastructure/README.md](../infrastructure/README.md#remote-state)).
+- **`terraform init` fails with "Backend initialization required" / bucket not found:** the
+  bootstrap step should have created the bucket; check its log. It needs `storage.admin` on the
+  project.
 - **State lock timeout:** another plan/apply holds the GCS lock; wait, or after checking that no
   run is active, `terraform force-unlock <LOCK_ID>`.
-- **`403 Permission denied` on apply:** the plan changes something CI isn't allowed to change;
-  apply it locally as a project owner.
+- **`403 Permission denied` right after a role change:** IAM changes take a minute or two to
+  propagate. Re-run the failed jobs.
+- **Functions deploy fails with "Failed to set IAM policy" or a missing service agent
+  permission:** the binding the Firebase CLI wants is missing from
+  `functions_deploy_bindings` in `infrastructure/iam-and-sa.tf`; add it there. A re-run often
+  helps on the very first deploy of a new trigger type.
 - **Missing Firebase values in the build:** check the "Extract Firebase Credentials" step of the
   infrastructure job and that `CREDENTIALS_ENCRYPTION_KEY` is set.

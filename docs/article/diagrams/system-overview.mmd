@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph Browser["Browser - React 19 SPA (Vite)"]
+    UI["Feature controllers<br/>timer, rooms, media,<br/>settings, progress"]
+    LS[("localStorage<br/>timers, themes, history")]
+    IDB[("IndexedDB<br/>uploaded media")]
+    UI --- LS
+    UI --- IDB
+  end
+  Hosting["Firebase Hosting"] -->|"static build"| Browser
+  UI -->|"signInAnonymously"| Auth["Firebase Auth<br/>(anonymous)"]
+  UI <-->|"realtime listeners"| RTDB[("Realtime Database<br/>focusRooms, roomMessages,<br/>presence, userRooms, stats")]
+  Sched["Cloud Scheduler"] --> CF["Cloud Functions (2nd gen)<br/>activate, clean up,<br/>count active users"]
+  RTDB -->|"presence triggers"| CF
+  CF -->|"Admin SDK"| RTDB

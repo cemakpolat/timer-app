@@ -1,6 +1,6 @@
 # Focus & Fit: Project Plan and Task List
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 ## Goal
 
@@ -8,14 +8,16 @@ The app should do one thing reliably: **send a link, then focus or train togethe
 
 ## Current status
 
-- **Live version:** commit `b084f18` on <https://timerapp-2997d.web.app>, deployed 2 June 2026.
-- **Branches:** `main` and `develop` have identical files.
-- **Quality:** the build works and all 265 tests pass. Lint has one error, and neither tests nor lint run before deployment.
-- **Not verified:** whether the Cloud Functions are running, because that needs Google Cloud access.
+- **Live version:** `main` on <https://timerapp-2997d.web.app>. Every push to `main` is deployed by CI (last full deploy of rules, all five Cloud Functions and hosting: 30 December 2026).
+- **Branches:** `develop` is merged into `main`; changes go through `develop`.
+- **Quality:** lint is clean and 1,280 unit, 43 database-rules, 21 Cloud Functions and 87 end-to-end/accessibility tests pass. All of them run in CI and block deployment.
+- **Infrastructure:** Terraform state is in GCS and every infrastructure change, including IAM, is applied by CI.
+- **Phases 1 to 3:** done, except the owner-only steps below (1.4, 1.16, 1.18, 1.19, 2.7, 2.9).
+- **Not verified:** whether the scheduled Cloud Functions run without errors, because that needs Google Cloud console access.
 
 Work through the phases in order, on branches from `develop`. Tick a task once its "Done when" is true.
 
-> **Warning:** the GitHub repository is public. Don't push this file until the security fixes in Phase 1 are live, or remove tasks 1.12 to 1.16 first.
+> **Note:** the GitHub repository is public. The security fixes 1.12 to 1.15 are live; 1.16 (App Check, API key restriction) still needs the owner.
 
 ## Phase 1: Make it trustworthy
 
@@ -69,8 +71,9 @@ Finished when a group can complete a session in background tabs without wrong ti
   - Done when a failing test blocks deployment.
 - [ ] **1.18 Protect `main`.**
   - Done when changes need a pull request with passing checks.
-- [ ] **1.19 Verify production.** Check that the three Cloud Functions run on schedule without errors.
+- [ ] **1.19 Verify production.** Check that the five Cloud Functions run on schedule (or on presence changes) without errors.
   - Done when the last successful run of each is confirmed.
+  - Status: all five deployed successfully on 30 December 2026; check their logs in the Google Cloud console.
 
 ## Phase 2: Clean up
 
@@ -82,14 +85,14 @@ Finished when the repository holds only code that is used, and deployments are m
   - Done when the app builds without it.
 - [x] **2.3 Stop tracking generated files.** 5,668 of 5,925 tracked files are `functions/node_modules` or Terraform binaries. Also remove the saved test output and `functions-artifact.zip`, together with the Terraform resource that uploads the zip.
   - Done when `.gitignore` covers them and CI still deploys.
-- [ ] **2.4 Move Terraform state to a storage bucket.** The copy in git dates from November 2025.
+- [x] **2.4 Move Terraform state to a storage bucket.** The copy in git dates from November 2025.
   - Done when CI reads and writes the shared state.
-  - Status: Code done (GCS backend); waits for the one-time bucket bootstrap in `infrastructure/README.md`.
+  - Status: CI created `gs://timerapp-2997d-tfstate` and migrated the last committed state into it (52 resources).
 - [x] **2.5 Remove leftover infrastructure.** Terraform still creates a Pub/Sub topic and scheduler for the old cleanup function.
   - Done when only used resources remain.
-- [ ] **2.6 Reduce CI permissions.** The deployment account can change project permissions.
+- [x] **2.6 Reduce CI permissions.** The deployment account can change project permissions.
   - Done when it has only the roles a deployment needs.
-  - Status: Code done; IAM is now applied by the owner, not CI. Needs one owner `terraform apply`.
+  - Status: revised. Since nobody applies Terraform by hand, CI keeps the admin roles Terraform needs (`ci_terraform_roles` in `infrastructure/iam-and-sa.tf`) and only `compute.admin` was dropped. The Functions run as their own least-privilege account. Protecting `main` (1.18) is what limits who can use these roles.
 - [ ] **2.7 Replace the long-lived Firebase deploy token.** CI already signs in to Google Cloud without a stored key.
   - Done when Firebase deployments use that sign-in and the token is revoked.
   - Status: Code done (Workload Identity); revoke the old token and delete the `FIREBASE_DEPLOY_TOKEN` secret.

@@ -1,0 +1,8 @@
+flowchart TB
+  root(("RTDB root"))
+  root --> users["users/{uid}<br/>displayName, createdAt"]
+  root --> presence["presence/{uid}<br/>lastSeen (60 s heartbeat)"]
+  root --> rooms["focusRooms/{roomId}<br/>name, createdBy, settings,<br/>participants, timer"]
+  root --> msgs["roomMessages/{roomId}/{msgId}<br/>members only"]
+  root --> ur["userRooms/{uid}<br/>current room"]
+  root --> stats["stats/activeUsers<br/>written by functions only"]
