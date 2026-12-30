@@ -45,7 +45,8 @@ Live: <https://timerapp-2997d.web.app>
 
 **Mobile & offline**
 - Labelled, touch-friendly section tabs stay reachable while scrolling; settings, menus and
-  dialogs open as scrollable bottom sheets on phones
+  dialogs open as scrollable bottom sheets on phones. The Settings close button stays
+  visible while you scroll, including in submenus
 - Install as an app using your browser's Install option (Android/desktop), or Safari's
   Share > Add to Home Screen (iPhone/iPad)
 - After an initial online visit, the app shell, solo timers, routines and locally saved

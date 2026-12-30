@@ -1913,13 +1913,11 @@
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   width: 300px;
   max-width: calc(100vw - 24px);
   max-height: min(78vh, 640px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 10px;
+  overflow: hidden;
+  padding: 0;
   box-sizing: border-box;
   color: var(--ff-text);
   background: var(--ff-surface-solid);
@@ -1935,8 +1933,34 @@
   width: 360px;
 }
 
+.ff-settings__topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 0;
+  padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+}
+
+.ff-settings__close {
+  width: 44px;
+  height: 44px;
+}
+
+.ff-settings__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+  padding: 4px 10px 10px;
+  padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+}
+
 .ff-settings__title {
-  padding: 6px 10px 10px;
+  padding-inline: 10px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -2026,12 +2050,13 @@
     max-width: none;
     max-height: calc(100vh - 24px - env(safe-area-inset-top));
     max-height: calc(100dvh - 24px - env(safe-area-inset-top));
-    overscroll-behavior: contain;
-    scroll-padding-block: 12px;
-    padding: 10px max(10px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     border-radius: 24px 24px 0 0 !important;
     border-bottom: 0;
     animation-name: ff-sheet;
+  }
+
+  .ff-settings__body {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 
   @keyframes ff-sheet {

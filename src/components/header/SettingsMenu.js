@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import useDialogFocus, { getFocusableElements } from '../../hooks/useDialogFocus';
 
-// Settings dropdown shell: positions the panel and closes it on outside clicks or Escape.
 const SettingsMenu = ({ settingsView, triggerRef, onClose, children }) => {
   const settingsPanelRef = useDialogFocus({ onClose });
+  const bodyRef = useRef(null);
   const isFirstViewRef = useRef(true);
 
   useEffect(() => {
@@ -25,21 +26,30 @@ const SettingsMenu = ({ settingsView, triggerRef, onClose, children }) => {
       isFirstViewRef.current = false;
       return;
     }
+    const body = bodyRef.current;
     const panel = settingsPanelRef.current;
-    if (panel && !panel.contains(document.activeElement)) {
-      (getFocusableElements(panel)[0] || panel).focus();
+    if (!body || !panel) return;
+    body.scrollTop = 0;
+    if (!panel.contains(document.activeElement)) {
+      (getFocusableElements(body)[0] || panel).focus();
     }
   }, [settingsView, settingsPanelRef]);
 
   return (
-    <div 
+    <div
       ref={settingsPanelRef}
       role="dialog"
       aria-modal="true"
       aria-label="Settings"
       className={`settings-menu-panel ff-settings ff-settings--${settingsView}`}
     >
-      {children}
+      <div className="ff-settings__topbar">
+        <div className="ff-settings__title">Settings</div>
+        <button type="button" className="ff-icon-btn ff-settings__close" onClick={onClose} aria-label="Close Settings" title="Close Settings">
+          <X size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
+      <div ref={bodyRef} className="ff-settings__body">{children}</div>
     </div>
   );
 };

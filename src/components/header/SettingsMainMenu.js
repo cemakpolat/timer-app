@@ -35,7 +35,6 @@ const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings,
 
   return (
     <>
-      <div className="ff-settings__title">Settings</div>
       <MenuItem onClick={() => setSettingsView('design')} title="Design" icon={<Sparkles size={18} />} />
       <MenuItem onClick={() => setSettingsView('themes')} title="Themes" icon={<Palette size={18} />} />
       <MenuItem onClick={() => setSettingsView('timerVisualization')} title="Timer Visualization" icon={<Clock size={18} />} />

@@ -45,7 +45,7 @@ for (const width of [320, 390, 600]) {
 }
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 600, height: 740 }]) {
-  test(`settings docks to the bottom and scrolls at ${viewport.width}px`, async ({ page }) => {
+  test(`settings docks to the bottom and keeps Close reachable at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
       localStorage.setItem('designSpec', JSON.stringify({ layout: { navPosition: 'bottom' } }));
@@ -56,6 +56,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await expect(opener).toBeInViewport({ ratio: 1 });
     await opener.click();
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+    const close = settings.getByRole('button', { name: 'Close Settings', exact: true });
 
     for (const view of ['main', 'Design', 'Themes', 'Sound Settings']) {
       if (view !== 'main') await settings.getByRole('button', { name: view, exact: true }).click();
@@ -66,13 +67,22 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       expect(box.y).toBeGreaterThanOrEqual(16);
       expect(Math.abs(viewport.height - (box.y + box.height))).toBeLessThanOrEqual(1);
       const lastButton = settings.getByRole('button').last();
+      if (viewport.width === 320 && view === 'main') {
+        await expect(lastButton).not.toBeInViewport({ ratio: 1 });
+      }
       await lastButton.scrollIntoViewIfNeeded();
       await expect(lastButton).toBeInViewport({ ratio: 1 });
       await lastButton.click({ trial: true });
-      if (view !== 'main') await settings.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(close).toBeInViewport({ ratio: 1 });
+      const closeBox = await close.boundingBox();
+      expect(closeBox.width).toBeGreaterThanOrEqual(44);
+      expect(closeBox.height).toBeGreaterThanOrEqual(44);
+      if (view !== 'main' && view !== 'Sound Settings') {
+        await settings.getByRole('button', { name: 'Back', exact: true }).click();
+      }
     }
 
-    await page.keyboard.press('Escape');
+    await close.tap();
     await expect(settings).toBeHidden();
     await expect(opener).toBeFocused();
   });
