@@ -7,11 +7,13 @@ import {
   designToTheme,
   getLabel,
   loadDesign,
+  migrateStoredDesign,
   resolveDesign,
 } from './designEngine';
 import { installDesignApi } from './designApi';
 
 export const DESIGN_STORAGE_KEY = 'designSpec';
+export const NAV_MIGRATION_KEY = 'designNavBottomMigrated';
 export const DESIGN_CHANGE_EVENT = 'focusfit:designchange';
 
 const FALLBACK_DESIGN = loadDesign(null);
@@ -28,7 +30,10 @@ const DesignContext = createContext({
 
 const readStoredDesign = () => {
   try {
-    return localStorage.getItem(DESIGN_STORAGE_KEY);
+    const stored = localStorage.getItem(DESIGN_STORAGE_KEY);
+    if (localStorage.getItem(NAV_MIGRATION_KEY)) return stored;
+    localStorage.setItem(NAV_MIGRATION_KEY, '1');
+    return migrateStoredDesign(stored);
   } catch {
     return null;
   }

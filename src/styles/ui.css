@@ -1809,13 +1809,21 @@
 }
 
 @media (max-width: 600px) {
-  /* Bottom navigation on phones */
+  /* Bottom navigation on phones; the offset rises above the music mini player when it shows */
+  [data-ff-nav='bottom'] {
+    --ff-bottom-nav-offset: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mini-player) {
+    --ff-bottom-nav-offset: calc(64px + env(safe-area-inset-bottom));
+  }
+
   [data-ff-nav='bottom'] .ff-mainnav {
     position: fixed;
     top: auto;
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    bottom: var(--ff-bottom-nav-offset);
     z-index: 900;
     margin: 0;
     background: color-mix(in srgb, var(--ff-surface-solid) 82%, transparent);
@@ -1824,8 +1832,12 @@
     backdrop-filter: blur(24px) saturate(1.4);
   }
 
-  [data-ff-nav='bottom'] .app-content {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  [data-ff-nav='bottom']:has(.ff-mainnav) .app-content {
+    padding-bottom: calc(var(--ff-bottom-nav-offset) + 84px) !important;
+  }
+
+  [data-ff-nav='bottom']:has(.ff-mainnav) .ff-assistant-fab {
+    bottom: calc(var(--ff-bottom-nav-offset) + 74px);
   }
 }
 

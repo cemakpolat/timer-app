@@ -9,6 +9,7 @@ for (const width of [320, 390, 600]) {
       await page.setViewportSize({ width, height: 740 });
       await page.addInitScript((position) => {
         localStorage.setItem('designSpec', JSON.stringify({ layout: { navPosition: position } }));
+        localStorage.setItem('designNavBottomMigrated', '1');
       }, navPosition);
       await page.goto('/');
 

@@ -161,7 +161,7 @@ export const DEFAULT_DESIGN = {
     hiddenActions: [],
     mainTabs: [...MAIN_TAB_IDS],
     timerTypes: [...TIMER_TYPE_IDS],
-    navPosition: 'top',
+    navPosition: 'bottom',
     showPresence: true,
   },
   content: { appTitle: 'Focus & Fit', labels: {} },

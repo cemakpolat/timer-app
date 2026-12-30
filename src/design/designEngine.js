@@ -145,6 +145,18 @@ export const loadDesign = (stored) => {
   }
 };
 
+// Saved designs always carry navPosition, so the old 'top' default is moved to 'bottom' once.
+export const migrateStoredDesign = (stored) => {
+  if (!stored) return stored;
+  try {
+    const parsed = JSON.parse(stored);
+    if (parsed?.layout?.navPosition !== 'top') return stored;
+    return JSON.stringify({ ...parsed, layout: { ...parsed.layout, navPosition: 'bottom' } });
+  } catch {
+    return stored;
+  }
+};
+
 export const getLabel = (design, key) => design?.content?.labels?.[key] || DEFAULT_LABELS[key] || key;
 
 // Header actions split into inline buttons and the overflow menu, honouring order and hidden ids.

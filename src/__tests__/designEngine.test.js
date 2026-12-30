@@ -5,6 +5,7 @@ import {
   getHeaderActionLayout,
   getLabel,
   loadDesign,
+  migrateStoredDesign,
   resolveDesign,
 } from '../design/designEngine';
 import { installDesignApi } from '../design/designApi';
@@ -12,6 +13,20 @@ import { getContrastRatio } from '../utils/colorContrast';
 
 const base = loadDesign(null);
 const theme = { bg: '#000000', card: '#1a1a1a', accent: '#3b82f6', text: '#ffffff', borderRadius: 12 };
+
+describe('migrateStoredDesign', () => {
+  test('moves the old top navigation default to the bottom and keeps other fields', () => {
+    const migrated = JSON.parse(migrateStoredDesign(JSON.stringify({ density: 'compact', layout: { navPosition: 'top', showPresence: false } })));
+    expect(migrated).toEqual({ density: 'compact', layout: { navPosition: 'bottom', showPresence: false } });
+  });
+
+  test('leaves missing, bottom and unparsable designs untouched', () => {
+    expect(migrateStoredDesign(null)).toBeNull();
+    const bottom = JSON.stringify({ layout: { navPosition: 'bottom' } });
+    expect(migrateStoredDesign(bottom)).toBe(bottom);
+    expect(migrateStoredDesign('{oops')).toBe('{oops');
+  });
+});
 
 describe('applyDesignPatch', () => {
   test('applies valid fields and reports invalid ones without dropping the rest', () => {

@@ -62,8 +62,8 @@ test('design options apply to the page, persist across reload and reset', async 
     await expect.poll(() => htmlAttr(page, 'data-ff-surface')).toBe('outlined');
     await choose('Shape', 'Square');
     await expect.poll(() => htmlAttr(page, 'data-ff-shape')).toBe('square');
-    await choose('Phone navigation', 'Bottom');
-    await expect.poll(() => htmlAttr(page, 'data-ff-nav')).toBe('bottom');
+    await choose('Phone navigation', 'Top');
+    await expect.poll(() => htmlAttr(page, 'data-ff-nav')).toBe('top');
     await choose('Spacing', 'Compact');
     await choose('Timer font', 'Mono');
 
