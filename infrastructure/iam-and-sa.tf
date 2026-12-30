@@ -189,6 +189,12 @@ locals {
       member = "serviceAccount:${local.functions_runtime_sa}"
       role   = "roles/eventarc.eventReceiver"
     }
+    # RTDB-triggered functions create Eventarc triggers; the agent only gets this role
+    # automatically some minutes after Eventarc is first used.
+    eventarc_agent = {
+      member = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-eventarc.iam.gserviceaccount.com"
+      role   = "roles/eventarc.serviceAgent"
+    }
   }
 }
 
