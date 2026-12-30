@@ -250,7 +250,7 @@ test('timer visualization choice changes the running timer display', async ({ br
     await closeSettings(page);
 
     await openMainTab(page, 'Timer');
-    await page.getByRole('button', { name: '1m', exact: true }).click();
+    await page.getByRole('button', { name: '5m', exact: true }).click();
     await page.getByRole('button', { name: 'Start timer' }).click();
     await expect(activeTimer(page)).toBeVisible();
     await expect(activeTimer(page).locator('.ff-ring')).toHaveCount(0);
@@ -262,7 +262,7 @@ test('timer visualization choice changes the running timer display', async ({ br
     await expect.poll(() => storage(page, 'timerVisualization')).toBe('default');
     await closeSettings(page);
     await openMainTab(page, 'Timer');
-    await page.getByRole('button', { name: '1m', exact: true }).click();
+    await page.getByRole('button', { name: '5m', exact: true }).click();
     await page.getByRole('button', { name: 'Start timer' }).click();
     await expect(activeTimer(page).locator('.ff-ring')).toBeVisible();
     await activeTimer(page).getByRole('button', { name: 'Stop timer' }).click();

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import TimerPanel from '../components/panels/TimerPanel';
 
 describe('TimerPanel Component', () => {
@@ -50,17 +50,11 @@ describe('TimerPanel Component', () => {
     expect(mockProps.setInputMinutes).toHaveBeenCalled();
   });
 
-  test('renders all quick preset buttons', () => {
+  test('renders the four quick preset buttons', () => {
     render(<TimerPanel {...mockProps} />);
-    
-    expect(screen.getByText('10s')).toBeInTheDocument();
-    expect(screen.getByText('30s')).toBeInTheDocument();
-    expect(screen.getByText('1m')).toBeInTheDocument();
-    expect(screen.getByText('5m')).toBeInTheDocument();
-    expect(screen.getByText('10m')).toBeInTheDocument();
-    expect(screen.getByText('15m')).toBeInTheDocument();
-    expect(screen.getByText('25m')).toBeInTheDocument();
-    expect(screen.getByText('45m')).toBeInTheDocument();
+
+    const presets = within(screen.getByRole('group', { name: 'Quick presets' })).getAllByRole('button');
+    expect(presets.map((button) => button.textContent)).toEqual(['5m', '10m', '25m', '45m']);
   });
 
   test('calls startTimer with correct value when preset button clicked', () => {

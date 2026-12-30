@@ -92,7 +92,7 @@ test.describe('countdown timer', () => {
     const { context, page } = await openHome(browser);
     try {
       await openMainTab(page, 'Timer');
-      for (const [preset, pattern] of [['10s', /00:(10|09|08)/], ['1m', /(01:00|00:5\d)/], ['25m', /(25:00|24:5\d)/]]) {
+      for (const [preset, pattern] of [['5m', /(05:00|04:5\d)/], ['10m', /(10:00|09:5\d)/], ['25m', /(25:00|24:5\d)/]]) {
         await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: preset, exact: true }).click();
         await expect(digits(page)).toHaveText(pattern);
         await page.getByRole('button', { name: 'Stop timer' }).click();
@@ -134,7 +134,7 @@ test.describe('countdown timer', () => {
       await page.getByRole('button', { name: 'Stop timer' }).click();
       await page.reload();
       await openMainTab(page, 'Timer');
-      await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: '10s' }).click();
+      await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: '5m' }).click();
       await expect(page.getByRole('button', { name: 'Repeat timer' })).toHaveAttribute('aria-pressed', 'true');
     } finally {
       await context.close();
