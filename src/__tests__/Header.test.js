@@ -244,6 +244,24 @@ test('starts playback immediately when selecting a different uploaded track', as
   pauseSpy.mockRestore();
 });
 
+test('hides the bottom player for a remembered track until playback starts', async () => {
+  const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+
+  renderHeader({
+    ambientSound: 'custom_custom-1',
+    customMusicFiles: [{ id: 'custom-1', name: 'Remembered Track' }],
+    ensureCustomMusicUrl: vi.fn().mockResolvedValue('blob:remembered-track'),
+  });
+
+  expect(screen.queryByRole('region', { name: 'Music player' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTitle('Play music'));
+
+  expect(await screen.findByRole('region', { name: 'Music player' })).toBeInTheDocument();
+
+  playSpy.mockRestore();
+});
+
 test('resumes the current track from the paused position instead of restarting', async () => {
   const playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
   const pauseSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
