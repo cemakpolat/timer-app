@@ -1,7 +1,7 @@
-# Send a Link, Focus Together: Building a No-Signup Shared Timer on Firebase
+# Building Focus & Fit: Shared Timers and an AI Assistant That Takes Action
 
-*How Focus & Fit keeps a group of browsers on the same second, without accounts, servers to
-babysit or a single hand-made cloud resource.*
+*How a Firebase app keeps groups on the same clock without signup and lets you start timers,
+build routines, and create focus rooms from a chat prompt.*
 
 ![Focus & Fit opens on the Focus Rooms tab](images/01-home.png)
 
@@ -13,17 +13,48 @@ Most focus and workout timers are personal. The moment you want to do a Pomodoro
 study group, run an interval class for friends on a call, or sit in a quiet "work together"
 session with colleagues, you end up screen-sharing a timer or counting down out loud.
 
-**Focus & Fit** does one thing: **send a link, then focus or train together on the same
-timer, with no signup.** Open the app, create a room, share the URL. Whoever opens it joins
-the room and sees the same countdown, the same current exercise and the same chat, on any
-device.
+**Focus & Fit** starts with a simple idea: **send a link and focus or train together on
+the same timer, with no signup.** Open the app, create a room, and share the URL.
+Everyone in the room sees the same countdown, exercise, and chat, on any device.
 
-No group today? The same app gives you a countdown, intervals, multi-step sequences and a
-stopwatch, plus routine templates, ambient sounds and scenes. Your solo timers, routines and
-session history stay in your browser.
+The optional **AI assistant** gives you another way to set up a session. Instead of opening
+several menus, ask for a timer, a routine, or a room in your own words. The assistant uses
+the same app actions as the buttons, so you can switch between chat and manual controls.
+For solo sessions, the countdown, intervals, sequences, and stopwatch all work without AI;
+your saved timers, routines, and session history stay in your browser.
 
 Try it at **<https://timerapp-2997d.web.app>**. The code is on GitHub:
 **[cemakpolat/timer-app](https://github.com/cemakpolat/timer-app)**.
+
+---
+
+## The AI assistant: from prompt to action
+
+Ask it to “switch to Ocean and start a 25-minute focus timer.” The assistant changes the
+theme and starts the countdown, and the chat shows both actions. You can type the request
+or dictate it and review the transcript before sending.
+
+![Assistant chat showing the user's request, successful theme and timer actions, and the running focus countdown](images/15-ai-assistant.png)
+
+*The model response is simulated for this screenshot; the app really applies the theme
+and starts the countdown.*
+
+A few other prompts to try:
+
+- “Save a routine with two 25-minute work blocks and a five-minute break between them.”
+- “Create a 50-minute study room and give me the invite link.”
+- “Make it rainy, lower the ambient volume, and play a track from my playlist.”
+
+What makes this agentic is the feedback loop: the model can look up available options,
+choose an app tool, and use its result to decide what to do next. The browser runs the
+tools with validated inputs; the model can't edit the app's code. Each request is capped
+at 12 model calls, and you can turn off content creation separately from app controls.
+
+To try it, enable the assistant in **Settings → AI Assistant**, choose OpenAI, Anthropic,
+DeepSeek, or Qwen, and add your own API key. Then select the robot icon to open the chat.
+The key is saved in the browser and excluded from backups. The model provider receives
+your messages, a short app-state summary, and tool results, and bills usage to your account.
+See the [assistant documentation](../ASSISTANT.md) for setup and the full tool list.
 
 ---
 
@@ -99,31 +130,6 @@ back up or find a sliver of background to tap.
   <img src="images/13-mobile-timer.png" alt="Mobile countdown timer with 5, 15, 25 and 45 minute presets" width="45%" />
   <img src="images/14-mobile-settings.png" alt="Mobile Themes sheet with the close button visible at the upper right" width="45%" />
 </p>
-
-### An assistant that can operate the app
-
-The optional AI assistant does more than explain where to click. Ask it to
-“switch to Ocean and start a 25-minute focus timer,” and it can make both changes directly.
-It can also play music from your playlist, build and save a multi-step routine, create
-a focus room around it, and return the invite link. You can type a request or dictate it,
-then review the transcript before sending.
-
-![Assistant chat showing the user's request, successful theme and timer actions, and the running focus countdown](images/15-ai-assistant.png)
-
-*The model response is simulated for this screenshot; the app really applies the theme
-and starts the countdown.*
-
-The model gets a set of app tools, not access to the source code. It can look up available
-options, call a tool with validated inputs, and use the result to choose the next step.
-Each request is capped at 12 model calls, and you can turn off content creation separately
-from app controls.
-
-To try it, enable the assistant in **Settings → AI Assistant** and add your own OpenAI,
-Anthropic, DeepSeek or Qwen API key. Then select the robot icon to open the chat.
-The key is saved in the browser and excluded from backups. The model
-provider you select receives your messages, a short app-state summary and tool results,
-and bills usage to your account. The timers and rooms don't require the assistant.
-See the [assistant documentation](../ASSISTANT.md) for setup and the full tool list.
 
 ---
 
