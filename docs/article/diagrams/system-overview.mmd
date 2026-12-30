@@ -1,14 +1,38 @@
-flowchart LR
-  subgraph Browser["Browser - React 19 SPA (Vite)"]
-    UI["Feature controllers<br/>timer, rooms, media,<br/>settings, progress"]
-    LS[("localStorage<br/>timers, themes, history")]
-    IDB[("IndexedDB<br/>uploaded media")]
-    UI --- LS
-    UI --- IDB
-  end
-  Hosting["Firebase Hosting"] -->|"static build"| Browser
-  UI -->|"signInAnonymously"| Auth["Firebase Auth<br/>(anonymous)"]
-  UI <-->|"realtime listeners"| RTDB[("Realtime Database<br/>focusRooms, roomMessages,<br/>presence, userRooms, stats")]
-  Sched["Cloud Scheduler"] --> CF["Cloud Functions (2nd gen)<br/>activate, clean up,<br/>count active users"]
-  RTDB -->|"presence triggers"| CF
-  CF -->|"Admin SDK"| RTDB
+---
+config:
+  theme: base
+  fontFamily: 'Arial, sans-serif'
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '17px'
+    lineColor: '#475569'
+    edgeLabelBackground: '#f8fafc'
+  flowchart:
+    curve: linear
+    nodeSpacing: 26
+    rankSpacing: 44
+---
+flowchart TB
+  H["<b>Firebase Hosting</b><br/>Serves the static app"]
+  B["<b>Focus &amp; Fit</b><br/>React app in each browser"]
+  L[("<b>Browser storage</b><br/>Solo data and media")]
+  A["<b>Firebase Auth</b><br/>Identity without signup"]
+  D[("<b>Realtime Database</b><br/>Rooms, timers, chat, presence")]
+  P["<b>Optional AI provider</b><br/>User-selected model"]
+  J["<b>Cloud Functions</b><br/>Activate, clean up, count presence"]
+  S["<b>Cloud Scheduler</b>"]
+
+  H --> B
+  B <-->|"Local only"| L
+  B -->|"Sign in anonymously"| A
+  B <-->|"Rule-checked sync"| D
+  B <-->|"Direct API calls"| P
+  D <-->|"Events / Admin SDK"| J
+  S -->|"Scheduled jobs"| J
+
+  classDef client fill:#eff6ff,stroke:#3b82f6,color:#172554,stroke-width:1.5px
+  classDef firebase fill:#fffbeb,stroke:#d97706,color:#451a03,stroke-width:1.5px
+  classDef optional fill:#f5f3ff,stroke:#7c3aed,color:#2e1065,stroke-width:1.5px
+  class H,A,D,J,S firebase
+  class B,L client
+  class P optional

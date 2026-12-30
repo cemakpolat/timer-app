@@ -100,16 +100,36 @@ back up or find a sliver of background to tap.
   <img src="images/14-mobile-settings.png" alt="Mobile Themes sheet with the close button visible at the upper right" width="45%" />
 </p>
 
+### An assistant that can operate the app
+
+The optional AI assistant does more than explain where to click. Ask it to
+“switch to Ocean, start a 25-minute timer, and play a track from my playlist,” and it
+can make those changes directly. It can also build and save a multi-step routine, create
+a focus room around it, and return the invite link. You can type a request or dictate it,
+then review the transcript before sending.
+
+The model gets a set of app tools, not access to the source code. It can look up available
+options, call a tool with validated inputs, and use the result to choose the next step.
+Each request is capped at 12 model calls, and you can turn off content creation separately
+from app controls.
+
+To try it, open **Settings → AI Assistant** and bring your own OpenAI, Anthropic, DeepSeek
+or Qwen API key. The key is saved in the browser and excluded from backups. The model
+provider you select receives your messages, a short app-state summary and tool results,
+and bills usage to your account. The timers and rooms don't require the assistant.
+See the [assistant documentation](../ASSISTANT.md) for setup and the full tool list.
+
 ---
 
-## Architecture at a glance
+## System architecture: what runs where
 
-The design goal was **no backend to run.** The app is a static React single-page app on
-Firebase Hosting. Solo features never leave the browser. Rooms use Firebase Anonymous
-Authentication and the Realtime Database. Five small Cloud Functions do the jobs a browser
-can't be trusted with: cleaning up and counting.
+The design goal was **no server of our own to run**. Firebase Hosting serves the static React
+app. Solo timers run locally, while rooms use Anonymous Authentication and the Realtime
+Database to share state across browsers. Five small Cloud Functions activate scheduled rooms,
+clean up, and count presence. If enabled, the assistant calls your chosen AI provider
+directly from the browser, outside the Firebase path.
 
-![System overview](diagrams/system-overview.png)
+![System architecture: Firebase Hosting serves the browser app, browser storage keeps solo data local, Firebase Auth and Realtime Database support rooms, and the optional assistant connects directly to an AI provider](diagrams/system-overview.png)
 
 | Layer | Technology | Responsibility |
 |-------|-----------|----------------|
@@ -119,13 +139,17 @@ can't be trusted with: cleaning up and counting.
 | Realtime | Firebase Realtime Database | Rooms, membership, presence, chat, "active now" count |
 | Server jobs | Cloud Functions 2nd gen (Node.js 22) | Activate scheduled rooms, clean up, count active users |
 | Hosting | Firebase Hosting | Serves the static build |
+| Optional assistant | OpenAI, Anthropic, DeepSeek or Qwen | Model responses and tool selection; the browser runs the tools |
 | Infrastructure | Terraform, state in GCS | APIs, Firebase web app, service accounts, IAM, Workload Identity |
 | Delivery | GitHub Actions | Test, apply Terraform, build, deploy |
 
-### The frontend
+## Software architecture: one set of actions, two ways to use it
 
-`App.js` is about 180 lines: it creates one controller hook per feature and hands them to the
-layout.
+`App.js` wires feature controllers to the React layout. A tap in the UI and an assistant
+tool call can reach the same timer or room actions. The controllers own feature state, clock
+helpers calculate time, and the service layer handles communication with Firebase.
+
+![Software architecture: App.js wires the UI and assistant; both use the feature controllers, which delegate to clock helpers, local persistence, and the realtime service through room hooks](diagrams/software-architecture.png)
 
 ```
 src/
@@ -135,6 +159,7 @@ src/
     media/      useMediaController: backgrounds, videos, slide sets
     settings/   useAppSettings: persistence, break reminders, theme editor
     progress/   useProgressTracking: history, streaks, achievements
+    assistant/  provider adapters, tool registry, bounded agent loop
   components/   layout shell, header menus, panels, dialogs, ui primitives
   design/       design system (schema, engine, provider, runtime API)
   services/     FirebaseService (all database access), media providers, templates

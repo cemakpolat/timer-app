@@ -1,0 +1,49 @@
+---
+config:
+  theme: base
+  fontFamily: 'Arial, sans-serif'
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: '17px'
+    lineColor: '#475569'
+    edgeLabelBackground: '#f8fafc'
+  flowchart:
+    curve: linear
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TB
+  APP["<b>App.js</b><br/>Wires feature controllers into the React shell"]
+  UI["<b>React UI</b><br/>Panels, Settings sheets and timer views"]
+  DESIGN["<b>Design system</b><br/>Spec to CSS tokens"]
+
+  CHAT["<b>Optional assistant</b><br/>Chat and agent loop"]
+  PROVIDER["<b>Provider adapters</b><br/>Call the selected model"]
+  TOOLS["<b>Tool registry</b><br/>Validated app actions"]
+
+  FEATURES["<b>Feature controllers</b><br/>Timer, rooms, media, settings and progress"]
+  CLOCK["<b>Clock helpers</b><br/>Derive time and steps"]
+  LOCAL["<b>Local persistence</b><br/>Settings, history and media"]
+  ROOMS["<b>Room and presence hooks</b><br/>Subscribe to live updates"]
+  SERVICE["<b>Realtime service</b><br/>Firebase SDK or local mock"]
+
+  APP --> UI
+  APP --> CHAT
+  CHAT <-->|"Model calls"| PROVIDER
+  CHAT <-->|"Tool calls and results"| TOOLS
+  DESIGN -->|"CSS variables"| UI
+  UI <-->|"State and actions"| FEATURES
+  TOOLS -->|"Use the same feature actions"| FEATURES
+  FEATURES --> CLOCK
+  FEATURES --> LOCAL
+  FEATURES <--> ROOMS
+  ROOMS <--> SERVICE
+
+  classDef view fill:#eff6ff,stroke:#3b82f6,color:#172554,stroke-width:1.5px
+  classDef core fill:#ecfdf5,stroke:#059669,color:#064e3b,stroke-width:1.5px
+  classDef adapter fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-width:1.5px
+  classDef optional fill:#f5f3ff,stroke:#7c3aed,color:#2e1065,stroke-width:1.5px
+  class APP,UI,DESIGN view
+  class FEATURES,CLOCK core
+  class LOCAL,ROOMS,SERVICE adapter
+  class CHAT,PROVIDER,TOOLS optional
