@@ -11,9 +11,9 @@ Detailed Terraform notes (state bootstrap, CI roles, removed leftovers) are in
 | Web app (`build/`) | Firebase Hosting | Firebase CLI in CI |
 | Realtime data | Firebase Realtime Database (default instance) | not Terraform; rules deployed by the Firebase CLI in CI |
 | Sign-in | Firebase Anonymous Authentication | Firebase console |
-| Scheduled jobs | Cloud Functions 2nd gen (Cloud Run) + Cloud Scheduler `firebase-schedule-*` jobs | Firebase CLI in CI |
-| APIs, Firebase web app, storage bucket, CI identity | Google Cloud | Terraform (`infrastructure/`) |
-| Terraform state | GCS bucket `gs://timerapp-2997d-tfstate` (prefix `terraform/state`) | created once by hand |
+| Scheduled jobs and triggers | Cloud Functions 2nd gen (Cloud Run) + Cloud Scheduler `firebase-schedule-*` jobs + Eventarc RTDB triggers | Firebase CLI in CI |
+| APIs, Firebase web app, storage bucket, CI and Functions identities, IAM | Google Cloud | Terraform (`infrastructure/`), applied by CI |
+| Terraform state | GCS bucket `gs://timerapp-2997d-tfstate` (prefix `terraform/state`) | created by the CI bootstrap step on the first run |
 
 ## Terraform
 
@@ -23,7 +23,7 @@ Detailed Terraform notes (state bootstrap, CI roles, removed leftovers) are in
 | `services.tf` | Enabled APIs (Cloud Functions, Cloud Scheduler, Cloud Run, Cloud Build, Firebase, Realtime Database, Firebase Storage, Firestore, IAM, Identity Toolkit, ...) |
 | `firebase.tf` | Firebase web app, the `timerapp-2997d-firebase-storage` bucket, and the web config outputs (`firebase_api_key`, `firebase_auth_domain`, ...) used by CI |
 | `workload-identity.tf` | Workload Identity pool `github-pool` and provider `github-provider` (limited to the `cemakpolat` owner, bound to the `cemakpolat/timer-app` repository) and the `github-actions` service account |
-| `iam-and-sa.tf` | Roles of the CI service account |
+| `iam-and-sa.tf` | Roles CI needs to run Terraform (`ci_terraform_roles`), the least-privilege `timer-functions-runtime` service account for the Functions, and the bindings the Firebase CLI needs to deploy them (`functions_deploy_bindings`) |
 | `removed.tf` | Resources Terraform forgets without destroying them |
 | `variables.tf`, `terraform.tfvars` | `project_id`, `region`, `firebase_region`, `enable_firebase`, `github_repo_owner`, `github_repo` (non-secret, tracked) |
 | `database-rules.json` | Realtime Database rules (deployed by the Firebase CLI, not Terraform) |
@@ -33,17 +33,19 @@ git.
 
 ## Running Terraform locally
 
+Normally you don't run Terraform yourself: CI runs `plan` on every pull request and `apply` on
+pushes to `main` (see [CICD.md](CICD.md)), including IAM, service account, Workload Identity and
+API changes. To inspect the plan locally as a project member:
+
 ```bash
 gcloud auth application-default login
 cd infrastructure
 terraform init
 terraform plan -var-file=terraform.tfvars
-terraform apply -var-file=terraform.tfvars   # project owner, for changes CI may not make
 ```
 
-CI runs `plan` on every pull request and `apply` on pushes to `main`; see [CICD.md](CICD.md).
-CI's service account cannot change IAM, service accounts, Workload Identity or enabled APIs, so
-such changes must be applied locally by a project owner.
+Don't `apply` locally while a pipeline run is active; the GCS lock prevents concurrent writes,
+but the next CI run would plan against your changes.
 
 ## Web config values
 
