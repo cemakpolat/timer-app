@@ -380,8 +380,13 @@ const RoutineBrowser = ({ savedSequences, savedTimers = [], onStartRoutine, onCr
                 </div>
 
                 <div className="ff-routine-card__actions">
-                  <Button className="ff-routine-card__start" icon={<Play size={14} aria-hidden="true" />} onClick={() => onStartRoutine(routine)}>
-                    {label('routines.startSolo')}
+                  <Button
+                    className="ff-routine-card__start"
+                    icon={<Play size={16} aria-hidden="true" />}
+                    title={label('routines.startSolo')}
+                    onClick={() => onStartRoutine(routine)}
+                  >
+                    <span className="ff-routine-card__start-label">{label('routines.startSolo')}</span>
                   </Button>
                   <IconButton
                     label={`Start ${routine.name} in a focus room`}
