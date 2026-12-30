@@ -18,10 +18,10 @@ All realtime data is in the default Realtime Database instance. Code that reads 
 
 | Path | Contents | Written by |
 |------|----------|-----------|
-| `users/{uid}` | `displayName`, `createdAt`, optional `avatarUrl` (a DiceBear URL) | the user |
+| `users/{uid}` | `displayName`, `createdAt`, legacy `avatarUrl`/`avatarSession` (no longer written; removed when the user leaves a room) | the user |
 | `presence/{uid}` | `lastSeen` timestamp, refreshed every 60 s while the app is open; removed by `onDisconnect` | the user |
 | `stats/activeUsers` | number of active users (presence entries seen in the last 5 minutes); the "people focusing right now" count. Clients subscribe to this single number instead of reading `presence` | Cloud Functions only |
-| `focusRooms/{roomId}` | name, settings, `createdBy`, `createdAt`, `status`/`scheduledFor`, `timer` (`startedAt`, `endsAt`, `duration`, optional `composite`/`startStep`), optional multi-step `compositeTimer`, `participants/{uid}` (`displayName`, `avatarUrl`, `joinedAt`) | room owner (settings, timer); each member (own participant entry); cleanup function |
+| `focusRooms/{roomId}` | name, settings, `createdBy`, `createdAt`, `status`/`scheduledFor`, `timer` (`startedAt`, `endsAt`, `duration`, optional `composite`/`startStep`), optional multi-step `compositeTimer`, `participants/{uid}` (`displayName`, `joinedAt`) | room owner (settings, timer); each member (own participant entry); cleanup function |
 | `roomMessages/{roomId}/{msgId}` | chat: `userId`, `text`, `timestamp` | room members; cleanup function |
 | `userRooms/{uid}` | the room the user is currently in (one at a time) | the user; cleanup function |
 

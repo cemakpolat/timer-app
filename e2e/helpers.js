@@ -17,8 +17,6 @@ export const USER_NAME_PLACEHOLDER = "Enter your name (we'll make it unique)..."
 // Each browser context is a separate anonymous Firebase user
 export async function openApp(browser, { seedTimer = false, reducedMotion, themeName } = {}) {
   const context = await browser.newContext(reducedMotion ? { reducedMotion } : {});
-  // Keep the run hermetic: participant avatars are fetched from a third-party service
-  await context.route('https://api.dicebear.com/**', (route) => route.abort());
   if (seedTimer) {
     await context.addInitScript((timer) => {
       window.localStorage.setItem('customTimers', JSON.stringify([timer]));

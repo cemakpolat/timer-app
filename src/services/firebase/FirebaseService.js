@@ -552,30 +552,9 @@ class FirebaseService extends IRealtimeService {
     // Now add the participant entry. If this fails, roll back the userRooms claim.
     const participantRef = ref(this.db, `focusRooms/${roomId}/participants/${userId}`);
     try {
-      // Try to include any existing avatar from the user's profile
-      const userRef = ref(this.db, `users/${userId}`);
-      const userSnap = await get(userRef);
-      let avatarUrl = null;
-      if (userSnap.exists()) {
-        const profile = userSnap.val();
-        avatarUrl = profile.avatarUrl || null;
-      }
-
-      // If no avatar exists, generate a session avatar using DiceBear and mark it as a session avatar
-      if (!avatarUrl) {
-        try {
-          avatarUrl = await this.setUserAvatarFromSeed(userId, true);
-        } catch (e) {
-          // non-fatal, continue without avatar
-          logger.warn('Failed to generate session avatar:', e);
-          avatarUrl = null;
-        }
-      }
-
       const participantInfo = {
         joinedAt: Date.now(),
         displayName: userInfo.displayName || `User ${userId.substr(0, 6)}`,
-        avatarUrl,
         ...userInfo
       };
       await set(participantRef, participantInfo);
@@ -1058,31 +1037,8 @@ class FirebaseService extends IRealtimeService {
   }
 
   /**
-   * Generate and set a DiceBear avatar URL for the user. If isSession is true,
-   * mark avatarSession=true so it can be removed when the user leaves.
-   * Returns the avatarUrl string.
-   */
-  async setUserAvatarFromSeed(seed, isSession = false) {
-    if (!this.db) throw new Error('Service not initialized');
-    const { ref, set, get } = this.firebase;
-    const uid = this.currentUserId || seed;
-
-    // Use the seed (prefer numeric uid, fallback to provided string)
-    const avatarSeed = encodeURIComponent(String(seed || uid));
-    // DiceBear identicon SVG URL (public service) - SVG is fine for <img>
-    const avatarUrl = `https://api.dicebear.com/8.x/identicon/svg?seed=${avatarSeed}`;
-
-    const userRef = ref(this.db, `users/${uid}`);
-    // Write avatar url and optional session flag
-    const payload = { avatarUrl };
-    if (isSession) payload.avatarSession = true;
-
-    await set(userRef, { ...((await get(userRef)).val() || {}), ...payload });
-    return avatarUrl;
-  }
-
-  /**
-   * If the user's profile has avatarSession === true, remove avatarUrl and avatarSession.
+   * Remove the avatarUrl/avatarSession fields that older versions stored while the user
+   * was in a room (avatars are now drawn locally).
    */
   async removeSessionAvatar(uid = this.currentUserId) {
     if (!this.db) throw new Error('Service not initialized');
