@@ -92,7 +92,7 @@ test.describe('countdown timer', () => {
     const { context, page } = await openHome(browser);
     try {
       await openMainTab(page, 'Timer');
-      for (const [preset, pattern] of [['5m', /(05:00|04:5\d)/], ['10m', /(10:00|09:5\d)/], ['25m', /(25:00|24:5\d)/]]) {
+      for (const [preset, pattern] of [['5m', /(05:00|04:5\d)/], ['15m', /(15:00|14:5\d)/], ['25m', /(25:00|24:5\d)/]]) {
         await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: preset, exact: true }).click();
         await expect(digits(page)).toHaveText(pattern);
         await page.getByRole('button', { name: 'Stop timer' }).click();

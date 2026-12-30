@@ -5,7 +5,7 @@ import { useDesign } from '../../design/DesignContext';
 
 const QUICK_PRESETS = [
   { label: '5m', seconds: 300 },
-  { label: '10m', seconds: 600 },
+  { label: '15m', seconds: 900 },
   { label: '25m', seconds: 1500 },
   { label: '45m', seconds: 2700 },
 ];

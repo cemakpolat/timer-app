@@ -54,7 +54,7 @@ describe('TimerPanel Component', () => {
     render(<TimerPanel {...mockProps} />);
 
     const presets = within(screen.getByRole('group', { name: 'Quick presets' })).getAllByRole('button');
-    expect(presets.map((button) => button.textContent)).toEqual(['5m', '10m', '25m', '45m']);
+    expect(presets.map((button) => button.textContent)).toEqual(['5m', '15m', '25m', '45m']);
   });
 
   test('calls startTimer with correct value when preset button clicked', () => {
