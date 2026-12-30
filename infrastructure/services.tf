@@ -52,5 +52,7 @@ resource "google_project_service" "cloudbuild" {
 resource "google_project_service" "identity_toolkit" {
   service = "identitytoolkit.googleapis.com"
   project = var.project_id
+
+  depends_on = [google_project_iam_member.github_actions_terraform_roles]
 }
 

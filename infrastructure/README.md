@@ -131,39 +131,24 @@ CI authenticates with Workload Identity Federation as
 | `roles/storage.legacyBucketReader` | `timerapp-2997d-firebase-storage` | `terraform plan` refresh of the bucket |
 | `roles/storage.objectAdmin` | `timerapp-2997d-tfstate` (granted at bootstrap) | Read/write/lock Terraform state |
 
-**Dropped** (roadmap 2.6): `roles/resourcemanager.projectIamAdmin`, `roles/iam.securityAdmin`,
-`roles/iam.workloadIdentityPoolAdmin`, `roles/firebase.admin`, `roles/cloudfunctions.admin`,
-`roles/compute.admin`, `roles/pubsub.admin`, project-wide `roles/storage.admin` and
-project-wide `roles/iam.serviceAccountUser`. CI can no longer change project IAM, service
-accounts, Workload Identity or enabled APIs.
+Plus the roles `terraform apply` needs, because CI is the only place Terraform is applied
+(`local.ci_terraform_roles`): `roles/resourcemanager.projectIamAdmin`, `roles/iam.securityAdmin`,
+`roles/iam.serviceAccountAdmin`, project-wide `roles/iam.serviceAccountUser`,
+`roles/iam.workloadIdentityPoolAdmin`, `roles/serviceusage.serviceUsageAdmin`,
+`roles/firebase.admin`, `roles/cloudfunctions.admin`, project-wide `roles/storage.admin` and
+`roles/pubsub.admin`. Only `roles/compute.admin` was dropped.
 
-**Trade-off.** This configuration also manages IAM bindings, service accounts, Workload
-Identity and APIs. CI can still *plan* them (read-only), and `apply` succeeds as long as the plan
-has no changes CI is not allowed to make. Any change to those resources (e.g. editing
-`iam-and-sa.tf`) must be applied by a project owner locally; otherwise the CI apply fails with
-`403 Permission denied`. That is intentional: a compromised workflow can't grant itself or anyone
-else more access.
-
-### Applying this change (project owner, once)
-
-After the remote state bootstrap above, and **before merging** (otherwise CI, which still holds
-the old broad roles, would try to apply the IAM changes to itself):
-
-```bash
-gcloud auth application-default login   # as a project owner
-cd infrastructure
-terraform init
-terraform plan -var-file=terraform.tfvars   # review: removes the leftovers and old roles,
-                                            # adds the roles listed above
-terraform apply -var-file=terraform.tfvars
-```
+**Trade-off.** CI can change IAM, so a compromised workflow on `main` could grant itself more
+access. Protect `main` (required reviews, no direct pushes) and keep Workload Identity limited to
+this repository. Narrowing these roles means applying IAM changes as an owner from a workstation
+instead of from CI; never remove them in the same CI apply that still has to change IAM, or CI
+loses its own permissions mid-run.
 
 Notes:
 
 - Deploys now *update* existing functions. Adding a **new** scheduled or HTTPS function makes
   the Firebase CLI set the Cloud Run invoker policy (`run.services.setIamPolicy`), which
-  `roles/run.developer` does not allow. Deploy a new function once as an owner, or temporarily
-  grant `roles/run.admin`.
+  `roles/run.developer` does not allow; `roles/iam.securityAdmin` covers it.
 - The default compute service account often has `roles/editor`. See "Functions runtime
   account" below to move the functions to a dedicated least-privilege account.
 
@@ -173,8 +158,8 @@ Notes:
 `roles/logging.logWriter`, `roles/eventarc.eventReceiver` and `roles/run.invoker`, and lets CI act
 as it. The functions keep running as the default compute service account until you opt in:
 
-1. Apply Terraform as an owner (above) and note the output
-   `functions_runtime_service_account_email`.
+1. After the first CI apply on `main`, copy the Terraform output
+   `functions_runtime_service_account_email` from the infrastructure job log.
 2. Add it as the GitHub repository **variable** (not secret) `FUNCTIONS_RUNTIME_SERVICE_ACCOUNT`.
    The deploy job writes it to `functions/.env` as `RUNTIME_SERVICE_ACCOUNT`, and
    `functions/index.js` passes it to `setGlobalOptions({ serviceAccount })`.
