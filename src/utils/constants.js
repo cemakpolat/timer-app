@@ -155,3 +155,10 @@ export const BUILT_IN_BACKGROUND_IMAGES = [
   { id: 'forest-trees', name: 'Forest Trees', path: '/background-images/forest-trees.jpg' },
   { id: 'city-lights', name: 'City Lights', path: '/background-images/city-lights.jpg' },
 ];
+
+export const BUILT_IN_BACKGROUND_VIDEOS = [
+  { id: 'builtin_cloud', name: 'Cloud', url: '/videos/cloud.mp4', isBuiltIn: true },
+  { id: 'builtin_fire', name: 'Fire', url: '/videos/fire.mp4', isBuiltIn: true },
+  { id: 'builtin_mistic', name: 'Mistic', url: '/videos/mistic.mp4', isBuiltIn: true },
+  { id: 'builtin_sunset', name: 'Sunset', url: '/videos/sunset.mp4', isBuiltIn: true },
+];

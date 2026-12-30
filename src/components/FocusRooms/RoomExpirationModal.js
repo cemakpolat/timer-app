@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Hourglass, DoorOpen, TimerReset, LogOut, CircleAlert } from 'lucide-react';
 import useDialogFocus from '../../hooks/useDialogFocus';
-import { Button, Modal } from '../ui';
+import { Button, Modal, Select } from '../ui';
 
 /**
  * RoomExpirationModal
@@ -111,7 +111,7 @@ const RoomExpirationModal = ({
 
           <div className="ff-field">
             <label htmlFor="room-expiration-extend" className="ff-field__label">Extend timer by:</label>
-            <select
+            <Select
               id="room-expiration-extend"
               className="ff-input ff-select"
               value={extensionMinutes}
@@ -121,7 +121,7 @@ const RoomExpirationModal = ({
               {[5, 10, 15, 20, 25, 30].map(min => (
                 <option key={min} value={min}>{min} min</option>
               ))}
-            </select>
+            </Select>
             <p className="ff-hint">You can extend up to {maxExtensionMinutes} minutes at a time.</p>
           </div>
 

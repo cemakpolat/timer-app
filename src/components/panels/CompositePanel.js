@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Play, Save, ChevronUp, ChevronDown, ChevronRight, X, ListChecks, Timer, Users, Target, Lightbulb } from 'lucide-react';
+import { Play, Save, ChevronUp, ChevronDown, ChevronRight, X, ListChecks, Timer, Users, Target, Lightbulb, Palette } from 'lucide-react';
 import { WORKOUT_CATEGORIES, WORKOUT_DIFFICULTIES, COMMON_TAGS } from '../../services/workoutTemplates';
-import { Button, Card, IconButton, SectionHeader } from '../ui';
+import { Button, Card, IconButton, SectionHeader, Select } from '../ui';
 import { useDesign } from '../../design/DesignContext';
+import StepAmbienceEditor from './StepAmbienceEditor';
+import { describeStepAmbience } from '../../utils/stepAmbience';
 
 // `label` is the <option> text (native options can't hold SVG icons); `Icon` is used everywhere else.
 const SESSION_TYPES = {
@@ -37,6 +39,7 @@ const CompositePanel = ({
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   const [isRoomCompatible, setIsRoomCompatible] = useState(true);
   const [recommendedParticipants, setRecommendedParticipants] = useState(2);
+  const [ambienceStepIdx, setAmbienceStepIdx] = useState(null);
 
   const parseTags = (input) => {
     return input.split(',').map(t => t.trim()).filter(Boolean);
@@ -116,13 +119,16 @@ const CompositePanel = ({
           {sequence.length > 0 && (
             <>
               <ol className="ff-list ff-steps" aria-label="Routine steps">
-                {sequence.map((step, idx) => (
-                  <li key={idx} className="ff-list-item ff-step">
+                {sequence.map((step, idx) => {
+                  const ambienceSummary = describeStepAmbience(step);
+                  const isEditingAmbience = ambienceStepIdx === idx;
+                  return (
+                  <li key={idx} className="ff-list-item ff-step ff-step--with-ambience">
                     <div className="ff-step__reorder">
-                      <IconButton label={`Move ${step.name} up`} className="ff-icon-btn--sm" onClick={() => moveSequenceStep(idx, -1)} disabled={idx === 0}>
+                      <IconButton label={`Move ${step.name} up`} className="ff-icon-btn--sm" onClick={() => { setAmbienceStepIdx(null); moveSequenceStep(idx, -1); }} disabled={idx === 0}>
                         <ChevronUp size={16} aria-hidden="true" />
                       </IconButton>
-                      <IconButton label={`Move ${step.name} down`} className="ff-icon-btn--sm" onClick={() => moveSequenceStep(idx, 1)} disabled={idx === sequence.length - 1}>
+                      <IconButton label={`Move ${step.name} down`} className="ff-icon-btn--sm" onClick={() => { setAmbienceStepIdx(null); moveSequenceStep(idx, 1); }} disabled={idx === sequence.length - 1}>
                         <ChevronDown size={16} aria-hidden="true" />
                       </IconButton>
                     </div>
@@ -131,13 +137,39 @@ const CompositePanel = ({
                     <div className="ff-timer-item__body">
                       <div className="ff-timer-item__name">{step.name}</div>
                       <div className="ff-hint">{step.duration} {step.unit}</div>
+                      {ambienceSummary && (
+                        <div className="ff-step__ambience-summary">
+                          <Palette size={12} aria-hidden="true" /> {ambienceSummary}
+                        </div>
+                      )}
                     </div>
                     {idx < sequence.length - 1 && <ChevronRight size={16} className="ff-step__next" aria-hidden="true" />}
-                    <IconButton label={`Remove ${step.name}`} onClick={() => setSequence(prev => prev.filter((_, i) => i !== idx))}>
+                    <IconButton
+                      label={`Ambience for ${step.name}`}
+                      aria-expanded={isEditingAmbience}
+                      onClick={() => setAmbienceStepIdx(isEditingAmbience ? null : idx)}
+                    >
+                      <Palette size={16} aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      label={`Remove ${step.name}`}
+                      onClick={() => {
+                        setAmbienceStepIdx(null);
+                        setSequence(prev => prev.filter((_, i) => i !== idx));
+                      }}
+                    >
                       <X size={16} aria-hidden="true" />
                     </IconButton>
+                    {isEditingAmbience && (
+                      <StepAmbienceEditor
+                        step={step}
+                        idPrefix={`composite-step-${idx}`}
+                        onChange={(nextStep) => setSequence(prev => prev.map((s, i) => (i === idx ? nextStep : s)))}
+                      />
+                    )}
                   </li>
-                ))}
+                  );
+                })}
               </ol>
 
               <div className="ff-field">
@@ -154,11 +186,11 @@ const CompositePanel = ({
 
               <div className="ff-field">
                 <label htmlFor="composite-session-type" className="ff-field__label">Session type</label>
-                <select id="composite-session-type" aria-describedby="composite-session-type-hint" value={sessionType} onChange={(e) => setSessionType(e.target.value)} className="ff-input ff-select">
+                <Select id="composite-session-type" aria-describedby="composite-session-type-hint" value={sessionType} onChange={(e) => setSessionType(e.target.value)} className="ff-input ff-select">
                   {Object.keys(SESSION_TYPES).map(key => (
                     <option key={key} value={key}>{SESSION_TYPES[key].label}</option>
                   ))}
-                </select>
+                </Select>
                 <p id="composite-session-type-hint" className="ff-hint" style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
                   <SessionIcon size={16} strokeWidth={1.75} aria-hidden="true" style={{ color: 'var(--ff-accent)', flex: 'none' }} />
                   {selectedSessionType?.description}
@@ -168,19 +200,19 @@ const CompositePanel = ({
               <div className="ff-field-grid ff-field-grid--2">
                 <div className="ff-field">
                   <label htmlFor="composite-category" className="ff-field__label">Category</label>
-                  <select id="composite-category" value={category} onChange={(e) => setCategory(e.target.value)} className="ff-input ff-select">
+                  <Select id="composite-category" value={category} onChange={(e) => setCategory(e.target.value)} className="ff-input ff-select">
                     {Object.keys(WORKOUT_CATEGORIES).map(key => (
                       <option key={key} value={key}>{WORKOUT_CATEGORIES[key].name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="ff-field">
                   <label htmlFor="composite-difficulty" className="ff-field__label">Difficulty</label>
-                  <select id="composite-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="ff-input ff-select">
+                  <Select id="composite-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="ff-input ff-select">
                     {Object.keys(WORKOUT_DIFFICULTIES).map(key => (
                       <option key={key} value={key}>{WORKOUT_DIFFICULTIES[key].name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 

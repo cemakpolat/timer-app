@@ -7,6 +7,7 @@ import {
   normalizeSlideTransition,
 } from '../../utils/slideTransitions';
 import { getContrastColor } from '../../utils/colorContrast';
+import { Select } from '../ui';
 
 /**
  * SlideSetPanel - Manage named collections of background media for slideshow playback.
@@ -446,20 +447,15 @@ export default function SlideSetPanel({
 
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: getTextOpacity(theme, 0.7) }}>
                     <Repeat size={13} aria-hidden="true" /> Transition
-                    <select
+                    <Select
                       value={normalizeSlideTransition(set.transition || DEFAULT_SLIDE_TRANSITION)}
                       onChange={e => setSlideTransition(set.id, e.target.value)}
-                      style={{
-                        background: 'rgba(255,255,255,0.08)',
-                        border: '1px solid rgba(255,255,255,0.15)',
-                        borderRadius: 4, padding: '3px 6px',
-                        color: theme.text, fontSize: 12, outline: 'none', cursor: 'pointer',
-                      }}
+                      className="ff-select--compact"
                     >
                       {SLIDE_TRANSITION_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <span style={{ fontSize: 11, color: getTextOpacity(theme, 0.62) }}>
                     {getTransitionDescription(set.transition)}

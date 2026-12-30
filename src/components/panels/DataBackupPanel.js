@@ -1,6 +1,7 @@
 import React from 'react';
 import { Upload, Download, Trash } from 'lucide-react';
 import { useModal } from '../../context/ModalContext';
+import { PRIVATE_STORAGE_KEYS } from '../../features/assistant/assistantSettings';
 
 const DataBackupPanel = ({ theme, getTextOpacity }) => {
   const modal = useModal();
@@ -16,7 +17,7 @@ const DataBackupPanel = ({ theme, getTextOpacity }) => {
         reader.onload = (ev) => {
           try {
             const settings = JSON.parse(ev.target.result);
-            Object.keys(settings).forEach(key => {
+            Object.keys(settings).filter((key) => !PRIVATE_STORAGE_KEYS.includes(key)).forEach(key => {
               localStorage.setItem(key, JSON.stringify(settings[key]));
             });
             window.location.reload();
@@ -34,6 +35,8 @@ const DataBackupPanel = ({ theme, getTextOpacity }) => {
     const settings = {};
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
+      // API keys stay in this browser only.
+      if (PRIVATE_STORAGE_KEYS.includes(key)) continue;
       try {
         settings[key] = JSON.parse(localStorage.getItem(key));
       } catch {

@@ -5,7 +5,8 @@ import { useTimers } from '../../hooks/useTimers';
 import { getStepDurationSec, getTotalDurationSec } from '../../utils/duration';
 import useDialogFocus from '../../hooks/useDialogFocus';
 import { getWorkoutTemplate } from '../../services/workoutTemplates';
-import { Button, Modal } from '../ui';
+import { Button, Modal, Select } from '../ui';
+import { EmojiIcon } from '../ui/icons';
 import '../../styles/ff-rooms.css';
 
 /**
@@ -34,7 +35,7 @@ const TimerButton = ({ timer, isSelected, onSelect }) => {
     >
       <span className="ff-option__text">
         <span className="ff-option__title">
-          {timer.emoji && <span>{timer.emoji} </span>}
+          {timer.emoji && <EmojiIcon emoji={timer.emoji} size={16} style={{ marginRight: 6, verticalAlign: '-3px' }} />}
           {timer.name}
         </span>
         <span className="ff-option__desc">{timer.group || timer.category || 'Other'}</span>
@@ -156,7 +157,7 @@ const CreateRoomModal = ({ onClose, onCreateRoom, savedTimers = [], prefillTempl
         setPrefillTemplate(template);
         setSelectedTimer(template);
         setTimerTab('available');
-        setRoomName(`${template.emoji || ''} ${template.name} session`.trim());
+        setRoomName(`${template.name} session`);
       }
     }
   }, [prefillTemplateId, availableTimers]);
@@ -357,7 +358,7 @@ const CreateRoomModal = ({ onClose, onCreateRoom, savedTimers = [], prefillTempl
         {prefillTemplate && (
           <div className="ff-callout">
             <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
-              {prefillTemplate.emoji || <Timer size={20} strokeWidth={1.75} />}
+              <EmojiIcon emoji={prefillTemplate.emoji} fallback={Timer} size={20} />
             </span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 650 }}>{prefillTemplate.name}</div>
@@ -675,7 +676,7 @@ const CreateRoomModal = ({ onClose, onCreateRoom, savedTimers = [], prefillTempl
           </h3>
           <div className="ff-field">
             <label htmlFor="create-room-music" className="ff-field__label">Room Music</label>
-            <select
+            <Select
               id="create-room-music"
               className="ff-input ff-select"
               value={selectedAmbient}
@@ -687,7 +688,7 @@ const CreateRoomModal = ({ onClose, onCreateRoom, savedTimers = [], prefillTempl
               <option value="Nature - Ocean Waves">Nature - Ocean Waves</option>
               <option value="Deep Work - Piano Focus">Deep Work - Piano Focus</option>
               <option value="Pomodoro - Atmospheric Focus">Pomodoro - Atmospheric Focus</option>
-            </select>
+            </Select>
           </div>
           <label className="ff-check">
             <input type="checkbox" checked={ambientAutoStart} onChange={(e) => setAmbientAutoStart(e.target.checked)} />

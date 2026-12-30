@@ -24,12 +24,14 @@ export default function AppStyles() {
         padding: 20px;
         padding-left: max(20px, env(safe-area-inset-left));
         padding-right: max(20px, env(safe-area-inset-right));
+        padding-top: max(20px, env(safe-area-inset-top));
       }
       @media (max-width: 600px) {
         .app-container {
           padding: 10px;
           padding-left: max(10px, env(safe-area-inset-left));
           padding-right: max(10px, env(safe-area-inset-right));
+          padding-top: max(10px, env(safe-area-inset-top));
         }
       }
 

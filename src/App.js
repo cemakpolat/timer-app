@@ -26,6 +26,17 @@ import NavigationTabs from './components/layout/NavigationTabs';
 import ActiveUsersIndicator from './components/layout/ActiveUsersIndicator';
 import IdlePanels from './components/layout/IdlePanels';
 import MainPanel from './components/layout/MainPanel';
+import AssistantLauncher from './features/assistant/AssistantLauncher';
+import useAssistantSettings from './features/assistant/assistantSettings';
+import { useAssistantToolGroup } from './features/assistant/toolRegistry';
+import { buildAppTools } from './features/assistant/appTools';
+import { buildFeatureTools } from './features/assistant/featureTools';
+import { loadCustomScenes } from './features/assistant/contentStore';
+import { getRoomPhaseAmbience } from './utils/stepAmbience';
+import useFollowRoomAmbience from './features/rooms/useFollowRoomAmbience';
+
+// Assistant-created scenes are stored as data and merged into SCENES once at startup.
+loadCustomScenes();
 
 export default function TimerApp() {
   // Track realtime service readiness via shared hook.
@@ -58,12 +69,18 @@ export default function TimerApp() {
   const persistence = useAppPersistence(settings);
   const { saved, setSaved, repeatEnabled, setRepeatEnabled, timerVisualization, cleanMode } = persistence;
 
+  // Shared ambience of the current Focus Room phase (same for every member who follows it)
+  const { followRoomAmbience, setFollowRoomAmbience } = useFollowRoomAmbience();
+  const roomPhaseActive = Boolean(getRoomPhaseAmbience(focusRoom.currentRoom));
+  const roomPhase = followRoomAmbience ? getRoomPhaseAmbience(focusRoom.currentRoom) : null;
+
   const media = useMediaController({
     alarmSoundType: settings.alarmSoundType,
     alarmVolume: settings.alarmVolume,
     ambientSoundType: settings.ambientSoundType,
     ambientVolume: settings.ambientVolume,
     getCustomMusicUrl: settings.getCustomMusicUrl,
+    phaseBackdrop: roomPhase?.backdrop || null,
   });
   const { getSoundFile, playAlarm, startAmbient, stopAmbient } = media;
 
@@ -101,17 +118,31 @@ export default function TimerApp() {
     getSoundFile,
     startAmbient,
     stopAmbient,
+    followRoomAmbience,
+    setFollowRoomAmbience,
   });
 
   useLaunchParams({ applySharedTimer: timer.applySharedTimer, handleJoinRoom: rooms.handleJoinRoom, setActiveMainTab });
 
   const sharing = useTimerSharing({ timer, saved });
 
+  const { settings: assistantSettings } = useAssistantSettings();
+  const assistantToolContext = {
+    settings, design, navigation, persistence, media, progress, timer, breakReminders, library, rooms, sharing,
+    assistant: { allowCreate: assistantSettings.allowCreate },
+  };
+  useAssistantToolGroup('app', buildAppTools, assistantToolContext);
+  useAssistantToolGroup('features', buildFeatureTools, assistantToolContext);
+
   const clearCache = () => clearAllCache({ settings, persistence, timer, library, navigation });
 
-  // Scene background takes priority while a timer (local or room) is running
-  const shouldShowScene = (isRunning || focusRoom.currentRoom?.timer) && activeScene !== 'none' && SCENES[activeScene]?.bg;
-  const activeBackground = shouldShowScene ? SCENES[activeScene].bg : design.resolved.bg;
+  // Scene background takes priority while a timer (local or room) is running.
+  // A room phase scene wins and also covers custom scenes the member doesn't have locally.
+  // During a room phase the local scene mirrors the room step, so it must not bypass the follow toggle.
+  const localSceneBg = !roomPhaseActive && (isRunning || focusRoom.currentRoom?.timer) && activeScene !== 'none' ? SCENES[activeScene]?.bg : null;
+  const sceneBackground = roomPhase?.scene?.bg || localSceneBg || null;
+  const shouldShowScene = Boolean(sceneBackground);
+  const activeBackground = sceneBackground || design.resolved.bg;
 
   const normalizedThemeVisibility = Number.isFinite(Number(themeOpacity))
     ? Math.min(1, Math.max(0, Number(themeOpacity)))
@@ -176,6 +207,7 @@ export default function TimerApp() {
       </div>
 
       <AppBottomLayers theme={uiTheme} settings={settings} library={library} rooms={rooms} />
+      <AssistantLauncher liftForMusic={media.isMusicFooterVisible} />
     </AppShell>
     </DesignProvider>
   );

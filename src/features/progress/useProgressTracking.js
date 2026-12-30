@@ -55,11 +55,14 @@ export default function useProgressTracking(persistence) {
   });
 
   // Time capsule functions
-  const createTimeCapsule = () => {
-    if (!saveTimeCapsule(capsuleMessage)) return;
+  // Uses the typed draft by default; the assistant passes its own message.
+  const createTimeCapsule = (message) => {
+    const text = typeof message === 'string' ? message : capsuleMessage;
+    if (!saveTimeCapsule(text)) return false;
 
     setCapsuleMessage('');
     setShowCapsuleInput(false);
+    return true;
   };
 
   // Smart suggestions based on history

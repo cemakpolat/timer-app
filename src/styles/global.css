@@ -381,17 +381,6 @@ input[type='number'] {
     min-width: 40px !important;
     min-height: 40px !important;
   }
-
-  /* Settings dropdown docks to the viewport so it never overflows the screen */
-  .settings-menu-panel {
-    position: fixed !important;
-    top: 110px !important;
-    right: 8px !important;
-    left: auto !important;
-    max-width: calc(100vw - 16px) !important;
-    max-height: calc(100dvh - 120px) !important;
-    overflow-y: auto !important;
-  }
 }
 
 /* Landscape mobile orientation */

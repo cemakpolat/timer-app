@@ -10,6 +10,7 @@ import { getTextOpacity } from '../../utils/colorContrast';
 import { Button, IconButton } from '../../components/ui';
 import { formatTime } from '../../utils/formatters';
 import { SCENES } from './scenes';
+import { getSceneIcon } from '../../components/ui/icons';
 import useTimerAnnouncements from './useTimerAnnouncements';
 import { useDesign } from '../../design/DesignContext';
 
@@ -76,7 +77,7 @@ export default function ActiveTimerCard({ theme, timer, timerVisualization, repe
             transition: 'all 0.5s ease-in-out',
             opacity: isTransitioning ? 0.5 : 1
           }}>
-            <span style={{ fontSize: 24 }}>{SCENES[activeScene].emoji}</span>
+            {React.createElement(getSceneIcon(activeScene, SCENES[activeScene]), { size: 22, strokeWidth: 1.75, color: SCENES[activeScene].accent, 'aria-hidden': true })}
             <div>
               <div style={{ fontSize: 14, fontWeight: 600, color: SCENES[activeScene].accent }}>
                 {SCENES[activeScene].name}

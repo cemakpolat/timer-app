@@ -116,7 +116,8 @@ test('copy a template, edit it and delete it from My Routines', async ({ browser
     await expect(stepToggles).toHaveCount(stepsBefore + 1);
     await stepToggles.last().click();
     await editor.getByRole('textbox', { name: 'Step name' }).fill('E2E Finisher');
-    await editor.getByRole('combobox', { name: 'Type' }).selectOption('cooldown');
+    await editor.getByRole('combobox', { name: 'Type' }).click();
+    await page.getByRole('option', { name: 'cooldown', exact: true }).click();
     await expect(stepToggles.last()).toContainText(/E2E Finisher\s*30 sec • cooldown/);
     await expect(editor.getByRole('button', { name: `Move step ${stepsBefore + 1} down` })).toBeDisabled();
     await editor.getByRole('button', { name: `Move step ${stepsBefore + 1} up` }).click();

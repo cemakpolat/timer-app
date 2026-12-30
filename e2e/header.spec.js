@@ -1,20 +1,41 @@
 import { test, expect } from '@playwright/test';
 import { openApp, openHome, toasts } from './helpers';
 
-// Functional coverage of the header actions: More menu (World Clocks, App Features,
-// Send Feedback), Support, and the Achievements panel (daily challenge, time capsules).
-
 const storage = (page, key) => page.evaluate((k) => window.localStorage.getItem(k), key);
 
-async function openMoreItem(page, item) {
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: item }).click();
+async function openSettingsAction(page, action) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await settings.getByRole('button', { name: action, exact: true }).click();
+  await expect(settings).toBeHidden();
 }
+
+test('World Clocks stays visible and Settings comes last even with custom overflow', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('designSpec', JSON.stringify({
+      layout: {
+        headerActions: ['settings', 'info', 'feedback', 'cleanMode'],
+        hiddenActions: ['worldClocks'],
+      },
+    }));
+  });
+  await page.goto('/');
+  const actions = page.locator('.ff-header__actions');
+  await expect(actions.getByRole('button', { name: 'World Clocks', exact: true })).toBeVisible();
+  await expect(actions.getByRole('button', { name: /App Features|Send Feedback/ })).toHaveCount(0);
+  await expect(actions.getByRole('button').last()).toHaveAccessibleName('Settings');
+  await actions.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(actions.getByRole('menuitem', { name: 'Achievements', exact: true })).toBeVisible();
+});
 
 test('world clocks: add, remove, switch style and persist', async ({ browser }) => {
   const { context, page } = await openHome(browser);
   try {
-    await openMoreItem(page, 'World Clocks');
+    const opener = page.getByRole('button', { name: 'World Clocks', exact: true });
+    const actions = page.locator('.ff-header__actions');
+    await expect(actions.getByRole('button').last()).toHaveAccessibleName('Settings');
+    await expect(actions.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
+    await opener.click();
     let dialog = page.getByRole('dialog', { name: 'World Clocks' });
     const clocks = () => dialog.getByRole('list').getByRole('listitem');
     await expect(clocks()).toHaveCount(3);
@@ -41,7 +62,7 @@ test('world clocks: add, remove, switch style and persist', async ({ browser }) 
     await expect(dialog).toBeHidden();
 
     await page.reload();
-    await openMoreItem(page, 'World Clocks');
+    await opener.click();
     dialog = page.getByRole('dialog', { name: 'World Clocks' });
     await expect(dialog.getByRole('heading', { name: 'Berlin', level: 3 })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Tokyo' })).toHaveCount(0);
@@ -55,7 +76,7 @@ test('world clocks: add, remove, switch style and persist', async ({ browser }) 
 test('world clocks can expand to fill the screen and back', async ({ browser }) => {
   const { context, page } = await openHome(browser);
   try {
-    await openMoreItem(page, 'World Clocks');
+    await page.getByRole('button', { name: 'World Clocks', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'World Clocks' });
     const viewport = page.viewportSize();
     await dialog.getByRole('button', { name: 'Enter full screen' }).click();
@@ -70,12 +91,13 @@ test('world clocks can expand to fill the screen and back', async ({ browser }) 
 test('App Features describes the app and closes with Escape', async ({ browser }) => {
   const { context, page } = await openHome(browser);
   try {
-    await openMoreItem(page, 'App Features');
+    await openSettingsAction(page, 'App Features');
     const dialog = page.getByRole('dialog', { name: 'Welcome to Timer App' });
     await expect(dialog.getByRole('heading', { name: 'Focus Rooms & Collaboration' })).toBeVisible();
     await expect(dialog.getByRole('heading', { level: 3 })).toHaveCount(8);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   } finally {
     await context.close();
   }
@@ -84,7 +106,7 @@ test('App Features describes the app and closes with Escape', async ({ browser }
 test('feedback form requires a message and opens the email client', async ({ browser }) => {
   const { context, page } = await openHome(browser);
   try {
-    await openMoreItem(page, 'Send Feedback');
+    await openSettingsAction(page, 'Send Feedback');
     const dialog = page.getByRole('dialog', { name: 'Share Your Ideas' });
     const send = dialog.getByRole('button', { name: 'Send Suggestion' });
     await expect(send).toBeDisabled();

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ROOM_TEMPLATES } from '../../services/roomTemplates';
 import { Clock, Users, Target, Briefcase, BookOpen, Palette, Dumbbell, Flower2, Star } from 'lucide-react';
+import { EmojiIcon } from '../ui/icons';
 import '../../styles/ff-rooms.css';
 
 /**
@@ -54,7 +55,9 @@ export default function RoomTemplateSelector({ onSelectTemplate, onSkip, selecte
                   aria-pressed={selectedTemplateId === template.id}
                   onClick={() => onSelectTemplate(template)}
                 >
-                  <span className="ff-rooms-template__emoji" aria-hidden="true">{template.emoji}</span>
+                  <span className="ff-rooms-template__emoji" aria-hidden="true">
+                    <EmojiIcon emoji={template.emoji} fallback={CATEGORY_ICONS[template.tag] || Star} size={26} />
+                  </span>
                   <span className="ff-option__text">
                     <span className="ff-option__title">{template.name}</span>
                     <span className="ff-option__desc">{template.description}</span>

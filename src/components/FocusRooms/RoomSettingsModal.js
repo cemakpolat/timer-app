@@ -3,7 +3,7 @@ import useDialogFocus from '../../hooks/useDialogFocus';
 import { useModal } from '../../context/ModalContext';
 import { Play, Pause, Square, Repeat1, Shuffle, ListEnd, Settings, Music, Save } from 'lucide-react';
 import { formatMusicTime } from '../../utils/formatters';
-import { Button, Modal } from '../ui';
+import { Button, Modal, Select } from '../ui';
 import '../../styles/ff-rooms.css';
 
 const RoomSettingsModal = ({ room, onClose, onSave, customMusicFiles = [], AMBIENT_SOUNDS = [] }) => {
@@ -313,7 +313,7 @@ const RoomSettingsModal = ({ room, onClose, onSave, customMusicFiles = [], AMBIE
             <>
               <div className="ff-field">
                 <label htmlFor="room-settings-music" className="ff-field__label">Track</label>
-                <select
+                <Select
                   id="room-settings-music"
                   className="ff-input ff-select"
                   value={selectedMusicId || ''}
@@ -352,7 +352,7 @@ const RoomSettingsModal = ({ room, onClose, onSave, customMusicFiles = [], AMBIE
                       ))}
                     </optgroup>
                   )}
-                </select>
+                </Select>
               </div>
 
               {/* Progress Bar */}

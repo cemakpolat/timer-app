@@ -22,7 +22,6 @@ function createProps(overrides = {}) {
     onShowInfo: vi.fn(),
     onShowAchievements: vi.fn(),
     onShowFeedback: vi.fn(),
-    onShowSettings: vi.fn(),
     onShowWorldClocks: vi.fn(),
     showSettings: true,
     setShowSettings: vi.fn(),

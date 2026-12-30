@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import useRoomFlow from '../../hooks/useRoomFlow';
 import { downloadICSFile, generateGoogleCalendarURL } from '../../services/calendar/calendarService';
 import shareService from '../../services/shareService';
+import { getRoomPhaseAmbience } from '../../utils/stepAmbience';
+
+// Crossfade between phase sounds, matching the visual scene fade
+const PHASE_SOUND_FADE_MS = 1500;
 
 const dispatchToast = (message, type, ttl) => {
   window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type, ttl } }));
@@ -21,6 +25,8 @@ export default function useRoomsController({
   getSoundFile,
   startAmbient,
   stopAmbient,
+  followRoomAmbience = true,
+  setFollowRoomAmbience,
 }) {
   const {
     rooms,
@@ -126,6 +132,40 @@ export default function useRoomsController({
     }
   }, [currentRoom, getSoundFile, startAmbient, stopAmbient]);
 
+  // Phase ambience: a composite step can switch the room's sound (or silence it).
+  // Every member derives the same step, so everyone hears the same thing. Sound only
+  // changes on phase transitions, so a member who stops it keeps it off for that phase.
+  const phaseAmbience = followRoomAmbience ? getRoomPhaseAmbience(currentRoom) : null;
+  const phaseKey = phaseAmbience ? phaseAmbience.key : null;
+  const phaseSound = phaseAmbience ? phaseAmbience.sound : undefined;
+  const phaseSoundFile = phaseSound ? phaseSound.file : phaseSound;
+  const lastPhaseKeyRef = useRef(null);
+  const phaseSoundActiveRef = useRef(false);
+  const roomAmbientRef = useRef(null);
+  roomAmbientRef.current = currentRoom?.ambientAutoStart && currentRoom.ambientSound ? currentRoom.ambientSound : null;
+
+  useEffect(() => {
+    if (phaseKey === lastPhaseKeyRef.current) return;
+    lastPhaseKeyRef.current = phaseKey;
+
+    try {
+      if (phaseKey && phaseSoundFile !== undefined) {
+        if (phaseSoundFile) startAmbient(phaseSoundFile, { fadeMs: PHASE_SOUND_FADE_MS });
+        else stopAmbient({ fadeMs: PHASE_SOUND_FADE_MS });
+        phaseSoundActiveRef.current = true;
+      } else if (phaseSoundActiveRef.current) {
+        // Previous phase overrode the sound: return to the room's music (if any).
+        phaseSoundActiveRef.current = false;
+        const roomFile = roomAmbientRef.current ? getSoundFile(roomAmbientRef.current) : null;
+        if (roomFile && currentRoom) startAmbient(roomFile, { fadeMs: PHASE_SOUND_FADE_MS });
+        else stopAmbient({ fadeMs: PHASE_SOUND_FADE_MS });
+      }
+    } catch (e) {
+      console.warn('Failed to apply phase ambience sound:', e);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phaseKey, phaseSoundFile]);
+
   useEffect(() => {
     if (currentRoom?.timer) {
       const interval = setInterval(() => {
@@ -179,5 +219,7 @@ export default function useRoomsController({
     handleShareRoomLink,
     openRoutineRoomTemplateSelector,
     openCreateRoomWithTemplate,
+    followRoomAmbience,
+    setFollowRoomAmbience,
   };
 }

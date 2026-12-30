@@ -23,7 +23,8 @@ async function setDuration(page, { h = '0', m = '0', s }) {
 async function createSavedTimer(page, { name, seconds, group }) {
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('textbox', { name: 'Timer name' }).fill(name);
-  await page.getByRole('combobox', { name: 'Duration unit' }).selectOption('sec');
+  await page.getByRole('combobox', { name: 'Duration unit' }).click();
+  await page.getByRole('option', { name: 'Sec', exact: true }).click();
   await page.getByRole('spinbutton', { name: 'Duration in seconds' }).fill(String(seconds));
   await page.getByRole('textbox', { name: 'Group' }).fill(group);
   await page.getByRole('button', { name: 'Create Timer' }).click();
@@ -244,7 +245,8 @@ test.describe('saved timers (Blocks)', () => {
 
       await page.getByRole('textbox', { name: 'Timer name' }).fill('E2E Plank');
       await page.getByRole('spinbutton', { name: 'Duration in minutes' }).fill('3');
-      await page.getByRole('combobox', { name: 'Duration unit' }).selectOption('sec');
+      await page.getByRole('combobox', { name: 'Duration unit' }).click();
+      await page.getByRole('option', { name: 'Sec', exact: true }).click();
       await expect(page.getByRole('spinbutton', { name: 'Duration in seconds' })).toHaveValue('3');
       await page.getByRole('textbox', { name: 'Group' }).fill('E2E Group');
       const swatches = page.getByRole('group', { name: 'Timer colour' }).getByRole('button');
@@ -355,7 +357,8 @@ test.describe('routine builder (Composite)', () => {
 
       await page.getByRole('textbox', { name: 'Sequence name' }).fill('E2E Saved Flow');
       await page.getByRole('textbox', { name: 'Description' }).fill('Saved by e2e');
-      await page.getByRole('combobox', { name: 'Session type' }).selectOption({ label: '🎯 Focus Session' });
+      await page.getByRole('combobox', { name: 'Session type' }).click();
+      await page.getByRole('option', { name: '🎯 Focus Session' }).click();
       await page.getByRole('textbox', { name: 'Emoji' }).fill('🚀');
       const preview = page.locator('.ff-preview');
       await expect(preview).toContainText('Saved by e2e');

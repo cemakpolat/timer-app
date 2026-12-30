@@ -20,6 +20,10 @@ Live: <https://timerapp-2997d.web.app>
 **Focus rooms**
 - Create a room and share its `?joinRoom=` link; everyone in the room sees the same timer
 - Multi-step room timers: every member derives the current step from the start time
+- Phase ambience: each step of a routine can set its own scene colours, built-in backdrop
+  image or video and sound (or silence), so every member gets the same deep-work / coffee /
+  break atmosphere. Sounds crossfade between steps, and each member can switch off
+  "Follow room ambience" on their own device
 - Member list with presence, and a text chat per room
 - Schedule a room for later (activated by a Cloud Function, checked every 15 minutes) and
   export it to a calendar (`.ics` or Google Calendar)
@@ -30,6 +34,25 @@ Live: <https://timerapp-2997d.web.app>
 - Background images, videos and image/video slide sets with transitions
 - Built-in ambient sounds and music, and your own uploaded audio, images and videos
 - Weather effects and world clocks
+
+**AI assistant (optional)**
+- Chat with an assistant that can operate the app: start timers and routines, create and join
+  rooms, change the theme, weather, background, music and design
+- It can also create themes, scenes, routines and ambience presets, saved as validated data
+- Works with your own OpenAI, Anthropic, DeepSeek or Qwen API key (Settings > AI Assistant)
+- Voice input with on-device Whisper (whisper.cpp in WebAssembly). Falls back to the OpenAI
+  Whisper API or the browser's speech recognition. See [docs/ASSISTANT.md](docs/ASSISTANT.md)
+
+**Mobile & offline**
+- Labelled, touch-friendly section tabs stay reachable while scrolling; settings, menus and
+  dialogs open as scrollable bottom sheets on phones
+- Install as an app using your browser's Install option (Android/desktop), or Safari's
+  Share > Add to Home Screen (iPhone/iPad)
+- After an initial online visit, the app shell, solo timers, routines and locally saved
+  settings work offline. Live rooms require a connection; built-in/remote audio, photos and
+  videos are not downloaded for offline use
+- Installation and offline support require HTTPS (or localhost). Service workers are enabled
+  in production builds only; updates apply after all open app windows/tabs close, not mid-timer
 
 **Progress (stored in your browser only)**
 - Completion history, streaks, achievements, a daily challenge and "time capsule" notes
@@ -151,7 +174,7 @@ Known limitations:
 ```
 src/
   App.js               wires the feature controllers to the layout
-  features/            timer, rooms, media, settings, progress (controller hooks + views)
+  features/            timer, rooms, media, settings, progress, assistant (controller hooks + views)
   components/          layout shell, header menus, panels, room dialogs, ui primitives, effects
   design/              design system: schema, engine, provider, window.focusFit.design API
   hooks/               timer clock, rooms, presence, media, settings
@@ -196,7 +219,9 @@ deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastr
   - every 6 hours: profiles created more than 24 hours ago and presence entries not updated
     for 24 hours are deleted
 - **Third parties:** remote media sources you add (for example GitHub) are fetched directly
-  by your browser. Room avatars are drawn locally from your anonymous user ID. There is no analytics or tracking code.
+  by your browser. If you turn on the AI assistant, your messages and a short app-state
+  summary go directly to the provider you chose, using your own API key. The key is kept
+  only in this browser and is never included in backups. Room avatars are drawn locally from your anonymous user ID. There is no analytics or tracking code.
 - **Access control** is enforced by Firebase Realtime Database rules; see
   [`infrastructure/database-rules.json`](infrastructure/database-rules.json). Room links act as
   invitations, so only share them with people you want in the room. The app adds no
@@ -209,6 +234,7 @@ deploy. See [docs/CICD.md](docs/CICD.md) and [infrastructure/README.md](infrastr
 - [docs/CICD.md](docs/CICD.md): the GitHub Actions pipeline
 - [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) and [infrastructure/README.md](infrastructure/README.md): GCP and Terraform
 - [functions/README.md](functions/README.md) and [functions/CLOUD_FUNCTIONS_CONFIG.md](functions/CLOUD_FUNCTIONS_CONFIG.md): Cloud Functions
+- [docs/ASSISTANT.md](docs/ASSISTANT.md): AI assistant, providers, tools, voice input
 - [docs/ROADMAP.md](docs/ROADMAP.md): project plan and open tasks
 - [docs/MEDIA_LICENSES.md](docs/MEDIA_LICENSES.md): sources and licences of built-in media
 - [docs/article/medium-article.md](docs/article/medium-article.md): project write-up (goal, architecture, lessons learned) with diagrams and screenshots

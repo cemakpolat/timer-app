@@ -229,6 +229,28 @@ export default function useThemeManager(defaultThemes) {
     }
   };
 
+  // Programmatic theme creation (used by the AI assistant); replaces a custom theme with the same name.
+  const addCustomTheme = (themeInput) => {
+    const themeData = {
+      name: String(themeInput.name || '').trim(),
+      bg: themeInput.bg,
+      card: themeInput.card,
+      accent: themeInput.accent,
+      text: themeInput.text,
+      isDefault: false,
+    };
+    if (!themeData.name) throw new Error('Theme name is required');
+    const storedCustomThemes = localStorage.getItem('customThemes');
+    const customThemes = storedCustomThemes ? JSON.parse(storedCustomThemes) : [];
+    const sameName = (item) => item.name.toLowerCase() === themeData.name.toLowerCase();
+    if (themes.some((item) => sameName(item) && !customThemes.some(sameName))) {
+      throw new Error(`"${themeData.name}" is a built-in theme name`);
+    }
+    localStorage.setItem('customThemes', JSON.stringify([...customThemes.filter((item) => !sameName(item)), themeData]));
+    setThemes((prev) => [...prev.filter((item) => !sameName(item)), themeData]);
+    return themeData;
+  };
+
   const deleteTheme = (themeItem) => {
     try {
       if (themeItem.isDefault) {
@@ -291,6 +313,7 @@ export default function useThemeManager(defaultThemes) {
     themeToDelete,
     setThemeToDelete,
     saveCustomTheme,
+    addCustomTheme,
     deleteTheme,
   };
 }

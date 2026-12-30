@@ -79,9 +79,10 @@ export const useTimers = (filterType = null) => {
 
   // Memoized filtered timers based on type
   // All built-in routine templates (multi-step)
+  // Includes custom routines too, so derive from allTimers to stay fresh after edits.
   const routineTemplates = useMemo(() => {
-    return getTemplatesByType('routine');
-  }, []);
+    return allTimers.filter(t => t.templateType === 'routine' || t.metadata?.templateType === 'routine');
+  }, [allTimers]);
 
   // All custom single timers (not routines)
   const customTimers = useMemo(() => {

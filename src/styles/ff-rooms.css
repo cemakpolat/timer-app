@@ -266,8 +266,10 @@
   padding: 16px;
 }
 .ff-rooms-template__emoji {
+  display: inline-flex;
   font-size: 28px;
   line-height: 1;
+  opacity: 0.85;
 }
 .ff-rooms-template__goal {
   display: flex;

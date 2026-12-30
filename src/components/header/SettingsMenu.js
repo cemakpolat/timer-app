@@ -1,20 +1,15 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import useDialogFocus, { getFocusableElements } from '../../hooks/useDialogFocus';
 
 // Settings dropdown shell: positions the panel and closes it on outside clicks or Escape.
-const SettingsMenu = ({ settingsView, setShowSettings, setSettingsView, children }) => {
-  const closeMenu = useCallback(() => {
-    setShowSettings(false);
-    setSettingsView('main');
-  }, [setShowSettings, setSettingsView]);
-  const settingsPanelRef = useDialogFocus({ onClose: closeMenu });
+const SettingsMenu = ({ settingsView, triggerRef, onClose, children }) => {
+  const settingsPanelRef = useDialogFocus({ onClose });
   const isFirstViewRef = useRef(true);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (settingsPanelRef.current && !settingsPanelRef.current.contains(event.target)) {
-        closeMenu();
-      }
+      if (settingsPanelRef.current?.contains(event.target) || triggerRef.current?.contains(event.target)) return;
+      onClose();
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -22,7 +17,7 @@ const SettingsMenu = ({ settingsView, setShowSettings, setSettingsView, children
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [closeMenu, settingsPanelRef]);
+  }, [onClose, settingsPanelRef, triggerRef]);
 
   // Switching between sub-views unmounts the focused button; keep keyboard focus inside the menu
   useEffect(() => {

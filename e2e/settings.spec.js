@@ -21,6 +21,30 @@ async function closeSettings(page) {
   await expect(settingsMenu(page)).toBeHidden();
 }
 
+test('Settings icon toggles the panel without reopening on a second click', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Settings', exact: true });
+  const menu = settingsMenu(page);
+
+  await trigger.dblclick();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await menu.getByRole('button', { name: 'Design', exact: true }).click();
+  await expect(menu.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+
+  await trigger.click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(menu.getByRole('button', { name: 'Design', exact: true })).toBeVisible();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(menu).toBeHidden();
+});
+
 test('design options apply to the page, persist across reload and reset', async ({ browser }) => {
   const { context, page } = await openHome(browser);
   try {

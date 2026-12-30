@@ -10,16 +10,11 @@ import {
   getRemoteMediaSources,
   REMOTE_MEDIA_SOURCES_EVENT,
 } from '../services/remoteMediaSourcesService';
+import { BUILT_IN_BACKGROUND_VIDEOS } from '../utils/constants';
 
 const MAX_VIDEO_SIZE = 52_428_800; // 50 MB
 const ACCEPTED_MIME_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
 const LOCAL_VIDEO_FOLDER_KEY = 'videos-folder';
-const BUILT_IN_BACKGROUND_VIDEOS = [
-  { id: 'builtin_cloud', name: 'Cloud', url: '/videos/cloud.mp4', isBuiltIn: true },
-  { id: 'builtin_fire', name: 'Fire', url: '/videos/fire.mp4', isBuiltIn: true },
-  { id: 'builtin_mistic', name: 'Mistic', url: '/videos/mistic.mp4', isBuiltIn: true },
-  { id: 'builtin_sunset', name: 'Sunset', url: '/videos/sunset.mp4', isBuiltIn: true },
-];
 
 function createVideoFolderSource(directoryHandle) {
   return createLocalFolderSource(directoryHandle, ['video'], {

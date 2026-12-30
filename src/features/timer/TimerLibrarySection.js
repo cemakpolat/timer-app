@@ -1,8 +1,9 @@
 import React, { useId } from 'react';
 import { Play, Plus, X, Save, ChevronRight, Trash2, Share, ChevronUp, ChevronDown } from 'lucide-react';
-import { Button, Card, IconButton, SectionHeader } from '../../components/ui';
+import { Button, Card, IconButton, SectionHeader, Select } from '../../components/ui';
 import { useDesign } from '../../design/DesignContext';
 import { SCENES } from './scenes';
+import { getSceneIcon } from '../../components/ui/icons';
 
 // "Your Timers": saved timers grouped in collapsible sections plus the create-timer form.
 export default function TimerLibrarySection({ activeMainTab, activeFeatureTab, timer, library, saved, shareTimerGroup }) {
@@ -80,10 +81,10 @@ export default function TimerLibrarySection({ activeMainTab, activeFeatureTab, t
                 onChange={(e) => setNewTimerMin(Math.max(0, parseInt(e.target.value) || 0))}
                 className="ff-input ff-input--number"
               />
-              <select aria-label="Duration unit" value={newTimerUnit} onChange={(e) => setNewTimerUnit(e.target.value)} className="ff-input ff-select ff-select--narrow">
+              <Select aria-label="Duration unit" value={newTimerUnit} onChange={(e) => setNewTimerUnit(e.target.value)} className="ff-input ff-select ff-select--narrow">
                 <option value="min">Min</option>
                 <option value="sec">Sec</option>
-              </select>
+              </Select>
             </div>
             <div className="ff-combobox">
               <input type="text" aria-label="Group" placeholder="Group" value={newTimerGroup} onChange={(e) => setNewTimerGroup(e.target.value)} onFocus={() => setShowGroupDropdown(true)} onBlur={() => setTimeout(() => setShowGroupDropdown(false), 200)} className="ff-input" />
@@ -112,13 +113,13 @@ export default function TimerLibrarySection({ activeMainTab, activeFeatureTab, t
           <div>
             <label htmlFor={sceneSelectId} className="ff-label">Immersive Scene (Optional)</label>
             <div className="ff-inline-fields">
-              <select id={sceneSelectId} value={newTimerScene} onChange={(e) => setNewTimerScene(e.target.value)} className="ff-input ff-select">
+              <Select id={sceneSelectId} value={newTimerScene} onChange={(e) => setNewTimerScene(e.target.value)} className="ff-input ff-select">
                 {Object.entries(SCENES).map(([key, scene]) => (
                   <option key={key} value={key}>
-                    {scene.emoji} {scene.name}
+                    {scene.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <IconButton label="Add new scene" className="ff-icon-btn--boxed" onClick={() => setShowCreateSceneModal(true)}>
                 <Plus size={18} aria-hidden="true" />
               </IconButton>
@@ -163,7 +164,9 @@ export default function TimerLibrarySection({ activeMainTab, activeFeatureTab, t
                       <div className="ff-timer-item__name">
                         {savedTimer.name}
                         {savedTimer.scene && savedTimer.scene !== 'none' && SCENES[savedTimer.scene] && (
-                          <span title={SCENES[savedTimer.scene].name}>{SCENES[savedTimer.scene].emoji}</span>
+                          <span title={SCENES[savedTimer.scene].name} style={{ display: 'inline-flex', marginLeft: 6, opacity: 0.75 }}>
+                            {React.createElement(getSceneIcon(savedTimer.scene, SCENES[savedTimer.scene]), { size: 14, strokeWidth: 1.75, 'aria-label': SCENES[savedTimer.scene].name })}
+                          </span>
                         )}
                       </div>
                       <div className="ff-hint">

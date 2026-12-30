@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Sparkles, Trophy, MessageSquareHeart, SlidersHorizontal, Earth, Focus, ScanEye, Heart } from 'lucide-react';
+import React, { useCallback, useRef, useState } from 'react';
+import { Trophy, SlidersHorizontal, Earth, Focus, ScanEye, Heart } from 'lucide-react';
 import BackgroundImagesPanel from './panels/BackgroundImagesPanel';
 import SettingsMenu from './header/SettingsMenu';
 import SettingsMainMenu from './header/SettingsMainMenu';
@@ -19,6 +19,9 @@ import MusicLibraryDialog from './header/MusicLibraryDialog';
 import SupportModal from './header/SupportModal';
 import OpacityModal from './header/OpacityModal';
 import BorderRadiusModal from './header/BorderRadiusModal';
+import AssistantSettingsView from '../features/assistant/AssistantSettingsView';
+import { useAssistantToolGroup } from '../features/assistant/toolRegistry';
+import { buildMusicTools } from '../features/assistant/musicTools';
 
 const Header = ({
   theme,
@@ -27,7 +30,6 @@ const Header = ({
   onShowInfo,
   onShowAchievements,
   onShowFeedback,
-  onShowSettings,
   onShowWorldClocks,
   showSettings,
   setShowSettings,
@@ -144,6 +146,17 @@ const Header = ({
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [weatherSceneSearch, setWeatherSceneSearch] = useState('');
   const [activeWeatherArtDirection, setActiveWeatherArtDirection] = useState('all');
+  const settingsTriggerRef = useRef(null);
+
+  const closeSettings = useCallback(() => {
+    setShowSettings(false);
+    setSettingsView('main');
+  }, [setShowSettings, setSettingsView]);
+
+  const toggleSettings = () => {
+    if (showSettings) closeSettings();
+    else setShowSettings(true);
+  };
 
   const player = useHeaderMusicPlayer({
     AMBIENT_SOUNDS,
@@ -162,6 +175,7 @@ const Header = ({
     releaseMusicSelectionUrl,
   });
   const { audioRef, handleSongEnd, clearCurrentPlaybackSelection } = player;
+  useAssistantToolGroup('music', buildMusicTools, { player, customMusicFiles, musicSelections, ambientSound });
 
   const { design, label } = useDesign();
   const iconProps = { size: 19, strokeWidth: 1.75, 'aria-hidden': true };
@@ -169,18 +183,22 @@ const Header = ({
     cleanMode: { label: label('action.cleanMode'), icon: cleanMode ? <ScanEye {...iconProps} /> : <Focus {...iconProps} />, onClick: toggleCleanMode, pressed: !!cleanMode },
     achievements: { label: label('action.achievements'), icon: <Trophy {...iconProps} />, onClick: onShowAchievements },
     worldClocks: { label: label('action.worldClocks'), icon: <Earth {...iconProps} />, onClick: onShowWorldClocks },
-    info: { label: label('action.info'), icon: <Sparkles {...iconProps} />, onClick: onShowInfo },
-    feedback: { label: label('action.feedback'), icon: <MessageSquareHeart {...iconProps} />, onClick: onShowFeedback },
     support: { label: label('action.support'), shortLabel: label('action.supportShort'), icon: <Heart {...iconProps} />, onClick: () => setShowSupportModal(true), featured: true },
-    settings: { label: label('action.settings'), icon: <SlidersHorizontal {...iconProps} />, onClick: onShowSettings, hasPopup: 'dialog', expanded: !!showSettings },
+    settings: { label: label('action.settings'), icon: <SlidersHorizontal {...iconProps} />, onClick: toggleSettings, hasPopup: 'dialog', expanded: !!showSettings, triggerRef: settingsTriggerRef },
   };
   // Clean mode keeps only the toggle (and support) reachable
-  const availableActionIds = cleanMode ? ['cleanMode', 'support'] : Object.keys(headerActions);
+  const availableActionIds = cleanMode ? ['cleanMode', 'support'] : ['cleanMode', 'achievements', 'support'];
   // Support is featured: always shown as a highlighted button instead of hiding in "More"
   const layout = getHeaderActionLayout(design, availableActionIds);
   const featured = [...layout.inline, ...layout.overflow].filter((id) => headerActions[id].featured);
   const inline = layout.inline.filter((id) => !featured.includes(id));
   const overflow = layout.overflow.filter((id) => !featured.includes(id));
+  if (!cleanMode) inline.push('worldClocks');
+
+  const openFromSettings = (openDialog) => {
+    closeSettings();
+    openDialog();
+  };
 
   return (
     <>
@@ -218,15 +236,21 @@ const Header = ({
       <h1 className="ff-header__title app-header-title">{design.content.appTitle}</h1>
 
       <div style={{ position: 'relative', marginLeft: 'auto' }}>
-        <HeaderActions actions={headerActions} featured={featured} inline={inline} overflow={overflow} moreLabel={label('action.more')} />
+        <HeaderActions
+          actions={headerActions}
+          featured={featured}
+          inline={inline}
+          overflow={overflow}
+          moreLabel={label('action.more')}
+          trailingAction={cleanMode ? undefined : headerActions.settings}
+        />
 
           {/* Settings Dropdown */}
           {showSettings && (
             <SettingsMenu
-              theme={theme}
               settingsView={settingsView}
-              setShowSettings={setShowSettings}
-              setSettingsView={setSettingsView}
+              triggerRef={settingsTriggerRef}
+              onClose={closeSettings}
             >
               {settingsView === 'main' && (
                 <SettingsMainMenu
@@ -234,7 +258,13 @@ const Header = ({
                   setSettingsView={setSettingsView}
                   alarmVolume={alarmVolume}
                   breakReminderSettings={breakReminderSettings}
+                  onShowInfo={() => openFromSettings(onShowInfo)}
+                  onShowFeedback={() => openFromSettings(onShowFeedback)}
                 />
+              )}
+
+              {settingsView === 'assistant' && (
+                <AssistantSettingsView theme={theme} setSettingsView={setSettingsView} />
               )}
 
               {settingsView === 'design' && (
@@ -251,7 +281,7 @@ const Header = ({
                   themes={themes}
                   setTheme={setTheme}
                   getTextOpacity={getTextOpacity}
-                  onShowSettings={onShowSettings}
+                  onCloseSettings={closeSettings}
                   setSettingsView={setSettingsView}
                   setEditingTheme={setEditingTheme}
                   setShowColorPicker={setShowColorPicker}

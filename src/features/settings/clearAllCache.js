@@ -1,4 +1,5 @@
 import { DEFAULT_THEMES } from './defaults';
+import { reloadAssistantState } from '../assistant/assistantSettings';
 
 /**
  * Clears localStorage and resets every feature to its initial state.
@@ -7,6 +8,7 @@ export default function clearAllCache({ settings, persistence, timer, library, n
   try {
     // Clear localStorage
     localStorage.clear();
+    reloadAssistantState();
 
     // Reset all state to defaults
     persistence.resetPersistentState();

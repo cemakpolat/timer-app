@@ -42,7 +42,8 @@ test('create room with category, length and capacity options', async ({ browser 
     await expect(summary).toContainText(/Duration:?\s*15 minutes/);
     await expect(summary).toContainText(/Capacity:?\s*Up to 5 people/);
     await expect(summary).toContainText(roomName);
-    await dialog.getByRole('combobox', { name: 'Room Music' }).selectOption({ label: 'Nature - Ocean Waves' });
+    await dialog.getByRole('combobox', { name: 'Room Music' }).click();
+    await page.getByRole('option', { name: 'Nature - Ocean Waves' }).click();
 
     await dialog.getByRole('button', { name: 'Create Room', exact: true }).click();
     await expect(dialog).toBeHidden();

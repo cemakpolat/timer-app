@@ -107,7 +107,6 @@ export default function AppHeader({ theme, settings, persistence, media, breakRe
       }}
       onShowFeedback={() => settings.setShowFeedbackModal(true)}
       onShowWorldClocks={() => settings.setShowWorldClocks(true)}
-      onShowSettings={() => settings.setShowSettings(!settings.showSettings)}
       showSettings={settings.showSettings}
       setShowSettings={settings.setShowSettings}
       settingsView={settings.settingsView}

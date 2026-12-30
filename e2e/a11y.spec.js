@@ -85,23 +85,18 @@ async function openSettingsView(page, viewName) {
 }
 
 test.describe('axe accessibility checks: secondary screens', () => {
-  test('header dialogs: features, feedback, world clocks, support', async ({ browser }) => {
+  test('header and Settings dialogs: features, feedback, world clocks, support', async ({ browser }) => {
     const { context, page } = await openApp(browser);
     try {
       await page.goto('/');
-      for (const [button, dialogName] of [
-        ['App Features', /Welcome/],
-        ['Send Feedback', /Share Your Ideas/],
+      for (const [button, dialogName, inSettings] of [
+        ['App Features', /Welcome/, true],
+        ['Send Feedback', /Share Your Ideas/, true],
         ['World Clocks', /World Clocks/],
         ['Support developers', /Support This App/],
       ]) {
-        // Support is a featured header button; the rest live in the "More" menu
-        if (button === 'Support developers') {
-          await page.getByRole('button', { name: button, exact: true }).click();
-        } else {
-          await page.getByRole('button', { name: 'More', exact: true }).click();
-          await page.getByRole('menuitem', { name: button, exact: true }).click();
-        }
+        const scope = inSettings ? await openSettingsView(page) : page;
+        await scope.getByRole('button', { name: button, exact: true }).click();
         const dialog = page.getByRole('dialog', { name: dialogName });
         await expect(dialog).toBeVisible();
         await expectNoViolations(page, { include: '[role="dialog"]' });

@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { ChevronUp, ChevronDown, ChevronRight, Dumbbell, Plus, Save, Trash2 } from 'lucide-react';
 import { getTotalDurationSec } from '../utils/duration';
 import useDialogFocus from '../hooks/useDialogFocus';
-import { Button, Modal } from './ui';
+import { Button, Modal, Select } from './ui';
+import StepAmbienceEditor from './panels/StepAmbienceEditor';
+import { describeStepAmbience } from '../utils/stepAmbience';
 import '../styles/ff-app.css';
 
 // Step colours are user data (stored with the routine), so a concrete default is required.
@@ -20,6 +22,12 @@ const EditTimerModal = ({ timer, onSave, onClose }) => {
   const updateStep = (index, changes) => {
     const steps = (local.exercises || []).slice();
     steps[index] = { ...steps[index], ...changes };
+    setLocal(prev => ({ ...prev, exercises: steps }));
+  };
+
+  const replaceStep = (index, step) => {
+    const steps = (local.exercises || []).slice();
+    steps[index] = step;
     setLocal(prev => ({ ...prev, exercises: steps }));
   };
 
@@ -138,7 +146,7 @@ const EditTimerModal = ({ timer, onSave, onClose }) => {
                     <button type="button" className="ff-edit-step__toggle" aria-expanded={isOpen} aria-controls={`edit-timer-step-${idx}`}>
                       <span className="ff-edit-step__name">{step.name || 'Unnamed Step'}</span>
                       <span className="ff-edit-step__meta">
-                        <span>{step.duration || 0} {step.unit || 'sec'} • {step.type || 'work'}</span>
+                        <span>{step.duration || 0} {step.unit || 'sec'} • {step.type || 'work'}{describeStepAmbience(step) ? ` • ${describeStepAmbience(step)}` : ''}</span>
                         <ChevronRight size={16} strokeWidth={1.75} className="ff-edit-step__chevron" style={{ transform: isOpen ? 'rotate(90deg)' : 'none' }} aria-hidden="true" />
                       </span>
                     </button>
@@ -156,21 +164,21 @@ const EditTimerModal = ({ timer, onSave, onClose }) => {
                           <label htmlFor={`edit-timer-step-${idx}-duration`} className="ff-field__label">Duration</label>
                           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                             <input id={`edit-timer-step-${idx}-duration`} className="ff-input" type="number" value={step.duration || 0} onChange={(e) => updateStep(idx, { duration: parseInt(e.target.value || '0') })} style={{ flex: 1, minWidth: 0 }} />
-                            <select aria-label="Duration unit" className="ff-input ff-select" value={step.unit || 'sec'} onChange={(e) => updateStep(idx, { unit: e.target.value })} style={{ width: 88, flex: 'none' }}>
+                            <Select aria-label="Duration unit" className="ff-input ff-select" value={step.unit || 'sec'} onChange={(e) => updateStep(idx, { unit: e.target.value })} style={{ width: 88, flex: 'none' }}>
                               <option value="sec">sec</option>
                               <option value="min">min</option>
-                            </select>
+                            </Select>
                           </div>
                         </div>
 
                         <div className="ff-field">
                           <label htmlFor={`edit-timer-step-${idx}-type`} className="ff-field__label">Type</label>
-                          <select id={`edit-timer-step-${idx}-type`} className="ff-input ff-select" value={step.type || 'work'} onChange={(e) => updateStep(idx, { type: e.target.value })}>
+                          <Select id={`edit-timer-step-${idx}-type`} className="ff-input ff-select" value={step.type || 'work'} onChange={(e) => updateStep(idx, { type: e.target.value })}>
                             <option value="warmup">warmup</option>
                             <option value="work">work</option>
                             <option value="rest">rest</option>
                             <option value="cooldown">cooldown</option>
-                          </select>
+                          </Select>
                         </div>
 
                         <div className="ff-field">
@@ -181,6 +189,11 @@ const EditTimerModal = ({ timer, onSave, onClose }) => {
                           </div>
                         </div>
                       </div>
+
+                      <fieldset className="ff-edit-step__ambience">
+                        <legend className="ff-field__label">Phase ambience (Focus Rooms)</legend>
+                        <StepAmbienceEditor step={step} idPrefix={`edit-timer-step-${idx}-ambience`} onChange={(next) => replaceStep(idx, next)} />
+                      </fieldset>
 
                       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button variant="ghost" size="sm" className="ff-text-danger" onClick={() => removeStep(idx)} icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}>Remove Step</Button>

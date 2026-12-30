@@ -15,6 +15,7 @@ export default function useMediaController({
   ambientSoundType,
   ambientVolume,
   getCustomMusicUrl,
+  phaseBackdrop = null,
 }) {
   // Music footer visibility via shared player state.
   const { currentLabel: currentMusicLabel } = useMusicPlayerState();
@@ -22,7 +23,7 @@ export default function useMediaController({
 
   const musicLibrary = useMusicLibrary();
 
-  const background = useBackgroundMedia();
+  const background = useBackgroundMedia({ phaseBackdrop });
 
   // Use sound hook
   const {

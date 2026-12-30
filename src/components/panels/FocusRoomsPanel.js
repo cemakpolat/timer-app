@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Users, Plus, Clock, Calendar, CalendarClock, CalendarPlus, Download, Link2, FileText, Lightbulb, Timer, Hand, Play, Send, Search, X, LogOut, Settings, Share2, Trash2 } from 'lucide-react';
+import { Users, Plus, Clock, Calendar, CalendarClock, CalendarPlus, Download, Link2, FileText, Lightbulb, Timer, Hand, Play, Send, Search, X, LogOut, Settings, Share2, Trash2, Palette } from 'lucide-react';
 import { CompactTimerVisualization, MinimalTimerVisualization, CardStackTimerVisualization, TimelineTimerVisualization } from '../TimerVisualizations';
 import { useToast } from '../../context/ToastContext';
 import RoomSettingsModal from '../FocusRooms/RoomSettingsModal';
@@ -7,8 +7,10 @@ import RoomExpirationModal from '../FocusRooms/RoomExpirationModal';
 import RealtimeServiceFactory from '../../services/RealtimeServiceFactory';
 import { announce } from '../LiveRegion';
 import { Button, Card, Chip, IconButton, Identicon, Modal, SectionHeader } from '../ui';
+import { getRoomDisplayName, getRoomIcon } from '../ui/icons';
 import '../../styles/ff-rooms.css';
 import { useDesign } from '../../design/DesignContext';
+import { describeStepAmbience, hasStepAmbience } from '../../utils/stepAmbience';
 
 /**
  * FocusRoomsPanel Component
@@ -83,7 +85,9 @@ function FocusRoomsPanel({
   mode,
   currentStep,
   customMusicFiles = [],
-  AMBIENT_SOUNDS = []
+  AMBIENT_SOUNDS = [],
+  followRoomAmbience = true,
+  setFollowRoomAmbience,
 }) {
   // Use sequence from props (from App.js state when routine is started)
   const sequence = React.useMemo(() => 
@@ -189,7 +193,7 @@ function FocusRoomsPanel({
     .sort((a, b) => {
       switch (sortBy) {
         case 'name':
-          return a.name.localeCompare(b.name);
+          return getRoomDisplayName(a).localeCompare(getRoomDisplayName(b));
         case 'newest':
           return (b.createdAt || 0) - (a.createdAt || 0);
         case 'participants':
@@ -274,6 +278,8 @@ function FocusRoomsPanel({
             ) : (
               <ul aria-label="Available rooms" className="ff-list">
                 {filteredRooms.map(room => {
+                  const RoomIcon = getRoomIcon(room);
+                  const roomName = getRoomDisplayName(room);
                   const notReady = Boolean(room.status === 'scheduled' && room.scheduledFor && Date.now() < room.scheduledFor);
                   const full = isRoomFull(room);
                   const joinText = full ? 'Full' : notReady ? 'Not Ready' : label('rooms.join');
@@ -281,7 +287,8 @@ function FocusRoomsPanel({
                     <li key={room.id} className="ff-list-item ff-room-item room-card">
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <h3 style={{ fontSize: 'var(--ff-text-lg)', fontWeight: 650, margin: '0 0 6px', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
-                          {room.name}
+                          <RoomIcon size={18} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0, opacity: 0.8 }} />
+                          {roomName}
                           {room.status === 'scheduled' && (
                             <span style={{ fontSize: 11, background: 'rgba(255,193,7,0.18)', color: '#ffc107', padding: '2px 8px', borderRadius: 999, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                               <CalendarClock size={12} strokeWidth={1.75} aria-hidden="true" /> Scheduled
@@ -308,18 +315,18 @@ function FocusRoomsPanel({
                       </div>
                       <div className="ff-room-item__actions">
                         {room.status === 'scheduled' && room.scheduledFor ? (
-                          <IconButton tone="success" label={`Export ${room.name} to calendar`} onClick={() => setCalendarExportRoom(room)}>
+                          <IconButton tone="success" label={`Export ${roomName} to calendar`} onClick={() => setCalendarExportRoom(room)}>
                             <Calendar size={16} aria-hidden="true" />
                           </IconButton>
                         ) : (
-                          <IconButton tone="accent" label={`Share link to ${room.name}`} onClick={() => handleShareRoomLink(room)}>
+                          <IconButton tone="accent" label={`Share link to ${roomName}`} onClick={() => handleShareRoomLink(room)}>
                             <Share2 size={16} aria-hidden="true" />
                           </IconButton>
                         )}
                         {RealtimeServiceFactory.getServiceSafe()?.currentUserId === room.createdBy && (
                           <IconButton
                             tone="danger"
-                            label={`Delete ${room.name}`}
+                            label={`Delete ${roomName}`}
                             onClick={async () => {
                               try {
                                 await deleteRoom(room.id);
@@ -337,7 +344,7 @@ function FocusRoomsPanel({
                           size="sm"
                           variant={full || notReady ? 'secondary' : 'primary'}
                           onClick={() => handleJoinRoom(room.id)}
-                          aria-label={`${full ? 'Full' : notReady ? 'Not ready' : 'Join'}: ${room.name}`}
+                          aria-label={`${full ? 'Full' : notReady ? 'Not ready' : 'Join'}: ${roomName}`}
                           disabled={full || notReady}
                         >
                           {joinText}
@@ -356,7 +363,10 @@ function FocusRoomsPanel({
           <Card className="ff-room-view">
             <div className="ff-room-view__header">
               <div style={{ minWidth: 0 }}>
-                <h2 ref={roomHeadingRef} tabIndex={-1} className="ff-room-view__title ff-heading">{currentRoom.name}</h2>
+                <h2 ref={roomHeadingRef} tabIndex={-1} className="ff-room-view__title ff-heading" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {React.createElement(getRoomIcon(currentRoom), { size: 22, strokeWidth: 1.75, 'aria-hidden': true, style: { flexShrink: 0, opacity: 0.8 } })}
+                  {getRoomDisplayName(currentRoom)}
+                </h2>
                 <div className="ff-hint">
                   Host: {currentRoom.creatorName || currentRoom.createdBy}
                 </div>
@@ -510,6 +520,32 @@ function FocusRoomsPanel({
                 })()}
               </div>
             )}
+
+            {currentRoom.timerType === 'composite' && (() => {
+              const steps = currentRoom.compositeTimer?.steps || currentRoom.compositeTimer?.exercises || [];
+              if (!steps.some(hasStepAmbience)) return null;
+              const phaseLabel = currentRoom.timer ? describeStepAmbience(steps[currentRoom.currentStep || 0]) : '';
+              return (
+                <div className="ff-room-view__phase-row">
+                  {phaseLabel && (
+                    <p className="ff-hint ff-room-view__phase">
+                      <Palette size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Phase ambience: {phaseLabel}{followRoomAmbience ? '' : ' (off for you)'}</span>
+                    </p>
+                  )}
+                  {setFollowRoomAmbience && (
+                    <label className="ff-check ff-hint">
+                      <input
+                        type="checkbox"
+                        checked={followRoomAmbience}
+                        onChange={(e) => setFollowRoomAmbience(e.target.checked)}
+                      />
+                      Follow room ambience
+                    </label>
+                  )}
+                </div>
+              );
+            })()}
 
             <RoomExpirationModal
               isOpen={showRoomExpirationModal}

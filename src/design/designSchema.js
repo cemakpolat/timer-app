@@ -124,8 +124,8 @@ export const DESIGN_JSON_SCHEMA = {
       type: 'object',
       additionalProperties: false,
       properties: {
-        headerActions: uniqueIdList(HEADER_ACTION_IDS, 'Header buttons shown inline, in order. Others go into the "More" menu.'),
-        hiddenActions: uniqueIdList(HEADER_ACTION_IDS.filter((id) => id !== 'settings'), 'Header actions removed entirely (settings can never be hidden).'),
+        headerActions: uniqueIdList(HEADER_ACTION_IDS, 'Order of configurable inline buttons. Unlisted Clean Mode and Achievements go into "More"; Support stays featured. World Clocks and Settings have fixed positions. App Features and Send Feedback are in Settings.'),
+        hiddenActions: uniqueIdList(HEADER_ACTION_IDS.filter((id) => id !== 'settings'), 'Hide configurable header actions (Clean Mode, Achievements or Support). Other accepted IDs are ignored for compatibility.'),
         mainTabs: { ...uniqueIdList(MAIN_TAB_IDS, 'Main sections, in order.'), minItems: 1 },
         timerTypes: { ...uniqueIdList(TIMER_TYPE_IDS, 'Timer types shown in the Timer section, in order.'), minItems: 1 },
         navPosition: { type: 'string', enum: ['top', 'bottom'], description: 'Main navigation placement on phones.' },
@@ -157,7 +157,7 @@ export const DEFAULT_DESIGN = {
   typography: { font: 'system', titleFont: 'rounded', timerFont: 'rounded', scale: 1 },
   effects: { glass: true, blur: 24, surfaceOpacity: 0.55, shadow: 'none', ambience: 'aurora', surfaceStyle: 'soft' },
   layout: {
-    headerActions: ['cleanMode', 'achievements', 'settings'],
+    headerActions: ['cleanMode', 'achievements'],
     hiddenActions: [],
     mainTabs: [...MAIN_TAB_IDS],
     timerTypes: [...TIMER_TYPE_IDS],

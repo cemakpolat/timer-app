@@ -11,7 +11,14 @@ import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
  * Background images, videos and slide sets, plus the crossfading background
  * layers rendered behind the app.
  */
-export default function useBackgroundMedia() {
+const noopRelease = () => {};
+
+/**
+ * `phaseBackdrop` ({ type: 'image' | 'video', src }) is a shared Focus Room phase backdrop.
+ * It is rendered on its own crossfading layers above the user's media so the user's
+ * own (ref-counted, revocable) background URLs are never released by a room phase.
+ */
+export default function useBackgroundMedia({ phaseBackdrop = null } = {}) {
   // Use background images hook
   const images = useBackgroundImages();
   const {
@@ -372,6 +379,30 @@ export default function useBackgroundMedia() {
     crossfadeMs: activeTransitionTimingProfile.durationMs,
   });
 
+  const phaseTransitionProfile = useMemo(() => (
+    getSlideTransitionProfile(DEFAULT_SLIDE_TRANSITION, prefersReducedMotion)
+  ), [prefersReducedMotion]);
+
+  const phaseImageUrl = phaseBackdrop?.type === 'image' ? phaseBackdrop.src : null;
+  const phaseVideoUrl = phaseBackdrop?.type === 'video' ? phaseBackdrop.src : null;
+  const phaseLayers = useBackgroundTransitionLayers({
+    backgroundImageUrl: phaseImageUrl,
+    backgroundImageAssetId: null,
+    videoBackgroundUrl: phaseVideoUrl,
+    videoBackgroundAssetId: null,
+    slideshowImageUrl: null,
+    slideshowImageAssetId: null,
+    slideshowVideoUrl: null,
+    slideshowVideoAssetId: null,
+    releaseBackgroundImageUrl: noopRelease,
+    releaseBackgroundVideoUrl: noopRelease,
+    crossfadeMs: phaseTransitionProfile.durationMs,
+  });
+  const {
+    incomingBackgroundLayerRef: phaseIncomingLayerRef,
+    setIncomingBackgroundReady: setPhaseIncomingReady,
+  } = phaseLayers;
+
   const activeTransitionProfile = useMemo(() => (
     getSlideTransitionProfile(
       activeSlideTransition,
@@ -421,20 +452,22 @@ export default function useBackgroundMedia() {
     }
   }, []);  // videoLoopFadeRef is a stable ref — no dep needed
 
-  const renderBackgroundLayer = useCallback((layer, key, isIncoming = false) => {
+  const renderBackgroundLayer = useCallback((layer, key, isIncoming = false, options = {}) => {
     if (!layer || layer.type === 'none' || !layer.src) {
       return null;
     }
 
+    const isPhaseLayer = Boolean(options.phase);
     const transitionStyle = getBackgroundLayerTransitionStyle({
       layerVisible: Boolean(layer.visible),
       isIncoming,
-      profile: activeTransitionProfile,
+      profile: isPhaseLayer ? phaseTransitionProfile : activeTransitionProfile,
       noTransition: Boolean(layer.noTransition),
     });
 
     const isSlideSetVideoLayer = Boolean(
-      activeSlideSetId
+      !isPhaseLayer
+      && activeSlideSetId
       && slideshowVideoUrl
       && layer.type === 'video'
       && layer.src === slideshowVideoUrl
@@ -466,7 +499,8 @@ export default function useBackgroundMedia() {
     // the two animation systems fighting over the same CSS property.
     // The wrapper's backgroundColor shows through when the inner video fades out.
     const loopFadeSettings = videoLoopFadeRef.current;
-    const shouldMuteVideoLayer = isIncoming || !videoAudioEnabled;
+    // Phase videos stay muted so they never compete with the phase's sound.
+    const shouldMuteVideoLayer = isPhaseLayer || isIncoming || !videoAudioEnabled;
     const wrapperBg = (!isSlideSetVideoLayer && loopFadeSettings.enabled)
       ? loopFadeSettings.color
       : undefined;
@@ -499,6 +533,15 @@ export default function useBackgroundMedia() {
 
             if (
               isIncoming
+              && isPhaseLayer
+              && phaseIncomingLayerRef.current
+              && phaseIncomingLayerRef.current.type === 'video'
+              && phaseIncomingLayerRef.current.src === layer.src
+            ) {
+              setPhaseIncomingReady(true);
+            } else if (
+              isIncoming
+              && !isPhaseLayer
               && incomingBackgroundLayerRef.current
               && incomingBackgroundLayerRef.current.type === 'video'
               && incomingBackgroundLayerRef.current.src === layer.src
@@ -544,6 +587,9 @@ export default function useBackgroundMedia() {
     slideshowVideoUrl,
     videoAudioEnabled,
     activeTransitionProfile,
+    phaseIncomingLayerRef,
+    phaseTransitionProfile,
+    setPhaseIncomingReady,
   ]);
 
   return {
@@ -556,6 +602,8 @@ export default function useBackgroundMedia() {
     setVideoAudioEnabled,
     currentBackgroundLayer,
     incomingBackgroundLayer,
+    phaseBackgroundLayer: phaseLayers.currentBackgroundLayer,
+    incomingPhaseBackgroundLayer: phaseLayers.incomingBackgroundLayer,
     renderBackgroundLayer,
   };
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Film, Globe, Image as ImageIcon, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { previewRemoteMediaSource } from '../../services/remoteMediaLibraryService';
 import '../../styles/ff-media.css';
+import { Select } from '../ui';
 
 const INITIAL_FORM = {
   provider: 'generic-manifest',
@@ -169,7 +170,7 @@ export default function RemoteSourceConfigurator({
         <div className="ff-media-config__form ff-form">
           <div className="ff-field">
             <label htmlFor={`${idPrefix}-provider`} className="ff-field__label">Provider</label>
-            <select
+            <Select
               id={`${idPrefix}-provider`}
               className="ff-input ff-select"
               value={form.provider}
@@ -177,7 +178,7 @@ export default function RemoteSourceConfigurator({
             >
               <option value="generic-manifest">HTTPS manifest</option>
               <option value="github">GitHub repository</option>
-            </select>
+            </Select>
             <p className="ff-hint">Switch providers to reveal the exact fields required for that source type.</p>
           </div>
 

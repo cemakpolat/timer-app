@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Palette, Volume2, VolumeX, Cloud, Image as ImageIcon, Clock, Maximize, Minimize, Settings, Bell, BellRing, Sparkles, ChevronRight } from 'lucide-react';
+import { Palette, Volume2, VolumeX, Cloud, Image as ImageIcon, Clock, Maximize, Minimize, Settings, Bell, BellRing, Sparkles, ChevronRight, Bot, MessageSquareHeart } from 'lucide-react';
+import { useDesign } from '../../design/DesignContext';
 
 const MenuItem = ({ onClick, title, icon, active = false, chevron = true }) => (
   <button type="button" className="ff-menu__item ff-settings__item" onClick={onClick} aria-pressed={active || undefined}>
@@ -9,7 +10,8 @@ const MenuItem = ({ onClick, title, icon, active = false, chevron = true }) => (
   </button>
 );
 
-const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings }) => {
+const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings, onShowInfo, onShowFeedback }) => {
+  const { label } = useDesign();
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
 
   useEffect(() => {
@@ -51,6 +53,7 @@ const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings 
         active={!!breakReminderSettings?.enabled}
         icon={breakReminderSettings?.enabled ? <BellRing size={18} /> : <Bell size={18} />}
       />
+      <MenuItem onClick={() => setSettingsView('assistant')} title="AI Assistant" icon={<Bot size={18} />} />
       <MenuItem onClick={() => setSettingsView('data')} title="Data & Backup" icon={<Settings size={18} />} />
       <MenuItem
         onClick={() => toggleFullscreen()}
@@ -58,6 +61,9 @@ const SettingsMainMenu = ({ setSettingsView, alarmVolume, breakReminderSettings 
         icon={isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
         chevron={false}
       />
+      <div className="ff-settings__divider" role="separator" />
+      <MenuItem onClick={onShowInfo} title={label('action.info')} icon={<Sparkles size={18} />} />
+      <MenuItem onClick={onShowFeedback} title={label('action.feedback')} icon={<MessageSquareHeart size={18} />} />
     </>
   );
 };

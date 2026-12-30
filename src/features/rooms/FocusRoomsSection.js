@@ -41,6 +41,8 @@ export default function FocusRoomsSection({ theme, rooms, timer, activeBackgroun
       currentStep={timer.currentStep}
       customMusicFiles={customMusicFiles}
       AMBIENT_SOUNDS={AMBIENT_SOUNDS}
+      followRoomAmbience={rooms.followRoomAmbience}
+      setFollowRoomAmbience={rooms.setFollowRoomAmbience}
     />
   );
 }

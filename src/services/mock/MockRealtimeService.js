@@ -22,7 +22,8 @@ class MockRealtimeService extends IRealtimeService {
     const mockRooms = [
       {
         id: 'room1',
-        name: '📚 Deep Work Session',
+        name: 'Deep Work Session',
+        tag: 'work',
         createdBy: 'user_alice',
         createdAt: Date.now() - 300000,
         maxParticipants: 10,
@@ -42,7 +43,8 @@ class MockRealtimeService extends IRealtimeService {
       },
       {
         id: 'room2',
-        name: '☕ Coffee Break',
+        name: 'Coffee Break',
+        tag: 'other',
         createdBy: 'user_david',
         createdAt: Date.now() - 600000,
         maxParticipants: 5,
@@ -61,7 +63,8 @@ class MockRealtimeService extends IRealtimeService {
       },
       {
         id: 'room3',
-        name: '💪 Evening Workout',
+        name: 'Evening Workout',
+        tag: 'fitness',
         createdBy: 'user_frank',
         createdAt: Date.now() - 120000,
         maxParticipants: 10,

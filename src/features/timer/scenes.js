@@ -67,3 +67,6 @@ export const SCENES = {
     description: 'Professional purple for meetings'
   }
 };
+
+// Keys shipped with the app, captured before custom scenes are registered.
+export const BUILT_IN_SCENE_KEYS = Object.freeze(Object.keys(SCENES));

@@ -105,6 +105,9 @@ shadows, ambience, which tabs and header actions are shown, and every piece of U
 `DesignContext.js` stores it in `localStorage` (`designSpec`). `designApi.js` exposes
 `window.focusFit.design` (`getDesign`, `applyDesign`, presets and the JSON Schema), so devtools
 or an LLM tool call can restyle the app at runtime; invalid fields are rejected and reported.
+In the standard header, World Clocks is always visible and Settings is the last button,
+even when other actions move into More. The Settings button opens and closes the panel.
+App Features and Send Feedback live in Settings.
 
 ### Local data
 

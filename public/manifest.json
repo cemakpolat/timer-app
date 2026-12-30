@@ -33,10 +33,11 @@
       "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "id": "/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "theme_color": "#0f172a",
   "background_color": "#0f172a",
   "categories": [

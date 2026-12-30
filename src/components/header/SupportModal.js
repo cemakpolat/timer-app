@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Coffee, Heart, HeartHandshake } from 'lucide-react';
-import { Button, Modal } from '../ui';
+import { Button, Modal, Select } from '../ui';
 import '../../styles/ff-app.css';
 import {
   buildSupportCheckoutUrl,
@@ -184,7 +184,7 @@ const SupportModal = ({ isOpen, onClose }) => {
 
         <div className="ff-field">
           <label htmlFor="support-payment-method" className="ff-field__label">Choose payment method</label>
-          <select
+          <Select
             id="support-payment-method"
             className="ff-input ff-select"
             value={hasPaymentOptions ? selectedPaymentOptionId : ''}
@@ -200,7 +200,7 @@ const SupportModal = ({ isOpen, onClose }) => {
             ) : (
               <option value="">No payment method configured</option>
             )}
-          </select>
+          </Select>
         </div>
 
         <div className="ff-field">

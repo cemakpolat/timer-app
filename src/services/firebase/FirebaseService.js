@@ -5,6 +5,7 @@ import { getTotalDurationSec } from '../../utils/duration';
 import { STORAGE_KEYS } from '../../utils/constants';
 import { countActiveRooms } from '../../utils/roomUtils';
 import { initAppCheck } from './appCheck';
+import { pickStepAmbience, sanitizeStepAmbience } from '../../utils/stepAmbience';
 import { ACTIVE_USERS_PATH, normalizeActiveUsersCount } from '../../utils/presenceCount';
 
 /**
@@ -444,7 +445,8 @@ class FirebaseService extends IRealtimeService {
             unit: (step.unit === 'seconds' || step.unit === 'sec') ? 'sec' : (step.unit || 'min'),
             type: step.type || 'work',
             color: step.color || '#3b82f6',
-            accent: step.accent || step.color || '#3b82f6'
+            accent: step.accent || step.color || '#3b82f6',
+            ...pickStepAmbience(step)
           }))
         };
       } else if (roomData.compositeTimer.exercises) {
@@ -456,7 +458,8 @@ class FirebaseService extends IRealtimeService {
             unit: (ex.unit === 'seconds' || ex.unit === 'sec') ? 'sec' : (ex.unit || 'min'),
             type: ex.type || 'work',
             color: ex.color || '#3b82f6',
-            accent: ex.accent || ex.color || '#3b82f6'
+            accent: ex.accent || ex.color || '#3b82f6',
+            ...pickStepAmbience(ex)
           }))
         };
       }
@@ -865,7 +868,9 @@ class FirebaseService extends IRealtimeService {
 
     const roomUpdate = { timer, timerType };
     if (timerType === 'composite' && timerData) {
-      roomUpdate.compositeTimer = timerData;
+      roomUpdate.compositeTimer = Array.isArray(timerData.steps)
+        ? { ...timerData, steps: timerData.steps.map(sanitizeStepAmbience) }
+        : timerData;
       roomUpdate.currentStep = startStep;
     } else {
       roomUpdate.compositeTimer = null;

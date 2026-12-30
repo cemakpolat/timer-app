@@ -398,6 +398,21 @@ describe('FirebaseService rooms', () => {
     service.cleanupTimers.forEach((id) => clearTimeout(id));
   });
 
+  it('keeps valid phase ambience on composite steps and drops unknown media', async () => {
+    fakeDb.__setServer('focusRooms/r1', realRoom({ createdBy: 'me' }));
+    const service = await createService();
+    const steps = [
+      { name: 'Focus', duration: 50, unit: 'min', scene: 'deepWork', ambience: { video: 'builtin_fire', sound: 'Lo-fi Jazz Focus' } },
+      { name: 'Coffee', duration: 5, unit: 'min', ambience: { image: 'https://evil.example/x.jpg', sound: 'None' } },
+    ];
+    await service.startRoomTimer('r1', 3300, 'composite', { steps, currentStep: 0 });
+
+    const stored = fakeDb.__getServer('focusRooms/r1/compositeTimer/steps');
+    expect(stored[0]).toMatchObject({ scene: 'deepWork', ambience: { video: 'builtin_fire', sound: 'Lo-fi Jazz Focus' } });
+    expect(stored[1].ambience).toEqual({ sound: 'None' });
+    service.cleanupTimers.forEach((id) => clearTimeout(id));
+  });
+
   it('counts only real, non-completed rooms toward the 100-room limit (1.8)', async () => {
     const stubs = {};
     for (let i = 0; i < 120; i++) stubs[`stub${i}`] = { completed: true };

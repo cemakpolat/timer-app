@@ -8,7 +8,7 @@ const ThemesSettingsView = ({
   theme,
   themes,
   setTheme,
-  onShowSettings,
+  onCloseSettings,
   setSettingsView,
   setEditingTheme,
   setShowColorPicker,
@@ -89,8 +89,7 @@ const ThemesSettingsView = ({
                 aria-pressed={isActive}
                 onClick={() => {
                   setTheme(t);
-                  onShowSettings(); // Close settings
-                  setSettingsView('main');
+                  onCloseSettings();
                 }}
                 // Preview colours come from the theme itself
                 style={{ background: t.bg, color: t.text }}

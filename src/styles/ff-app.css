@@ -188,6 +188,27 @@
   gap: 10px;
 }
 
+@media (max-width: 600px) {
+  .ff-celebration {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .ff-celebration__card {
+    width: 100%;
+    max-height: calc(100vh - 16px - env(safe-area-inset-top));
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: 0;
+    overscroll-behavior: contain;
+    animation: ff-sheet-in 0.28s ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-celebration__card { animation: none; }
+}
+
 /* Small coloured swatch for steps in builders/editors */
 .ff-dot {
   flex: none;
@@ -253,6 +274,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   gap: 12px;
+}
+.ff-edit-step__ambience {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 .ff-color-input {
   flex: none;

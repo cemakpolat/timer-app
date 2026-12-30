@@ -2,8 +2,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { IconButton } from '../ui';
 
+const HeaderIconButton = ({ action }) => (
+  <IconButton
+    ref={action.triggerRef}
+    label={action.label}
+    pressed={action.pressed}
+    tone={action.tone}
+    aria-haspopup={action.hasPopup}
+    aria-expanded={action.expanded}
+    onClick={action.onClick}
+  >
+    {action.icon}
+  </IconButton>
+);
+
 // Inline header icon buttons plus an overflow "More" menu. `actions` maps id -> { label, icon, onClick, ... }.
-export default function HeaderActions({ actions, featured = [], inline, overflow, moreLabel }) {
+export default function HeaderActions({ actions, featured = [], inline, overflow, moreLabel, trailingAction }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
@@ -52,22 +66,7 @@ export default function HeaderActions({ actions, featured = [], inline, overflow
           </button>
         );
       })}
-      {inline.map((id) => {
-        const action = actions[id];
-        return (
-          <IconButton
-            key={id}
-            label={action.label}
-            pressed={action.pressed}
-            tone={action.tone}
-            aria-haspopup={action.hasPopup}
-            aria-expanded={action.expanded}
-            onClick={action.onClick}
-          >
-            {action.icon}
-          </IconButton>
-        );
-      })}
+      {inline.map((id) => <HeaderIconButton key={id} action={actions[id]} />)}
 
       {overflow.length > 0 && (
         <div ref={wrapRef} style={{ position: 'relative' }}>
@@ -104,6 +103,7 @@ export default function HeaderActions({ actions, featured = [], inline, overflow
           )}
         </div>
       )}
+      {trailingAction && <HeaderIconButton action={trailingAction} />}
     </div>
   );
 }
