@@ -6,7 +6,7 @@ import RoomSettingsModal from '../FocusRooms/RoomSettingsModal';
 import RoomExpirationModal from '../FocusRooms/RoomExpirationModal';
 import RealtimeServiceFactory from '../../services/RealtimeServiceFactory';
 import { announce } from '../LiveRegion';
-import { Button, Card, Chip, IconButton, Modal, SectionHeader } from '../ui';
+import { Button, Card, Chip, IconButton, Identicon, Modal, SectionHeader } from '../ui';
 import '../../styles/ff-rooms.css';
 import { useDesign } from '../../design/DesignContext';
 
@@ -422,11 +422,7 @@ function FocusRoomsPanel({
               <ul className="ff-room-people">
                 {Object.entries(currentRoom.participants || {}).map(([userId, participant]) => (
                   <li key={userId} className="ff-room-person">
-                    <img
-                      src={participant.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(userId)}`}
-                      alt=""
-                      className="ff-room-avatar"
-                    />
+                    <Identicon seed={userId} className="ff-room-avatar" />
                     <span>{participant.displayName}</span>
                   </li>
                 ))}
@@ -554,11 +550,7 @@ function FocusRoomsPanel({
                     return (
                       <div key={msg.id} className={`ff-room-msg${isMe ? ' ff-room-msg--me' : ''}`}>
                         <div className="ff-room-msg__author">
-                          <img
-                            src={participant?.avatarUrl || `https://api.dicebear.com/8.x/identicon/svg?seed=${encodeURIComponent(msg.userId)}`}
-                            alt=""
-                            className="ff-room-avatar ff-room-avatar--sm"
-                          />
+                          <Identicon seed={msg.userId} className="ff-room-avatar ff-room-avatar--sm" />
                           {participant?.displayName || 'Unknown'}
                         </div>
                         <div className="ff-room-msg__bubble">

@@ -65,3 +65,4 @@ export function SectionHeader({ title, icon = null, actions = null, headingRef, 
 }
 
 export { default as Modal } from './Modal';
+export { default as Identicon } from './Identicon';
