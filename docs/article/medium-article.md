@@ -18,9 +18,9 @@ timer, with no signup.** Open the app, create a room, share the URL. Whoever ope
 the room and sees the same countdown, the same current exercise and the same chat, on any
 device.
 
-It is also a perfectly good solo timer: countdowns, intervals, multi-step sequences and a
-stopwatch, routine templates, ambient sounds, scenes and 75 themes. Everything solo stays in
-your browser.
+No group today? The same app gives you a countdown, intervals, multi-step sequences and a
+stopwatch, plus routine templates, ambient sounds and scenes. Your solo timers, routines and
+session history stay in your browser.
 
 Try it at **<https://timerapp-2997d.web.app>**. The code is on GitHub:
 **[cemakpolat/timer-app](https://github.com/cemakpolat/timer-app)**.
@@ -33,7 +33,8 @@ Try it at **<https://timerapp-2997d.web.app>**. The code is on GitHub:
 
 The *Timer* tab offers four modes on one clock:
 
-- **Countdown:** pick a duration or a saved timer and go.
+- **Countdown:** tap a 5-, 15-, 25- or 45-minute preset, enter a custom duration, or load a
+  saved timer.
 - **Interval:** work/rest rounds, for HIIT or Pomodoro-style cycles.
 - **Sequence (composite):** chain named steps ("Warm-up 5 min, Plank 45 s, Rest 15 s, ...").
 - **Stopwatch.**
@@ -78,11 +79,25 @@ Completed sessions feed a local history with streaks, statistics and achievement
 
 ![Achievements and statistics](images/10-achievements-stats.png)
 
-And it works on a phone:
+### A layout for phones
+
+On a phone, the tabs for **Focus Rooms**, **Timer** and **Routines** sit at the bottom by
+default, within thumb reach even when you scroll. The music mini-player docks just above
+them when both are visible. Joining from a phone uses the same room link and shared clock as
+joining from a laptop.
 
 <p>
-  <img src="images/11-mobile-home.png" alt="Mobile home" width="45%" />
-  <img src="images/12-mobile-room.png" alt="Mobile room" width="45%" />
+  <img src="images/11-mobile-home.png" alt="Focus Rooms on a phone with the three main tabs along the bottom" width="45%" />
+  <img src="images/12-mobile-room.png" alt="A shared focus room on a phone showing the active timer and chat" width="45%" />
+</p>
+
+Settings opens as a bottom sheet. The controls scroll independently, so the **×** in the
+upper-right corner stays visible, even in submenus such as Themes. You don't have to scroll
+back up or find a sliver of background to tap.
+
+<p>
+  <img src="images/13-mobile-timer.png" alt="Mobile countdown timer with 5, 15, 25 and 45 minute presets" width="45%" />
+  <img src="images/14-mobile-settings.png" alt="Mobile Themes sheet with the close button visible at the upper right" width="45%" />
 </p>
 
 ---

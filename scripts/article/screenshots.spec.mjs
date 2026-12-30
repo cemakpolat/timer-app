@@ -195,6 +195,30 @@ test('11 mobile home', async ({ browser }) => {
   }
 });
 
+test('13 mobile timer', async ({ browser }) => {
+  const { context, page } = await openContext(browser, { device: IPHONE_13 });
+  try {
+    await goHome(page);
+    await openMainTab(page, 'Timer');
+    await expect(page.getByRole('group', { name: 'Quick presets' })).toBeVisible();
+    await shot(page, '13-mobile-timer.png');
+  } finally {
+    await context.close();
+  }
+});
+
+test('14 mobile Settings and themes', async ({ browser }) => {
+  const { context, page } = await openContext(browser, { device: IPHONE_13, themeName: LIGHT_THEME });
+  try {
+    await goHome(page);
+    const settings = await openSettingsView(page, 'Themes');
+    await expect(settings.getByRole('button', { name: 'Close Settings', exact: true })).toBeInViewport({ ratio: 1 });
+    await shot(page, '14-mobile-settings.png');
+  } finally {
+    await context.close();
+  }
+});
+
 // Runs last so the room it creates doesn't show up in the other screenshots
 test('05-07, 12 focus room with two members, guest view and mobile', async ({ browser }) => {
   const alice = await openContext(browser, { seedTimer: true });
