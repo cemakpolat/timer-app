@@ -147,7 +147,7 @@ jobs:
           gcloud storage buckets add-iam-policy-binding "$BUCKET" \
             --member="serviceAccount:$CI_SA" --role=roles/storage.objectAdmin >/dev/null
 
-          DELETED_IN=$(git log -1 --format=%H --diff-filter=D -- infrastructure/terraform.tfstate)
+          DELETED_IN=$(git log -1 --format=%H --diff-filter=D -- terraform.tfstate)
           if [ -z "$DELETED_IN" ]; then
             echo "❌ No committed terraform.tfstate found in history; cannot seed remote state" >&2
             exit 1
