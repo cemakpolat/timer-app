@@ -171,3 +171,31 @@ output "functions_runtime_service_account_email" {
   description = "Set as the GitHub repository variable FUNCTIONS_RUNTIME_SERVICE_ACCOUNT"
   value       = google_service_account.functions_runtime.email
 }
+
+# Bindings `firebase deploy --only functions` checks for before deploying scheduled and RTDB
+# triggered 2nd gen functions. Granting them here keeps the CLI from trying (and failing) to
+# modify the project IAM policy itself.
+locals {
+  functions_deploy_bindings = {
+    pubsub_agent_token_creator = {
+      member = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+      role   = "roles/iam.serviceAccountTokenCreator"
+    }
+    default_runtime_run_invoker = {
+      member = "serviceAccount:${local.functions_runtime_sa}"
+      role   = "roles/run.invoker"
+    }
+    default_runtime_event_receiver = {
+      member = "serviceAccount:${local.functions_runtime_sa}"
+      role   = "roles/eventarc.eventReceiver"
+    }
+  }
+}
+
+resource "google_project_iam_member" "functions_deploy_bindings" {
+  for_each = local.functions_deploy_bindings
+
+  project = var.project_id
+  role    = each.value.role
+  member  = each.value.member
+}
