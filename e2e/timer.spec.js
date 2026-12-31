@@ -134,7 +134,7 @@ test.describe('countdown timer', () => {
       await page.getByRole('button', { name: 'Stop timer' }).click();
       await page.reload();
       await openMainTab(page, 'Timer');
-      await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: '5m' }).click();
+      await page.getByRole('group', { name: 'Quick presets' }).getByRole('button', { name: '5m', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Repeat timer' })).toHaveAttribute('aria-pressed', 'true');
     } finally {
       await context.close();
